@@ -137,6 +137,7 @@ fun VolumeDialogContent(controller: VolumeController, actions: PanelActions) {
     var blocked by remember(stream, revision) { mutableStateOf(controller.isDndBlocking(stream)) }
     // Set when a preset could not change ring or notification because of Do Not Disturb.
     var presetBlocked by remember { mutableStateOf(false) }
+    val ringBlocked = remember(revision) { controller.isDndBlocking(AudioStream.Ring) }
     var presets by remember { mutableStateOf(store.all()) }
     val presetVolumes = remember(revision) { PRESET_STREAMS.associateWith { controller.volume(it) } }
     // Where unmuting returns to, per stream, while the dialog is open.
@@ -152,7 +153,8 @@ fun VolumeDialogContent(controller: VolumeController, actions: PanelActions) {
             if (controller.setVolume(stream, index) == SetResult.NeedsPolicyAccess) blocked = true
         },
         actions = actions,
-        dndNotice = blocked || presetBlocked,
+        // A blocked preset keeps the prompt only while Do Not Disturb still blocks ring.
+        dndNotice = blocked || (presetBlocked && ringBlocked),
         presets = presets,
         activePreset = presets.firstOrNull { it.matches(presetVolumes) }?.id,
         onPreset = { preset -> presetBlocked = controller.apply(preset).blocked.isNotEmpty() },
