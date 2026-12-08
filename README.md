@@ -12,6 +12,10 @@ shade:
 - the tile shows the volume and the active output before you tap it;
   long-press it to open the same dialog.
 
+On Android 16 and later the dialog opens over the app you are in rather
+than over the shade, because Android only lets the app in front change the
+volume.
+
 Nothing runs in the background: OpenVolume only works while Quick Settings
 or its dialog is on screen.
 

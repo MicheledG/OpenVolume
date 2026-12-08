@@ -1,4 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OpenVolume</string>
+    <string name="tile_label">Volume</string>
+
+    <string name="stream_media">Media</string>
+    <string name="stream_ring">Ring</string>
+    <string name="stream_notification">Notifications</string>
+    <string name="stream_alarm">Alarm</string>
+    <string name="stream_volume">%1$s volume</string>
+
+    <string name="output_title">Playing on</string>
+    <string name="output_unknown">This phone</string>
+    <string name="output_switch">Switch</string>
+    <string name="output_unavailable">The output switcher is not available on this phone</string>
+
+    <string name="dnd_blocked">Do Not Disturb is on. Allow OpenVolume to change this volume.</string>
+    <string name="dnd_allow">Allow</string>
+
+    <string name="sound_settings">Sound settings</string>
+    <string name="done">Done</string>
+    <string name="add_tile">Add to Quick Settings</string>
+    <string name="tile_already_added">The Volume tile is already in Quick Settings</string>
 </resources>
