@@ -21,6 +21,12 @@ or its dialog is on screen.
 
 Made for a Pixel on Android 16 and later; it runs on Android 12 and later.
 
+<p>
+  <img src="docs/screenshots/dialog.png" width="240" alt="The volume dialog: media volume slider, stream toggles, output and Done">
+  <img src="docs/screenshots/output-switcher.png" width="240" alt="Android's output switcher opened from the dialog">
+  <img src="docs/screenshots/do-not-disturb.png" width="240" alt="Ring volume during Do Not Disturb, asking for access">
+</p>
+
 ## Install
 
 Download the APK from the latest "OpenVolume for Android" release and open
