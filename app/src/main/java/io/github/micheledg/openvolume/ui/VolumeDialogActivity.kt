@@ -13,6 +13,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.mediarouter.app.SystemOutputSwitcherDialogController
 import io.github.micheledg.openvolume.R
+import io.github.micheledg.openvolume.audio.AudioStream
 import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.tile.VolumeTileService
 
@@ -29,7 +30,7 @@ class VolumeDialogActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The volume keys change media while the dialog is open, as they do over a player.
+        // The volume keys change the stream shown in the dialog (media until another is picked).
         volumeControlStream = AudioManager.STREAM_MUSIC
         pendingOutputSwitcher = savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_OUTPUT_SWITCHER, false)
         val fromLauncher = intent.action == Intent.ACTION_MAIN
@@ -80,6 +81,10 @@ class VolumeDialogActivity : ComponentActivity() {
         override fun openSoundSettings() = leaveFor(VolumeController.soundSettingsIntent())
 
         override fun dismiss() = dialog.dismiss()
+
+        override fun onStreamSelected(stream: AudioStream) {
+            volumeControlStream = stream.streamType
+        }
 
         override val addTile: (() -> Unit)? =
             if (offerAddTile && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ::requestAddTile else null
