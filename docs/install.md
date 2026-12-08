@@ -1,0 +1,39 @@
+# Installing OpenVolume
+
+## Android (Android 12 or later)
+
+1. Download `OpenVolume-X.Y.Z.apk` from the latest "OpenVolume for Android"
+   release on GitHub, on the phone.
+2. Open it. The first time, allow your browser to install unknown apps.
+3. Add the tile: swipe down twice, tap the pencil, and drag **Volume** into
+   the active tiles. Opening OpenVolume from the launcher also offers to add
+   it.
+4. Tap the tile to open the volume dialog; long-press it for the same
+   dialog.
+
+Updates install over the previous version. With a computer:
+`adb install -r OpenVolume-X.Y.Z.apk`.
+
+### What the app asks for, and why
+
+| Permission | Why |
+|---|---|
+| `ACCESS_NOTIFICATION_POLICY` | Declared so that Android lists OpenVolume under **Do Not Disturb access**. Only needed to change the ring or notification volume while Do Not Disturb is on; the dialog asks for it when that happens. |
+
+No internet, no notifications, no background services.
+
+## Release keys (maintainer)
+
+Create the Android release key once and keep it, with its passwords, in a
+password manager. Losing it means users must uninstall to update.
+
+```sh
+keytool -genkeypair -v -keystore openvolume-release.jks -alias openvolume \
+  -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=OpenVolume"
+base64 -i openvolume-release.jks | gh secret set ANDROID_KEYSTORE_BASE64 -R MicheledG/OpenVolume
+gh secret set ANDROID_KEYSTORE_PASSWORD -R MicheledG/OpenVolume
+gh secret set ANDROID_KEY_ALIAS -R MicheledG/OpenVolume --body openvolume
+gh secret set ANDROID_KEY_PASSWORD -R MicheledG/OpenVolume
+```
+
+Then tag: `git tag android-v0.1.0 && git push origin android-v0.1.0`.

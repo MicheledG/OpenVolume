@@ -1,0 +1,42 @@
+OpenVolume
+Copyright the OpenVolume contributors. Licensed under GPL-3.0-or-later.
+
+OpenVolume uses ideas and code from other open-source projects:
+
+- AudioOutputSwitcher (https://github.com/weslley75/AudioOutputSwitcher),
+  MIT License, Copyright (c) 2025 WA Systems. The helper that launches an
+  activity from a Quick Settings tile (a PendingIntent on Android 14 and
+  later, the Intent overload before) and the pattern of its Robolectric
+  test are adapted from this project. The MIT permission notice applies to
+  that code:
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the
+    "Software"), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to
+    the following conditions:
+
+    The above copyright notice and this permission notice shall be included
+    in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+    OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+- Android-SoundQuickSettings
+  (https://github.com/SimonMarquis/Android-SoundQuickSettings), Copyright
+  2020 Simon Marquis. The idea of showing a dialog from the tile with
+  TileService.showDialog, so the app's window takes focus over the shade,
+  comes from this project. Its README states Apache-2.0 while its LICENSE
+  file is GPL-2.0, so no code is copied: OpenVolume's dialog is written
+  anew and only the technique is reused.
+
+- Material Symbols (https://github.com/google/material-design-icons),
+  Apache-2.0, Copyright Google LLC. The launcher and in-app icons are drawn
+  after the Material Symbols icons.
