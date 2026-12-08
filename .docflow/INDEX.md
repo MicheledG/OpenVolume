@@ -8,3 +8,4 @@ Generated from each ADR's metadata block — do not edit by hand.
 | [0002](adr/0002-quick-settings-volume-dialog.md) | Quick Settings volume dialog with output switcher | Proposed | 2026-12-08 | 0001 |
 | [0003](adr/0003-signed-releases-from-tags.md) | Signed releases from tags, without paid accounts | Proposed | 2026-12-08 | 0001 |
 | [0004](adr/0004-volume-presets.md) | Volume presets, mute, and the volume keys in the dialog | Proposed | 2026-12-08 | 0002 |
+| [0005](adr/0005-home-screen-widget-and-shortcuts.md) | Home-screen widget and launcher shortcuts without background updates | Proposed | 2026-12-08 | 0002, 0004 |
