@@ -53,6 +53,12 @@ class VolumeDialogActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        // Out of sight means done: nothing stays registered in the background.
+        if (!isChangingConfigurations) finish()
+    }
+
     override fun onDestroy() {
         dialog?.setOnDismissListener(null)
         dialog?.dismiss()
