@@ -6,7 +6,8 @@ shade:
 
 - media volume by default, with chips for ring, notification and alarm;
 - a haptic tick at every step, the wallpaper's colours, Material 3
-  Expressive;
+  Expressive motion, and predictive back;
+- two columns in landscape and on tablets;
 - an **Output** button that opens Android's own output switcher, to move
   sound to your headphones or speaker;
 - presets — Quiet, Normal, Loud — for media, ring and notifications in one

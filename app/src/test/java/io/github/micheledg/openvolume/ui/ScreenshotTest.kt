@@ -36,10 +36,10 @@ class ScreenshotTest {
         override fun dismiss() = Unit
     }
 
-    private fun shot(name: String, dark: Boolean, content: @Composable () -> Unit) {
+    private fun shot(name: String, dark: Boolean, width: Int = 379, content: @Composable () -> Unit) {
         compose.setContent {
             OpenVolumeTheme(dark = dark, dynamic = false) {
-                Box(Modifier.background(if (dark) Color(0xFF000000) else Color(0xFF808080)).padding(16.dp).width(379.dp)) { content() }
+                Box(Modifier.background(if (dark) Color(0xFF000000) else Color(0xFF808080)).padding(16.dp).width(width.dp)) { content() }
             }
         }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
@@ -60,6 +60,12 @@ class ScreenshotTest {
         VolumePanel(AudioStream.Alarm, StreamVolume(5, 1, 7), "Phone speaker", false, {}, {}, object : PanelActions by NoActions {
             override val addTile: (() -> Unit) = {}
         })
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w891dp-h411dp-land-xxhdpi")
+    fun landscapeUsesTwoColumns() = shot("dialog_landscape", dark = true, width = 700) {
+        VolumePanel(AudioStream.Media, StreamVolume(9, 0, 25), "Headphones", false, {}, {}, NoActions, activePreset = "normal")
     }
 
     @Test

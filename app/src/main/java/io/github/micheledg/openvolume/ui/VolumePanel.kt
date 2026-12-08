@@ -5,6 +5,19 @@ import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlin.coroutines.cancellation.CancellationException
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -119,6 +132,7 @@ val AudioStream.label: Int
     }
 
 /** The dialog bound to the real audio state; refreshes while it is on screen. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun VolumeDialogContent(controller: VolumeController, actions: PanelActions) {
     val context = LocalContext.current
@@ -143,7 +157,29 @@ fun VolumeDialogContent(controller: VolumeController, actions: PanelActions) {
     // Where unmuting returns to, per stream, while the dialog is open.
     val unmuteTo = remember { mutableMapOf<AudioStream, Int>() }
 
+    // Expressive entrance: the card grows in on a spring; a predictive back gesture shrinks
+    // it with the finger before it closes.
+    val appear = remember { Animatable(0f) }
+    val spring = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    LaunchedEffect(Unit) { appear.animateTo(1f, spring) }
+    var backProgress by remember { mutableFloatStateOf(0f) }
+    PredictiveBackHandler { events ->
+        try {
+            events.collect { backProgress = it.progress }
+            actions.dismiss()
+        } catch (e: CancellationException) {
+            backProgress = 0f
+            throw e
+        }
+    }
+
     VolumePanel(
+        modifier = Modifier.graphicsLayer {
+            val scale = (0.9f + 0.1f * appear.value) * (1f - 0.1f * backProgress)
+            scaleX = scale
+            scaleY = scale
+            alpha = appear.value.coerceIn(0f, 1f)
+        },
         stream = stream,
         volume = volume,
         output = output,
@@ -211,7 +247,7 @@ fun VolumePanel(
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        val primary: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val muted = shown.index == shown.min
                 IconButton(onClick = onToggleMute, enabled = !dndBlocked) {
@@ -222,11 +258,9 @@ fun VolumePanel(
                     )
                 }
                 Spacer(Modifier.width(4.dp))
-                Text(
-                    stringResource(R.string.stream_volume, stringResource(stream.label)),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f),
-                )
+                Crossfade(stream, Modifier.weight(1f), label = "stream") { s ->
+                    Text(stringResource(R.string.stream_volume, stringResource(s.label)), style = MaterialTheme.typography.titleLarge)
+                }
                 Text("${shown.percent}%", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
             }
 
@@ -234,7 +268,13 @@ fun VolumePanel(
             val range = volume.min.toFloat()..volume.max.toFloat()
             val slider = remember(stream, range) { SliderState(volume.index.toFloat(), 0, range) }
             // Follow changes made elsewhere (volume keys, another app) unless a finger is on it.
-            LaunchedEffect(slider, volume.index) { if (dragIndex == null) slider.value = volume.index.toFloat() }
+            // A preset or the volume keys move it with a spring rather than a jump.
+            val settle = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+            LaunchedEffect(slider, volume.index) {
+                if (dragIndex == null && slider.value != volume.index.toFloat()) {
+                    animate(slider.value, volume.index.toFloat(), animationSpec = settle) { v, _ -> slider.value = v }
+                }
+            }
             val interaction = remember { MutableInteractionSource() }
             val enabled = !dndBlocked && volume.max > volume.min
             Slider(
@@ -301,8 +341,14 @@ fun VolumePanel(
             }
 
             PresetRow(presets, activePreset, onPreset, onSavePreset)
+        }
+        val secondary: @Composable () -> Unit = {
 
-            if (dndNotice) {
+            AnimatedVisibility(
+                visible = dndNotice,
+                enter = fadeIn() + expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                exit = fadeOut() + shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+            ) {
                 Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {
                     Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.ic_dnd), contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
@@ -346,6 +392,23 @@ fun VolumePanel(
                 TextButton(onClick = actions::openSoundSettings) { Text(stringResource(R.string.sound_settings)) }
                 Spacer(Modifier.weight(1f))
                 Button(onClick = actions::dismiss) { Text(stringResource(R.string.done)) }
+            }
+        }
+        BoxWithConstraints(Modifier.padding(24.dp)) {
+            val spacing = Arrangement.spacedBy(16.dp)
+            // No scroll container: inside one the slider waits for touch slop and lags the
+            // finger. Both layouts fit a phone in either orientation.
+            // Landscape and tablets get two columns; phones in portrait one column.
+            if (maxWidth >= 560.dp) {
+                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = spacing) { primary() }
+                    Column(Modifier.weight(1f), verticalArrangement = spacing) { secondary() }
+                }
+            } else {
+                Column(verticalArrangement = spacing) {
+                    primary()
+                    secondary()
+                }
             }
         }
     }
