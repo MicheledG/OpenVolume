@@ -20,7 +20,10 @@ is already one swipe away and has room for a proper control: Pixel's own
 flashlight tile opens a strength slider in a dialog over the shade. Android
 lets a third-party tile do the same with `TileService.showDialog`, and from
 Android 14 it can launch an activity with
-`startActivityAndCollapse(PendingIntent)`.
+`startActivityAndCollapse(PendingIntent)`. From Android 16, audio hardening
+lets only a foreground app change volumes, and `MediaRouter2` shows the
+output switcher only for a foreground app; a dialog over the shade does not
+make the app foreground.
 
 Changing the ring or notification volume while Do Not Disturb is on can
 change the ringer mode, which Android only allows to apps with notification
@@ -43,7 +46,8 @@ dialog changes the media volume by default and, through chips, the ring,
 notification and alarm volumes; it ticks with haptic feedback at each step,
 uses the wallpaper's dynamic colours and Material 3 Expressive components,
 and has a button that opens the system output switcher through the public
-API. Long-pressing the tile opens the same dialog. When Do Not Disturb would
+API. Long-pressing the tile opens the same dialog. On Android 16 and later the
+dialog opens in its own transparent activity, over the current screen. When Do Not Disturb would
 block a ring or notification change, the dialog asks for notification policy
 access instead of failing. Nothing runs when the shade and the dialog are
 closed.
@@ -63,10 +67,12 @@ closed.
 
 ## Acceptance criteria
 
-1. Tapping the tile shows the volume dialog over the Quick Settings shade
-   (`TileService.showDialog`); if the dialog cannot be shown, the same
-   dialog opens as a translucent activity
-   (`startActivityAndCollapse(PendingIntent)` on Android 14 and later).
+1. Tapping the tile opens the volume dialog. On Android 12 to 15 it shows
+   over the Quick Settings shade (`TileService.showDialog`), falling back to
+   the activity below if that fails. On Android 16 and later it opens in a
+   translucent activity (`startActivityAndCollapse(PendingIntent)`), because
+   audio hardening ignores volume changes from an app that is not in the
+   foreground and a dialog over the shade does not make it one.
 2. Long-pressing the tile (`ACTION_QS_TILE_PREFERENCES`) opens the dialog.
 3. The dialog opens on the media stream; chips switch it to ring,
    notification and alarm. The slider covers the stream's full range from
@@ -96,9 +102,11 @@ closed.
 
 ## Open questions
 
-- Whether `showDialog` keeps working on Android 17 Quick Settings; the
-  activity fallback covers a failure, a field check on the owner's Pixel
-  confirms it.
+- None. (Resolved in r2: on the Android 17 emulator a `showDialog` dialog
+  shows, but `AudioService` ignores its volume changes
+  (`AS.HardeningEnforcer ... volume control ... ignored`) and
+  `MediaRouter2` refuses the output switcher ("only works when called from
+  foreground"); the activity does both.)
 
 ## References
 
@@ -113,6 +121,7 @@ closed.
 | Date | Revision | Author | Change |
 |------|----------|--------|--------|
 | 2026-12-08 | r1 | Claude (agent) | Initial draft from the owner's brief. |
+| 2026-12-08 | r2 | Claude (agent) | Criterion 1: activity on Android 16+, found on the emulator (audio hardening). |
 
 ## Approvals
 
