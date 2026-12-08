@@ -7,3 +7,4 @@ Generated from each ADR's metadata block — do not edit by hand.
 | [0001](adr/0001-record-architecture-decisions.md) | Record architecture decisions as ADRs | Implemented | 2026-12-08 | — |
 | [0002](adr/0002-quick-settings-volume-dialog.md) | Quick Settings volume dialog with output switcher | Proposed | 2026-12-08 | 0001 |
 | [0003](adr/0003-signed-releases-from-tags.md) | Signed releases from tags, without paid accounts | Proposed | 2026-12-08 | 0001 |
+| [0004](adr/0004-volume-presets.md) | Volume presets, mute, and the volume keys in the dialog | Proposed | 2026-12-08 | 0002 |

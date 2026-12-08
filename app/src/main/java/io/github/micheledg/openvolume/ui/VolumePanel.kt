@@ -3,6 +3,26 @@ package io.github.micheledg.openvolume.ui
 
 import android.os.Build
 import android.view.HapticFeedbackConstants
+import android.widget.Toast
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import io.github.micheledg.openvolume.audio.DEFAULT_PRESETS
+import io.github.micheledg.openvolume.audio.PRESET_STREAMS
+import io.github.micheledg.openvolume.audio.Preset
+import io.github.micheledg.openvolume.audio.PresetStore
+import io.github.micheledg.openvolume.audio.apply
+import io.github.micheledg.openvolume.audio.indexFor
+import io.github.micheledg.openvolume.audio.matches
+import io.github.micheledg.openvolume.audio.presetFromCurrent
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -67,7 +87,18 @@ interface PanelActions {
 
     /** Offered only where the host can ask Android to add the tile (the launcher). */
     val addTile: (() -> Unit)? get() = null
+
+    /** The stream shown in the dialog changed; the host points the volume keys at it. */
+    fun onStreamSelected(stream: AudioStream) {}
 }
+
+@get:StringRes
+val Preset.label: Int
+    get() = when (id) {
+        "quiet" -> R.string.preset_quiet
+        "loud" -> R.string.preset_loud
+        else -> R.string.preset_normal
+    }
 
 @get:DrawableRes
 val AudioStream.icon: Int
@@ -90,6 +121,9 @@ val AudioStream.label: Int
 /** The dialog bound to the real audio state; refreshes while it is on screen. */
 @Composable
 fun VolumeDialogContent(controller: VolumeController, actions: PanelActions) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val store = remember { PresetStore(context) }
     var stream by remember { mutableStateOf(AudioStream.Media) }
     // Bumped by every system change; reading it re-reads AudioManager.
     var revision by remember { mutableIntStateOf(0) }
@@ -97,9 +131,16 @@ fun VolumeDialogContent(controller: VolumeController, actions: PanelActions) {
         val handle = controller.observe { revision++ }
         onDispose { handle.close() }
     }
+    LaunchedEffect(stream) { actions.onStreamSelected(stream) }
     val volume = remember(stream, revision) { controller.volume(stream) }
     val output = remember(revision) { controller.activeOutputName() }
     var blocked by remember(stream, revision) { mutableStateOf(controller.isDndBlocking(stream)) }
+    // Set when a preset could not change ring or notification because of Do Not Disturb.
+    var presetBlocked by remember { mutableStateOf(false) }
+    var presets by remember { mutableStateOf(store.all()) }
+    val presetVolumes = remember(revision) { PRESET_STREAMS.associateWith { controller.volume(it) } }
+    // Where unmuting returns to, per stream, while the dialog is open.
+    val unmuteTo = remember { mutableMapOf<AudioStream, Int>() }
 
     VolumePanel(
         stream = stream,
@@ -111,6 +152,26 @@ fun VolumeDialogContent(controller: VolumeController, actions: PanelActions) {
             if (controller.setVolume(stream, index) == SetResult.NeedsPolicyAccess) blocked = true
         },
         actions = actions,
+        dndNotice = blocked || presetBlocked,
+        presets = presets,
+        activePreset = presets.firstOrNull { it.matches(presetVolumes) }?.id,
+        onPreset = { preset -> presetBlocked = controller.apply(preset).blocked.isNotEmpty() },
+        onSavePreset = { preset ->
+            store.save(presetFromCurrent(preset.id, presetVolumes))
+            presets = store.all()
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            Toast.makeText(context, context.getString(R.string.preset_saved, context.getString(preset.label)), Toast.LENGTH_SHORT).show()
+        },
+        onToggleMute = {
+            val now = controller.volume(stream)
+            val target = if (now.index > now.min) {
+                unmuteTo[stream] = now.index
+                now.min
+            } else {
+                unmuteTo[stream] ?: now.indexFor(50)
+            }
+            if (controller.setVolume(stream, target) == SetResult.NeedsPolicyAccess) blocked = true
+        },
     )
 }
 
@@ -126,6 +187,12 @@ fun VolumePanel(
     onVolumeChange: (Int) -> Unit,
     actions: PanelActions,
     modifier: Modifier = Modifier,
+    dndNotice: Boolean = dndBlocked,
+    presets: List<Preset> = DEFAULT_PRESETS,
+    activePreset: String? = null,
+    onPreset: (Preset) -> Unit = {},
+    onSavePreset: (Preset) -> Unit = {},
+    onToggleMute: () -> Unit = {},
 ) {
     val view = LocalView.current
     // While dragging, the slider shows the finger's position rounded to a volume step;
@@ -144,12 +211,15 @@ fun VolumePanel(
     ) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    painterResource(if (shown.percent == 0) R.drawable.ic_volume_off else stream.icon),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(Modifier.width(12.dp))
+                val muted = shown.index == shown.min
+                IconButton(onClick = onToggleMute, enabled = !dndBlocked) {
+                    Icon(
+                        painterResource(if (muted) R.drawable.ic_volume_off else stream.icon),
+                        contentDescription = stringResource(if (muted) R.string.unmute else R.string.mute),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Spacer(Modifier.width(4.dp))
                 Text(
                     stringResource(R.string.stream_volume, stringResource(stream.label)),
                     style = MaterialTheme.typography.titleLarge,
@@ -228,7 +298,9 @@ fun VolumePanel(
                 }
             }
 
-            if (dndBlocked) {
+            PresetRow(presets, activePreset, onPreset, onSavePreset)
+
+            if (dndNotice) {
                 Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {
                     Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.ic_dnd), contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
@@ -274,6 +346,55 @@ fun VolumePanel(
                 Button(onClick = actions::dismiss) { Text(stringResource(R.string.done)) }
             }
         }
+    }
+}
+
+/** One tap applies a preset; a long-press saves the current volumes into it. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PresetRow(
+    presets: List<Preset>,
+    active: String?,
+    onPreset: (Preset) -> Unit,
+    onSavePreset: (Preset) -> Unit,
+) {
+    val saveLabel = stringResource(R.string.preset_save_action)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            presets.forEach { preset ->
+                val selected = preset.id == active
+                val container by animateColorAsState(
+                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    label = "preset",
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = container,
+                    contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 40.dp)
+                        .clip(CircleShape)
+                        .combinedClickable(
+                            role = Role.Button,
+                            onLongClickLabel = saveLabel,
+                            onLongClick = { onSavePreset(preset) },
+                            onClick = { onPreset(preset) },
+                        )
+                        .semantics { this.selected = selected },
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                        Text(stringResource(preset.label), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
+                }
+            }
+        }
+        Text(
+            stringResource(R.string.preset_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp),
+        )
     }
 }
 

@@ -17,6 +17,16 @@
     <string name="dnd_blocked">Do Not Disturb is on. Allow OpenVolume to change this volume.</string>
     <string name="dnd_allow">Allow</string>
 
+    <string name="mute">Mute</string>
+    <string name="unmute">Unmute</string>
+
+    <string name="preset_quiet">Quiet</string>
+    <string name="preset_normal">Normal</string>
+    <string name="preset_loud">Loud</string>
+    <string name="preset_hint">Touch and hold a preset to save the current volumes in it</string>
+    <string name="preset_save_action">Save current volumes</string>
+    <string name="preset_saved">%1$s now uses the current volumes</string>
+
     <string name="sound_settings">Sound settings</string>
     <string name="done">Done</string>
     <string name="add_tile">Add to Quick Settings</string>
