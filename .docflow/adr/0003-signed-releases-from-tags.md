@@ -1,7 +1,7 @@
 ---
 adr: 0003
 title: Signed releases from tags, without paid accounts
-status: Proposed
+status: Accepted
 date: 2026-12-08
 owner: Michele Di Girolamo
 supersedes:
@@ -61,8 +61,10 @@ Release named "OpenVolume for Android X.Y.Z".
 | Date | Revision | Author | Change |
 |------|----------|--------|--------|
 | 2026-12-08 | r1 | Claude (agent) | Initial draft, mirrors OpenBuds. |
+| 2026-12-08 | r2 | Claude (agent) | Status Proposed → Accepted on the owner's acceptance. |
 
 ## Approvals
 
 | Role | Name | Date | Signature |
 |------|------|------|-----------|
+| Owner | Michele Di Girolamo | 2026-12-08 | Accepted |
