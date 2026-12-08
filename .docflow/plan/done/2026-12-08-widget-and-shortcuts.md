@@ -12,8 +12,10 @@ Owning ADR: [0005 — Home-screen widget and launcher shortcuts without backgrou
 
 - ADR 0005 criteria 1–4 checked in tests and on the emulator; CI green.
 
-## Status
+## Outcome
 
-- Claimed by: Claude (agent), 2026-12-08, branch feat/widgets
-- Blockers:
-- Stopped:
+- Criteria 1–4 checked: widget render and button intents in a Robolectric
+  test, preset and output intents and the shortcuts on the API 37 emulator.
+
+Shipped in pull request #4 (https://github.com/MicheledG/OpenVolume/pull/4).
+ADR 0005 stays Proposed until the owner accepts it.
