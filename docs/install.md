@@ -10,6 +10,9 @@
    it.
 4. Tap the tile to open the volume dialog; long-press it for the same
    dialog.
+5. Optional: add the widget (touch and hold the home screen → Widgets →
+   OpenVolume) for the presets and the output switcher, or touch and hold
+   the app icon for the same shortcuts.
 
 Updates install over the previous version. With a computer:
 `adb install -r OpenVolume-X.Y.Z.apk`.

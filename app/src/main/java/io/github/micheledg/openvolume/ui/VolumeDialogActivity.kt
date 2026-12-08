@@ -14,7 +14,9 @@ import androidx.activity.ComponentActivity
 import androidx.mediarouter.app.SystemOutputSwitcherDialogController
 import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.audio.AudioStream
+import io.github.micheledg.openvolume.audio.PresetStore
 import io.github.micheledg.openvolume.audio.VolumeController
+import io.github.micheledg.openvolume.audio.apply
 import io.github.micheledg.openvolume.tile.VolumeTileService
 
 /**
@@ -27,14 +29,21 @@ import io.github.micheledg.openvolume.tile.VolumeTileService
 class VolumeDialogActivity : ComponentActivity() {
     private var dialog: VolumeDialog? = null
     private var pendingOutputSwitcher = false
+    private var pendingPreset: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The volume keys change the stream shown in the dialog (media until another is picked).
         volumeControlStream = AudioManager.STREAM_MUSIC
         pendingOutputSwitcher = savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_OUTPUT_SWITCHER, false)
-        val fromLauncher = intent.action == Intent.ACTION_MAIN
-        dialog = VolumeDialog(this) { d -> ActivityActions(d, offerAddTile = fromLauncher) }.apply {
+        pendingPreset = intent.getStringExtra(EXTRA_PRESET).takeIf { savedInstanceState == null }
+        Shortcuts.publish(this)
+        // A preset from the widget or a shortcut is applied without showing the dialog.
+        if (pendingPreset == null) showDialog(offerAddTile = intent.action == Intent.ACTION_MAIN)
+    }
+
+    private fun showDialog(offerAddTile: Boolean) {
+        dialog = VolumeDialog(this) { d -> ActivityActions(d, offerAddTile) }.apply {
             setOnDismissListener { if (!isChangingConfigurations) finish() }
             show()
         }
@@ -44,10 +53,17 @@ class VolumeDialogActivity : ComponentActivity() {
         super.onNewIntent(intent)
         // A second tap while the dialog is open (singleTask) only needs the switcher request.
         if (intent.getBooleanExtra(EXTRA_OPEN_OUTPUT_SWITCHER, false)) pendingOutputSwitcher = true
+        intent.getStringExtra(EXTRA_PRESET)?.let { pendingPreset = it }
     }
 
     override fun onResume() {
         super.onResume()
+        pendingPreset?.let { id ->
+            pendingPreset = null
+            applyPreset(id)
+            if (dialog == null) finish()
+            return
+        }
         if (pendingOutputSwitcher) {
             pendingOutputSwitcher = false
             window.decorView.post { openOutputSwitcher() }
@@ -65,6 +81,15 @@ class VolumeDialogActivity : ComponentActivity() {
         dialog?.dismiss()
         dialog = null
         super.onDestroy()
+    }
+
+    /** Applies a preset while this activity is in front, so Android accepts the change. */
+    private fun applyPreset(id: String) {
+        val preset = PresetStore(this).all().firstOrNull { it.id == id } ?: return
+        val name = getString(preset.label)
+        val result = VolumeController(this).apply(preset)
+        val message = if (result.blocked.isEmpty()) getString(R.string.preset_applied, name) else getString(R.string.preset_applied_dnd, name)
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     private fun openOutputSwitcher() {
@@ -111,9 +136,19 @@ class VolumeDialogActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_OUTPUT_SWITCHER = "io.github.micheledg.openvolume.OPEN_OUTPUT_SWITCHER"
+        const val EXTRA_PRESET = "io.github.micheledg.openvolume.PRESET"
+        const val ACTION_APPLY_PRESET = "io.github.micheledg.openvolume.APPLY_PRESET"
+        const val ACTION_OPEN_OUTPUT = "io.github.micheledg.openvolume.OPEN_OUTPUT"
+
+        fun presetIntent(context: Context, preset: String): Intent =
+            Intent(context, VolumeDialogActivity::class.java)
+                .setAction("$ACTION_APPLY_PRESET.$preset")
+                .putExtra(EXTRA_PRESET, preset)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
         fun intent(context: Context, openOutputSwitcher: Boolean = false): Intent =
             Intent(context, VolumeDialogActivity::class.java)
+                .setAction(if (openOutputSwitcher) ACTION_OPEN_OUTPUT else Intent.ACTION_VIEW)
                 .putExtra(EXTRA_OPEN_OUTPUT_SWITCHER, openOutputSwitcher)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }

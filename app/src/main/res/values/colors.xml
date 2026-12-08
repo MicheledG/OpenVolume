@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget colours follow the wallpaper (Material You system palettes, Android 12+). -->
+    <color name="widget_surface">@android:color/system_neutral1_50</color>
+    <color name="widget_button">@android:color/system_accent1_100</color>
+    <color name="widget_on_button">@android:color/system_accent1_900</color>
+    <color name="widget_on_surface">@android:color/system_neutral1_900</color>
+    <color name="widget_accent">@android:color/system_accent1_600</color>
+    <color name="widget_ripple">#33000000</color>
+</resources>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A static widget: it shows actions, not the current level, so it needs no updates. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:clipToOutline="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="8dp">
+
+    <ImageView
+        android:id="@+id/widget_open"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="@drawable/widget_button"
+        android:contentDescription="@string/widget_open"
+        android:padding="12dp"
+        android:src="@drawable/ic_volume"
+        android:tint="@color/widget_on_button" />
+
+    <TextView
+        android:id="@+id/widget_quiet"
+        style="@style/Widget.OpenVolume.Button"
+        android:text="@string/preset_quiet" />
+
+    <TextView
+        android:id="@+id/widget_normal"
+        style="@style/Widget.OpenVolume.Button"
+        android:text="@string/preset_normal" />
+
+    <TextView
+        android:id="@+id/widget_loud"
+        style="@style/Widget.OpenVolume.Button"
+        android:text="@string/preset_loud" />
+
+    <ImageView
+        android:id="@+id/widget_output"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/widget_button"
+        android:contentDescription="@string/output_switch_description"
+        android:padding="12dp"
+        android:src="@drawable/ic_output"
+        android:tint="@color/widget_on_button" />
+</LinearLayout>

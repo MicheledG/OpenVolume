@@ -9,8 +9,13 @@ shade:
   Expressive;
 - an **Output** button that opens Android's own output switcher, to move
   sound to your headphones or speaker;
+- presets — Quiet, Normal, Loud — for media, ring and notifications in one
+  tap; touch and hold one to save your own volumes in it;
+- tap the speaker icon to mute and again to restore;
 - the tile shows the volume and the active output before you tap it;
-  long-press it to open the same dialog.
+  long-press it to open the same dialog;
+- a home-screen widget and app-icon shortcuts for the presets and the
+  output switcher.
 
 On Android 16 and later the dialog opens over the app you are in rather
 than over the shade, because Android only lets the app in front change the
