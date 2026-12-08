@@ -39,6 +39,12 @@ class VolumeTileService : TileService() {
         super.onStopListening()
     }
 
+    override fun onDestroy() {
+        listening?.close()
+        listening = null
+        super.onDestroy()
+    }
+
     override fun onClick() {
         super.onClick()
         if (!useShadeDialog() || !showVolumeDialog()) tryStartActivity(VolumeDialogActivity.intent(this))
