@@ -79,7 +79,7 @@ class VolumeDialogActivity : ComponentActivity() {
             if (offerAddTile && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ::requestAddTile else null
 
         private fun leaveFor(intent: Intent) {
-            runCatching { startActivity(intent) }
+            runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             dialog.dismiss()
         }
     }
