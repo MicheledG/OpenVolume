@@ -1,3 +1,48 @@
 # OpenVolume
 
-Quick Settings volume control for Android (Pixel style).
+A Quick Settings volume control for Android, in the style of Pixel's own
+dialogs. Swipe down, tap the **Volume** tile, and a slider opens over the
+shade:
+
+- media volume by default, with chips for ring, notification and alarm;
+- a haptic tick at every step, the wallpaper's colours, Material 3
+  Expressive;
+- an **Output** button that opens Android's own output switcher, to move
+  sound to your headphones or speaker;
+- the tile shows the volume and the active output before you tap it;
+  long-press it to open the same dialog.
+
+Nothing runs in the background: OpenVolume only works while Quick Settings
+or its dialog is on screen.
+
+Made for a Pixel on Android 16 and later; it runs on Android 12 and later.
+
+## Install
+
+Download the APK from the latest "OpenVolume for Android" release and open
+it on the phone, then add the **Volume** tile to Quick Settings. See
+[docs/install.md](docs/install.md).
+
+## Build
+
+JDK 21 and the Android SDK (API 37):
+
+```sh
+./gradlew :app:assembleDebug
+```
+
+## Credits
+
+- [AudioOutputSwitcher](https://github.com/weslley75/AudioOutputSwitcher)
+  by WA Systems (MIT): the helper that opens an activity from a Quick
+  Settings tile, and its test pattern.
+- [Android-SoundQuickSettings](https://github.com/SimonMarquis/Android-SoundQuickSettings)
+  by Simon Marquis: the idea of showing a dialog straight from the tile.
+- [Material Symbols](https://github.com/google/material-design-icons)
+  (Apache-2.0): icons.
+
+See [NOTICE](NOTICE) for the details.
+
+## Licence
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).

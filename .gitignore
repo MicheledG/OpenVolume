@@ -1,0 +1,26 @@
+# Signing material and secrets
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+keystore.properties
+local.properties
+.env
+.env.*
+
+# Device dumps: never commit, they carry personal data
+bugreport*.zip
+bugreport*.txt
+
+# Build output
+build/
+.gradle/
+.kotlin/
+*.apk
+
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
