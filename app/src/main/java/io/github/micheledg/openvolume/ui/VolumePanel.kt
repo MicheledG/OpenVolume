@@ -269,9 +269,11 @@ fun VolumePanel(
             val slider = remember(stream, range) { SliderState(volume.index.toFloat(), 0, range) }
             // Follow changes made elsewhere (volume keys, another app) unless a finger is on it.
             // A preset or the volume keys move it with a spring rather than a jump.
+            // Touching the slider cancels a spring still running, so it never fights the finger.
             val settle = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-            LaunchedEffect(slider, volume.index) {
-                if (dragIndex == null && slider.value != volume.index.toFloat()) {
+            var touching by remember(slider) { mutableStateOf(false) }
+            LaunchedEffect(slider, volume.index, touching) {
+                if (!touching && dragIndex == null && slider.value != volume.index.toFloat()) {
                     animate(slider.value, volume.index.toFloat(), animationSpec = settle) { v, _ -> slider.value = v }
                 }
             }
@@ -280,6 +282,7 @@ fun VolumePanel(
             Slider(
                 state = slider,
                 onValueChange = { raw ->
+                    touching = true
                     slider.value = raw
                     val index = latestVolume.clamp(raw.roundToInt())
                     if (index != (dragIndex ?: latestVolume.index)) {
@@ -289,6 +292,7 @@ fun VolumePanel(
                     }
                 },
                 onValueChangeFinished = {
+                    touching = false
                     dragIndex = null
                     slider.value = latestVolume.clamp(slider.value.roundToInt()).toFloat()
                 },
