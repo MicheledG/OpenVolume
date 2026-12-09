@@ -2,8 +2,9 @@
 
 A self-contained briefing for maintainers and coding agents picking
 OpenVolume up in a new session, with no context beyond this repository. It
-is an internal document: it cites ADRs, which user-facing docs never do. Read it after `AGENTS.md`, which holds
-the hard rules (public repository, public APIs only, no background work).
+is an internal document: it cites ADRs, which user-facing docs never do.
+Read it after `AGENTS.md`, which holds the hard rules (public repository,
+public APIs only, no background work).
 
 ## Current state
 
@@ -126,9 +127,10 @@ Android platform limits found so far, and how the app deals with them:
   `AS.HardeningEnforcer ... ignored`), and `MediaRouter2` refuses to show
   the output switcher for it. A dialog shown with `TileService.showDialog`
   over the shade does not make the app foreground. So on Android 16 and
-  later the tile, the widget and the shortcuts open the dialog in a
-  transparent activity over the current app, not over the shade; Android
-  12 to 15 still use `showDialog` over the shade (ADR 0002 criterion 1).
+  later the tile opens the dialog in a transparent activity over the
+  current app, not over the shade; on Android 12 to 15 it still uses
+  `showDialog` over the shade (ADR 0002 criterion 1). The widget and the
+  shortcuts always go through that activity (ADR 0005).
 - **Do Not Disturb.** Changing the ring or notification volume while Do Not
   Disturb is on needs notification policy access; without it
   `AudioManager` throws a `SecurityException`. The dialog disables those
