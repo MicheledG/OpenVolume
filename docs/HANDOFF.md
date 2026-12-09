@@ -25,8 +25,9 @@ A self-contained briefing for picking OpenVolume up in a new session.
   media level per device.
 - No background work anywhere: the widget never updates, receivers live only
   while the tile is listening or the dialog is open.
-- Releases: tag `android-vX.Y.Z` once the four signing secrets exist
-  (`docs/install.md`).
+- Releases: tag `android-vX.Y.Z` on `main`; the release workflow signs with
+  the release key from the repository secrets (`docs/install.md`). 0.1.0 is
+  out: https://github.com/MicheledG/OpenVolume/releases/tag/android-v0.1.0
 
 ## How to build and check
 
@@ -39,7 +40,4 @@ A self-contained briefing for picking OpenVolume up in a new session.
 
 ## Next
 
-- The owner creates the release key and the four repository secrets, then
-  tags `android-v0.1.0` (plan item 0002).
-- Field check on a Pixel (plan item 0003).
-- ADRs 0002–0006 await the owner's acceptance.
+- Field check on a Pixel with the 0.1.0 release (plan item 0003, owner only).

@@ -1,7 +1,7 @@
 ---
 adr: 0006
 title: Expressive motion and an adaptive two-column layout
-status: Accepted
+status: Implemented
 date: 2026-12-08
 owner: Michele Di Girolamo
 supersedes:
@@ -75,6 +75,7 @@ presets on the left; notice, output and actions on the right.
 |------|----------|--------|--------|
 | 2026-12-08 | r1 | Claude (agent) | Initial draft from the owner's full-version request. |
 | 2026-12-08 | r2 | Claude (agent) | Status Proposed → Accepted on the owner's acceptance. |
+| 2026-12-09 | r3 | Claude (agent) | Status Accepted → Implemented: its work item shipped to main. |
 
 ## Approvals
 
