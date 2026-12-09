@@ -5,7 +5,8 @@ Owning ADR: [0002 — Quick Settings volume dialog with output switcher](../../a
 ## Scope
 
 The owner installs the release on the Pixel (Android 16, later 17) and
-checks: the dialog opens over the shade from the tile, the output switcher
+checks: the dialog opens from the tile (over the current app on
+Android 16 and later, see ADR 0002 criterion 1), the output switcher
 opens and switches to Bluetooth headphones, the tile subtitle names them,
 haptic ticks are felt, and Do Not Disturb prompts for access.
 

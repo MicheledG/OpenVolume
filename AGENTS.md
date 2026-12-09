@@ -75,7 +75,7 @@ These come from `.docflow/CONVENTIONS.md` and override default behaviour:
   log lines, public documentation, release notes or store listings.
   References ARE allowed in: code comments (`// see adr/0042-foo.md`),
   commit messages, PR descriptions, `AGENTS.md`, `.docflow/CONVENTIONS.md`,
-  `.docflow/INDEX.md`, and the `plan/` queue.
+  `.docflow/INDEX.md`, `docs/HANDOFF.md`, and the `plan/` queue.
 
 ## Implementation work
 

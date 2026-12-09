@@ -110,7 +110,7 @@ Allowed references:
   (`// see adr/0042-foo.md`).
 - Commit messages and PR descriptions.
 - Internal documents: `AGENTS.md`, `INDEX.md`, the `plan/` queue,
-  internal runbooks.
+  `docs/HANDOFF.md` (the maintainers' briefing), internal runbooks.
 
 Rule of thumb: if a non-builder could ever read the string, the ADR
 reference comes out. Refer to the behaviour by its product-level name
