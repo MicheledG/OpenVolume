@@ -1,43 +1,179 @@
 # Hand-off
 
-A self-contained briefing for picking OpenVolume up in a new session.
+A self-contained briefing for maintainers and coding agents picking
+OpenVolume up in a new session, with no context beyond this repository. It
+is an internal document: it cites ADRs, which user-facing docs never do. Read it after `AGENTS.md`, which holds
+the hard rules (public repository, public APIs only, no background work).
 
-## State
+## Current state
 
-- The full version is built: the Volume tile (subtitle with media % and the
-  active output), the volume dialog (media, ring, notification, alarm, haptic
-  ticks, dynamic colours, mute), presets Quiet/Normal/Loud that the user can
-  overwrite, the volume keys driving the selected stream, the output switcher
-  through `MediaRouter2`, the Do Not Disturb access prompt, a static
-  home-screen widget, launcher shortcuts, expressive motion with predictive
-  back, and a two-column layout from 560 dp. Code under
-  `app/src/main/java/io/github/micheledg/openvolume/`: `audio/` (AudioManager
-  wrapper, presets, pure logic), `tile/` (TileService and the launch helper),
-  `ui/` (Compose dialog, its window, the transparent activity, shortcuts),
-  `widget/` (the RemoteViews widget).
-- Android 16 and later: the tile, the widget and the shortcuts open the
-  dialog in a transparent activity, not over the shade. Audio hardening
-  ignores volume changes from an app that is not in the foreground
-  (`AS.HardeningEnforcer ... ignored` in logcat) and `MediaRouter2` refuses
-  the output switcher for it; a `TileService.showDialog` dialog does not make
-  the app foreground. Android 12–15 still use `showDialog` over the shade.
-- Volume per output device is not reimplemented: Android already keeps the
-  media level per device.
-- No background work anywhere: the widget never updates, receivers live only
-  while the tile is listening or the dialog is open.
-- Releases: tag `android-vX.Y.Z` on `main`; the release workflow signs with
-  the release key from the repository secrets (`docs/install.md`). 0.1.0 is
-  out: https://github.com/MicheledG/OpenVolume/releases/tag/android-v0.1.0
+- **Released:** 0.1.0, the first signed release, tag `android-v0.1.0`,
+  published as "OpenVolume for Android 0.1.0" with `OpenVolume-0.1.0.apk`
+  and its `.sha256`:
+  https://github.com/MicheledG/OpenVolume/releases/tag/android-v0.1.0
+  (version code 100, signer `CN=OpenVolume`).
+- **Built and shipped:** the Volume tile (subtitle with the media % and the
+  active output), the volume dialog (media, ring, notification and alarm,
+  haptic ticks, dynamic colours, mute), the Quiet/Normal/Loud presets that
+  the user can overwrite, the volume keys driving the selected stream, the
+  output switcher through `MediaRouter2`, the Do Not Disturb access prompt,
+  a static home-screen widget, launcher shortcuts, expressive motion with
+  predictive back, and a two-column layout from 560 dp.
+- **Pending:** only the owner's field check on a real Pixel (below).
+- **Open pull requests:** none at the time of writing; check with
+  `gh pr list --state open`.
 
-## How to build and check
+### Versions
 
-- `./gradlew :app:recordRoborazziDebug :app:assembleDebug :app:assembleRelease`
-  with JDK 21 — the same command CI runs. Screenshots land in
-  `app/build/outputs/roborazzi/`.
-- Emulator: `adb shell cmd statusbar add-tile <pkg>/io.github.micheledg.openvolume.tile.VolumeTileService`,
-  then `cmd statusbar click-tile` with the same component. The debug build's
-  package is `io.github.micheledg.openvolume.debug`.
+| What | Version |
+|---|---|
+| Android | `minSdk` 31 (Android 12), `targetSdk` 36, `compileSdk` 37 |
+| Build | JDK 21, Gradle 9.3.1, Android Gradle Plugin 9.1.1, Kotlin 2.3.20 |
+| UI | Jetpack Compose (BOM 2026.11.01), Material 3 Expressive |
+| Tests | JUnit 4, Robolectric 4.18.1, Roborazzi 1.80.0, MockK |
 
-## Next
+The exact versions live in `gradle/libs.versions.toml` and
+`app/build.gradle.kts`.
 
-- Field check on a Pixel with the 0.1.0 release (plan item 0003, owner only).
+### Code layout
+
+Under `app/src/main/java/io/github/micheledg/openvolume/`:
+
+- `audio/` — the `AudioManager` wrapper, presets and pure volume logic.
+- `tile/` — the `TileService` and the helper that launches the dialog.
+- `ui/` — the Compose dialog, its window, the transparent activity, theme
+  and launcher shortcuts.
+- `widget/` — the `RemoteViews` widget.
+
+## Build and check
+
+```sh
+./gradlew :app:recordRoborazziDebug :app:assembleDebug :app:assembleRelease
+```
+
+JDK 21 and the Android SDK (API 37). This is the command CI runs on every
+pull request and on `main` (`.github/workflows/ci.yml`); screenshots land in
+`app/build/outputs/roborazzi/`. The debug build's package is
+`io.github.micheledg.openvolume.debug`, so it installs next to a release.
+
+On an emulator, add and tap the tile without touching Quick Settings:
+
+```sh
+adb shell cmd statusbar add-tile io.github.micheledg.openvolume.debug/io.github.micheledg.openvolume.tile.VolumeTileService
+adb shell cmd statusbar click-tile io.github.micheledg.openvolume.debug/io.github.micheledg.openvolume.tile.VolumeTileService
+```
+
+## Release process
+
+1. Merge the change to `main` through a pull request with CI green.
+2. Tag the commit on `main` and push the tag:
+
+   ```sh
+   git tag android-vX.Y.Z && git push origin android-vX.Y.Z
+   ```
+
+3. The `Android release` workflow (`.github/workflows/android-release.yml`)
+   runs on tags `android-v*`. It derives version name `X.Y.Z` and version
+   code `X*10000 + Y*100 + Z` from the tag, runs the unit tests, builds the
+   release APK signed with the release key, checks the signer is
+   `CN=OpenVolume`, scans the APK for secret-looking strings, and publishes
+   "OpenVolume for Android X.Y.Z" with `OpenVolume-X.Y.Z.apk` and its
+   `.sha256`.
+
+Signing uses four repository secrets, already set:
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`
+and `ANDROID_KEY_PASSWORD`. The keystore itself is kept outside the
+repository by the owner and never enters the tree; losing it means users
+must uninstall to update. An agent never needs the key: pushing the tag is
+enough. Re-creating the secrets is described in
+[install.md](install.md#release-keys-maintainer).
+
+## Open items and next steps
+
+1. **Field check on the owner's Pixel** — plan item
+   `.docflow/plan/todo/0003-field-check-on-pixel.md`. Only the owner can do
+   it; never mark it done without the owner's report. What to check is
+   below. Anything that fails becomes a new plan item (and, if it changes
+   a decision, an ADR revision).
+2. After the field check, ship plan item 0003: move it to
+   `.docflow/plan/done/` with a footer naming the pull request, per
+   `.docflow/plan/README.md`.
+3. Nothing else is queued. New features start as an ADR (`Proposed`, then
+   the owner accepts it) and a plan item in `.docflow/plan/todo/`, as
+   `AGENTS.md` describes. Ideas already ruled out are listed in each ADR's
+   "Out of scope".
+
+## Decisions (ADRs)
+
+All are in `.docflow/adr/`, indexed in `.docflow/INDEX.md`. All six are
+accepted by the owner and implemented; none is proposed or superseded.
+
+| ADR | Decision | Status |
+|---|---|---|
+| 0001 | Record architecture decisions as ADRs | Implemented |
+| 0002 | Quick Settings volume dialog with output switcher | Implemented |
+| 0003 | Signed releases from tags, without paid accounts | Implemented |
+| 0004 | Volume presets, mute, and the volume keys in the dialog | Implemented |
+| 0005 | Home-screen widget and launcher shortcuts without background updates | Implemented |
+| 0006 | Expressive motion and an adaptive two-column layout | Implemented |
+
+## Known limitations
+
+Android platform limits found so far, and how the app deals with them:
+
+- **Audio hardening (Android 16 and later).** `AudioService` ignores volume
+  changes from an app that is not in the foreground (logcat shows
+  `AS.HardeningEnforcer ... ignored`), and `MediaRouter2` refuses to show
+  the output switcher for it. A dialog shown with `TileService.showDialog`
+  over the shade does not make the app foreground. So on Android 16 and
+  later the tile, the widget and the shortcuts open the dialog in a
+  transparent activity over the current app, not over the shade; Android
+  12 to 15 still use `showDialog` over the shade (ADR 0002 criterion 1).
+- **Do Not Disturb.** Changing the ring or notification volume while Do Not
+  Disturb is on needs notification policy access; without it
+  `AudioManager` throws a `SecurityException`. The dialog disables those
+  sliders and offers the access setting instead.
+- **The widget cannot show the level.** Keeping it current would need a
+  receiver running while the app is closed, which the no-background-work
+  rule forbids, and a widget broadcast cannot change the volume on Android
+  16 anyway. The widget shows actions only and every button goes through
+  the transparent activity (ADR 0005).
+- **Volume per output device** is not reimplemented: Android already keeps
+  the media level per device type and restores it when the output changes
+  (ADR 0004).
+- **The system volume panel** opened by the hardware keys is not
+  replaced; the keys follow the dialog's stream only while the dialog's
+  activity is in front (ADR 0004).
+
+## Testing on the Pixel
+
+1. On the phone, open the latest "OpenVolume for Android" release on
+   GitHub (https://github.com/MicheledG/OpenVolume/releases/latest) and
+   download `OpenVolume-X.Y.Z.apk`.
+2. Open it and allow the browser to install unknown apps the first time.
+   Updates install over the previous release; with a computer,
+   `adb install -r OpenVolume-X.Y.Z.apk` does the same.
+3. Add the **Volume** tile: swipe down twice, tap the pencil, drag Volume
+   into the active tiles.
+
+Then check, and report each item as working or failed:
+
+- The tile subtitle shows the media % and the active output.
+- Tapping the tile opens the dialog; on Android 16 and later it opens over
+  the app you were in, not over the shade. Long-pressing the tile opens
+  the same dialog.
+- Dragging the slider changes the volume and a haptic tick is felt at each
+  step.
+- **Output** opens Android's output switcher; switching to Bluetooth
+  headphones moves the sound, and the tile subtitle then names them.
+- With Do Not Disturb on and OpenVolume not yet granted Do Not Disturb
+  access, switching to Ring or Notification disables the slider and offers
+  a button to the access setting; once access is granted, the slider
+  works.
+- Presets, the speaker-icon mute, the volume keys while the dialog is open,
+  the widget and the app-icon shortcuts behave as `README.md` describes.
+
+Report failures without personal data: no device names, Bluetooth
+addresses or serial numbers, and screenshots cropped so the output switcher
+shows no personal device name (`.docflow/CONVENTIONS.md` §Public
+Repository Rule).

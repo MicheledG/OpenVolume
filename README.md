@@ -47,6 +47,12 @@ JDK 21 and the Android SDK (API 37):
 ./gradlew :app:assembleDebug
 ```
 
+## Working on OpenVolume
+
+[docs/HANDOFF.md](docs/HANDOFF.md) is the briefing for picking the project
+up: current state, release process, open items, known Android limits and
+how to test on a phone. [AGENTS.md](AGENTS.md) has the rules for changes.
+
 ## Credits
 
 - [AudioOutputSwitcher](https://github.com/weslley75/AudioOutputSwitcher)
