@@ -1,7 +1,7 @@
 ---
 adr: 0002
 title: Quick Settings volume dialog with output switcher
-status: Accepted
+status: Implemented
 date: 2026-12-08
 owner: Michele Di Girolamo
 supersedes:
@@ -123,6 +123,7 @@ closed.
 | 2026-12-08 | r1 | Claude (agent) | Initial draft from the owner's brief. |
 | 2026-12-08 | r2 | Claude (agent) | Criterion 1: activity on Android 16+, found on the emulator (audio hardening). |
 | 2026-12-08 | r3 | Claude (agent) | Status Proposed → Accepted on the owner's acceptance. |
+| 2026-12-09 | r4 | Claude (agent) | Status Accepted → Implemented: its work item shipped to main. |
 
 ## Approvals
 

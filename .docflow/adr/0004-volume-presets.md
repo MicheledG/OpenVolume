@@ -1,7 +1,7 @@
 ---
 adr: 0004
 title: Volume presets, mute, and the volume keys in the dialog
-status: Accepted
+status: Implemented
 date: 2026-12-08
 owner: Michele Di Girolamo
 supersedes:
@@ -84,6 +84,7 @@ keys change the stream it shows. Volume per output device is left to Android.
 |------|----------|--------|--------|
 | 2026-12-08 | r1 | Claude (agent) | Initial draft from the owner's full-version request. |
 | 2026-12-08 | r2 | Claude (agent) | Status Proposed → Accepted on the owner's acceptance. |
+| 2026-12-09 | r3 | Claude (agent) | Status Accepted → Implemented: its work item shipped to main. |
 
 ## Approvals
 

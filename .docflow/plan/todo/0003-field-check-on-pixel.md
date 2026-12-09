@@ -16,5 +16,5 @@ haptic ticks are felt, and Do Not Disturb prompts for access.
 ## Status
 
 - Claimed by:
-- Blockers: needs the signed release and the owner's phone.
+- Blockers: the owner's phone (the 0.1.0 release is out).
 - Stopped:
