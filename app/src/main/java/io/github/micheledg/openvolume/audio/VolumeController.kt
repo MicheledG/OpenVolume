@@ -8,8 +8,11 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
+import android.database.ContentObserver
+import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaRouter
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -23,24 +26,31 @@ enum class SetResult { Done, NeedsPolicyAccess }
  * background state: [observe] registers its receivers only until the returned handle is
  * closed (see adr/0002-quick-settings-volume-dialog.md, criterion 9).
  */
-class VolumeController(private val context: Context) {
+class VolumeController(private val context: Context) : VolumeBackend {
     private val audio = context.getSystemService(AudioManager::class.java)
     private val notifications = context.getSystemService(NotificationManager::class.java)
 
-    fun volume(stream: AudioStream): StreamVolume = StreamVolume(
+    override fun volume(stream: AudioStream): StreamVolume = StreamVolume(
         index = audio.getStreamVolume(stream.streamType),
         min = audio.getStreamMinVolume(stream.streamType),
         max = audio.getStreamMaxVolume(stream.streamType),
     )
 
-    fun isDndBlocking(stream: AudioStream): Boolean =
+    override val volumeFixed: Boolean get() = audio.isVolumeFixed
+
+    override fun isDndBlocking(stream: AudioStream): Boolean =
         dndBlocks(stream, notifications.currentInterruptionFilter, notifications.isNotificationPolicyAccessGranted)
 
-    /** Sets [stream] to [index] without showing the system volume panel. */
-    fun setVolume(stream: AudioStream, index: Int): SetResult {
+    /**
+     * Sets [stream] to [index] without showing the system volume panel. Ring and
+     * notification carry the ringer-mode flag, as Android's own panel does, so that raising
+     * them leaves silent or vibrate and lowering ring to its minimum goes to vibrate.
+     */
+    override fun setVolume(stream: AudioStream, index: Int): SetResult {
         if (isDndBlocking(stream)) return SetResult.NeedsPolicyAccess
+        val flags = if (stream.touchesRingerMode) AudioManager.FLAG_ALLOW_RINGER_MODES else 0
         return try {
-            audio.setStreamVolume(stream.streamType, volume(stream).clamp(index), 0)
+            audio.setStreamVolume(stream.streamType, volume(stream).clamp(index), flags)
             SetResult.Done
         } catch (_: SecurityException) {
             // Android refuses ringer-mode changes during Do Not Disturb without policy access.
@@ -48,12 +58,26 @@ class VolumeController(private val context: Context) {
         }
     }
 
-    /** Name of the route media plays on ("Phone", a headset's name), or null if unknown. */
-    fun activeOutputName(): String? = runCatching {
-        context.getSystemService(MediaRouter::class.java)
-            .getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)
-            .getName(context)
-            ?.toString()
+    /**
+     * The output media plays on. From Android 13 it comes from the audio routing (cheap, and
+     * it tells a speaker from headphones); before, from the selected [MediaRouter] route.
+     */
+    override fun output(): Output? = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val attributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
+            audio.getAudioDevicesForAttributes(attributes).firstOrNull()?.let { device ->
+                val kind = outputKindFor(device.type)
+                Output(kind, device.productName?.toString()?.takeIf { kind != OutputKind.Phone && it.isNotBlank() })
+            }
+        } else {
+            val route = context.getSystemService(MediaRouter::class.java)
+                .getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)
+            val kind = outputKindForRoute(route.deviceType)
+            Output(kind, route.getName(context)?.toString()?.takeIf { kind != OutputKind.Phone })
+        }
     }.getOrNull()
 
     /**
@@ -79,7 +103,15 @@ class VolumeController(private val context: Context) {
             override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>?) = onChange()
         }
         audio.registerAudioDeviceCallback(devices, main)
+        // The volume settings are rows of Settings.System; a change made by any app, or by
+        // Android itself (the ring volume following the notification volume, say), shows here
+        // even when the broadcast above is late or not sent.
+        val settings = object : ContentObserver(main) {
+            override fun onChange(selfChange: Boolean) = onChange()
+        }
+        context.contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, settings)
         return AutoCloseable {
+            context.contentResolver.unregisterContentObserver(settings)
             audio.unregisterAudioDeviceCallback(devices)
             runCatching { context.unregisterReceiver(receiver) }
         }

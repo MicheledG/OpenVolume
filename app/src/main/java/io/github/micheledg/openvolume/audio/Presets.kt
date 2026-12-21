@@ -38,7 +38,7 @@ fun presetFromCurrent(id: String, volumes: Map<AudioStream, StreamVolume>): Pres
 /** Outcome of applying a preset: the streams Do Not Disturb kept unchanged. */
 data class PresetResult(val blocked: List<AudioStream>)
 
-fun VolumeController.apply(preset: Preset): PresetResult {
+fun VolumeBackend.apply(preset: Preset): PresetResult {
     val blocked = preset.levels.mapNotNull { (stream, percent) ->
         val target = volume(stream).indexFor(percent)
         if (setVolume(stream, target) == SetResult.NeedsPolicyAccess) stream else null
