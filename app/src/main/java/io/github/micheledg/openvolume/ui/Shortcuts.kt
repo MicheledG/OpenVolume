@@ -10,7 +10,7 @@ import io.github.micheledg.openvolume.audio.DEFAULT_PRESETS
 
 /**
  * Launcher shortcuts (touch and hold the app icon): the three presets and the output
- * switcher. Published while the app is in front; they open the transparent activity.
+ * switcher. Published once the dialog is on screen, off the main thread; they open the transparent activity.
  */
 object Shortcuts {
     fun publish(context: Context) {

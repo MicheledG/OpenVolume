@@ -1,0 +1,17 @@
+# Baseline profile rules for the startup path of the volume dialog (see
+# adr/0009-dialog-opens-at-once.md): the app's own classes, and the Compose and
+# Material 3 code that draws the first frame. Hand-written wildcards, not a recorded
+# profile; replace them with a recorded one when a device is at hand.
+HSPLio/github/micheledg/openvolume/**;->**(**)**
+HSPLandroidx/compose/runtime/**;->**(**)**
+HSPLandroidx/compose/ui/**;->**(**)**
+HSPLandroidx/compose/foundation/**;->**(**)**
+HSPLandroidx/compose/material3/**;->**(**)**
+HSPLandroidx/compose/animation/**;->**(**)**
+HSPLandroidx/activity/**;->**(**)**
+Lio/github/micheledg/openvolume/**;
+Landroidx/compose/runtime/**;
+Landroidx/compose/ui/**;
+Landroidx/compose/foundation/**;
+Landroidx/compose/material3/**;
+Landroidx/compose/animation/**;

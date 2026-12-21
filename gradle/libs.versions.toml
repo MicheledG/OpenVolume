@@ -6,6 +6,7 @@ androidxActivity = "1.13.0"
 androidxLifecycle = "2.10.0"
 androidxComposeBom = "2026.11.01"
 androidxMediarouter = "1.8.1"
+androidxProfileinstaller = "1.4.1"
 junit = "4.13.2"
 robolectric = "4.18.1"
 roborazzi = "1.80.0"
@@ -24,6 +25,7 @@ androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-toolin
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 androidx-mediarouter = { module = "androidx.mediarouter:mediarouter", version.ref = "androidxMediarouter" }
+androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "androidxProfileinstaller" }
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
