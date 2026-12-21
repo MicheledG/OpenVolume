@@ -25,8 +25,12 @@ Owning ADRs:
 - Field check of the sweep on the owner's Pixel stays a queue item
   (`0003-field-check-on-pixel.md`).
 
-## Status
+## Outcome
 
-- Claimed by: agent, branch `feat/quality-sweep-edge-panels`.
-- Blockers: none for the code; timing and Android 17 behaviour need the owner's phone.
-- Stopped:
+- Criteria of ADR 0007-0009 are covered by unit, Compose and Robolectric
+  tests; screenshots of every position are rendered by Roborazzi. Timing and
+  Android 17 behaviour wait for the owner's field check (plan 0003).
+
+Shipped in the pull request that carries this file (branch
+`feat/quality-sweep-edge-panels`). ADRs 0007-0009 stay Accepted until the
+change is merged and released.

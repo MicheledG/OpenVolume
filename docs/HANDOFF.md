@@ -20,9 +20,18 @@ public APIs only, no background work).
   output switcher through `MediaRouter2`, the Do Not Disturb access prompt,
   a static home-screen widget, launcher shortcuts, expressive motion with
   predictive back, and a two-column layout from 560 dp.
-- **Pending:** only the owner's field check on a real Pixel (below).
-- **Open pull requests:** none at the time of writing; check with
-  `gh pr list --state open`.
+- **Pending:** the owner's field check on a real Pixel (below), now covering the 0.2 sweep.
+- The 0.2 sweep (pull request on branch `feat/quality-sweep-edge-panels`,
+  ADRs 0007-0009): the panel appears at the right edge (default on phones),
+  the left edge or the centre (setting in `SettingsActivity`, reached by a
+  long press on "Sound settings"); `ui/EdgePanel.kt` is the edge panel,
+  `ui/VolumePanel.kt` the card, `ui/PanelParts.kt` the shared pieces,
+  `ui/VolumeDialogContent.kt` binds them to `audio/VolumeModel.kt`, which
+  reads every change back from AudioManager. The tile refreshes on start,
+  on system volume changes and once after 400 ms; the dialog consumes the
+  volume keys itself. `ui/Startup.kt` prewarms while Quick Settings is
+  visible and logs "tile tap to dialog: N ms" (logcat tag OpenVolume);
+  `reportFullyDrawn` gives the system's own number.
 
 ### Versions
 
@@ -179,3 +188,9 @@ Report failures without personal data: no device names, Bluetooth
 addresses or serial numbers, and screenshots cropped so the output switcher
 shows no personal device name (`.docflow/CONVENTIONS.md` §Public
 Repository Rule).
+- Field check on a Pixel (plan item 0003, owner only): tap-to-dialog time
+  (logcat `OpenVolume: tile tap to dialog`), the tile subtitle after changing
+  volume elsewhere, ring and notification on Android 17, the three positions,
+  gesture-navigation conflicts at the screen edges.
+- A recorded baseline profile (`app/src/main/baseline-prof.txt` holds
+  hand-written wildcard rules) once a device or emulator is at hand.
