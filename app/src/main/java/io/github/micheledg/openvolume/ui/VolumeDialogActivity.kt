@@ -6,14 +6,12 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
-import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.mediarouter.app.SystemOutputSwitcherDialogController
 import io.github.micheledg.openvolume.R
-import io.github.micheledg.openvolume.audio.AudioStream
 import io.github.micheledg.openvolume.audio.PresetStore
 import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.audio.apply
@@ -33,20 +31,25 @@ class VolumeDialogActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The volume keys change the stream shown in the dialog (media until another is picked).
-        volumeControlStream = AudioManager.STREAM_MUSIC
         pendingOutputSwitcher = savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_OUTPUT_SWITCHER, false)
         pendingPreset = intent.getStringExtra(EXTRA_PRESET).takeIf { savedInstanceState == null }
-        Shortcuts.publish(this)
         // A preset from the widget or a shortcut is applied without showing the dialog.
         if (pendingPreset == null) showDialog(offerAddTile = intent.action == Intent.ACTION_MAIN)
     }
 
     private fun showDialog(offerAddTile: Boolean) {
-        dialog = VolumeDialog(this) { d -> ActivityActions(d, offerAddTile) }.apply {
+        dialog = VolumeDialog(this, onShown = ::onDialogShown) { d -> ActivityActions(d, offerAddTile) }.apply {
             setOnDismissListener { if (!isChangingConfigurations) finish() }
             show()
         }
+    }
+
+    /** The dialog has focus: report it, then publish the shortcuts off the main thread. */
+    private fun onDialogShown() {
+        reportFullyDrawn()
+        Startup.shown()
+        val app = applicationContext
+        Thread { Shortcuts.publish(app) }.apply { isDaemon = true }.start()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -107,9 +110,7 @@ class VolumeDialogActivity : ComponentActivity() {
 
         override fun dismiss() = dialog.dismiss()
 
-        override fun onStreamSelected(stream: AudioStream) {
-            volumeControlStream = stream.streamType
-        }
+        override fun openAppSettings() = leaveFor(SettingsActivity.intent(this@VolumeDialogActivity))
 
         override val addTile: (() -> Unit)? =
             if (offerAddTile && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ::requestAddTile else null

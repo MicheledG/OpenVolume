@@ -72,6 +72,8 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.mediarouter)
+    // Installs the baseline profile (app/src/main/baseline-prof.txt) on a sideloaded APK too.
+    implementation(libs.androidx.profileinstaller)
 
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
