@@ -43,6 +43,6 @@
         android:background="@drawable/widget_button"
         android:contentDescription="@string/output_switch_description"
         android:padding="12dp"
-        android:src="@drawable/ic_output"
+        android:src="@drawable/ic_output_wired"
         android:tint="@color/widget_on_button" />
 </LinearLayout>
