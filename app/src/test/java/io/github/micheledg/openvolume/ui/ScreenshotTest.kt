@@ -3,16 +3,24 @@ package io.github.micheledg.openvolume.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.micheledg.openvolume.audio.AudioStream
+import io.github.micheledg.openvolume.audio.Output
+import io.github.micheledg.openvolume.audio.OutputKind
 import io.github.micheledg.openvolume.audio.StreamVolume
 import org.junit.Rule
 import org.junit.Test
@@ -21,7 +29,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Renders the volume dialog on the JVM; CI uploads the images. */
+/** Renders the volume panels on the JVM; CI uploads the images. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
@@ -36,28 +44,40 @@ class ScreenshotTest {
         override fun dismiss() = Unit
     }
 
-    private fun shot(name: String, dark: Boolean, width: Int = 379, content: @Composable () -> Unit) {
+    private val speaker = Output(OutputKind.Phone, null)
+    private val media = PanelUi.of(AudioStream.Media, StreamVolume(10, 0, 25), speaker, activePreset = null)
+
+    private fun shot(name: String, dark: Boolean, fontScale: Float = 1f, width: Int = 379, height: Int = 0, content: @Composable () -> Unit) {
         compose.setContent {
-            OpenVolumeTheme(dark = dark, dynamic = false) {
-                Box(Modifier.background(if (dark) Color(0xFF000000) else Color(0xFF808080)).padding(16.dp).width(width.dp)) { content() }
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                OpenVolumeTheme(dark = dark, dynamic = false) {
+                    val frame = Modifier.background(if (dark) Color(0xFF000000) else Color(0xFF808080)).width(width.dp)
+                    Box(if (height > 0) frame.height(height.dp) else frame.padding(16.dp)) { content() }
+                }
             }
         }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 
-    @Test
-    fun mediaLight() = shot("dialog_media_light", dark = false) {
-        VolumePanel(AudioStream.Media, StreamVolume(10, 0, 25), "Headphones", false, {}, {}, NoActions)
+    /** A phone-sized frame with the edge panel aligned to its side. */
+    private fun edge(name: String, dark: Boolean, right: Boolean, expanded: Boolean, fontScale: Float = 1f) =
+        shot(name, dark, fontScale, width = 411, height = if (expanded) 620 else 520) {
+            Box(Modifier.fillMaxSize(), contentAlignment = if (right) Alignment.CenterEnd else Alignment.CenterStart) {
+                EdgeVolumePanel(media, NoActions, expanded, {}, Modifier.padding(horizontal = 12.dp))
+            }
+        }
+
+    @Test fun centerLight() = shot("dialog_center_light", dark = false) { VolumePanel(media, NoActions) }
+
+    @Test fun centerDark() = shot("dialog_center_dark", dark = true) {
+        VolumePanel(PanelUi.of(AudioStream.Media, StreamVolume(18, 0, 25), Output(OutputKind.Bluetooth, "Headphones")), NoActions)
     }
 
-    @Test
-    fun mediaDark() = shot("dialog_media_dark", dark = true) {
-        VolumePanel(AudioStream.Media, StreamVolume(18, 0, 25), "Phone speaker", false, {}, {}, NoActions)
-    }
+    @Test fun centerFont13() = shot("dialog_center_font13", dark = false, fontScale = 1.3f) { VolumePanel(media, NoActions) }
 
-    @Test
-    fun launcherOffersTheTile() = shot("dialog_launcher", dark = false) {
-        VolumePanel(AudioStream.Alarm, StreamVolume(5, 1, 7), "Phone speaker", false, {}, {}, object : PanelActions by NoActions {
+    @Test fun launcherOffersTheTile() = shot("dialog_launcher", dark = false) {
+        VolumePanel(PanelUi.of(AudioStream.Alarm, StreamVolume(5, 1, 7), speaker), object : PanelActions by NoActions {
             override val addTile: (() -> Unit) = {}
         })
     }
@@ -65,11 +85,29 @@ class ScreenshotTest {
     @Test
     @Config(sdk = [36], qualifiers = "w891dp-h411dp-land-xxhdpi")
     fun landscapeUsesTwoColumns() = shot("dialog_landscape", dark = true, width = 700) {
-        VolumePanel(AudioStream.Media, StreamVolume(9, 0, 25), "Headphones", false, {}, {}, NoActions, activePreset = "normal")
+        VolumePanel(PanelUi.of(AudioStream.Media, StreamVolume(9, 0, 25), Output(OutputKind.Wired, "Headphones"), activePreset = "normal"), NoActions)
     }
 
+    @Test fun ringBlockedByDnd() = shot("dialog_ring_dnd", dark = true) {
+        VolumePanel(PanelUi.of(AudioStream.Ring, StreamVolume(5, 0, 7), speaker, blocked = true), NoActions)
+    }
+
+    @Test fun rightCollapsedLight() = edge("panel_right_collapsed_light", dark = false, right = true, expanded = false)
+    @Test fun rightCollapsedDark() = edge("panel_right_collapsed_dark", dark = true, right = true, expanded = false)
+    @Test fun rightCollapsedFont13() = edge("panel_right_collapsed_font13", dark = false, right = true, expanded = false, fontScale = 1.3f)
+    @Test fun rightExpandedLight() = edge("panel_right_expanded_light", dark = false, right = true, expanded = true)
+    @Test fun rightExpandedDark() = edge("panel_right_expanded_dark", dark = true, right = true, expanded = true)
+    @Test fun rightExpandedFont13() = edge("panel_right_expanded_font13", dark = false, right = true, expanded = true, fontScale = 1.3f)
+    @Test fun leftCollapsedLight() = edge("panel_left_collapsed_light", dark = false, right = false, expanded = false)
+    @Test fun leftCollapsedDark() = edge("panel_left_collapsed_dark", dark = true, right = false, expanded = false)
+    @Test fun leftCollapsedFont13() = edge("panel_left_collapsed_font13", dark = false, right = false, expanded = false, fontScale = 1.3f)
+    @Test fun leftExpandedLight() = edge("panel_left_expanded_light", dark = false, right = false, expanded = true)
+
     @Test
-    fun ringBlockedByDnd() = shot("dialog_ring_dnd", dark = true) {
-        VolumePanel(AudioStream.Ring, StreamVolume(5, 0, 7), "Phone speaker", true, {}, {}, NoActions)
+    @Config(sdk = [36], qualifiers = "w891dp-h411dp-land-xxhdpi")
+    fun rightExpandedLandscape() = shot("panel_right_expanded_landscape", dark = true, width = 891, height = 411) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+            EdgeVolumePanel(media, NoActions, true, {}, Modifier.padding(horizontal = 12.dp))
+        }
     }
 }

@@ -27,6 +27,13 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.SettingsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:label="@string/app_settings"
+            android:theme="@style/Theme.OpenVolume.Settings" />
+
         <receiver
             android:name=".widget.VolumeWidget"
             android:exported="true"
