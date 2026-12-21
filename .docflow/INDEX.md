@@ -10,3 +10,6 @@ Generated from each ADR's metadata block — do not edit by hand.
 | [0004](adr/0004-volume-presets.md) | Volume presets, mute, and the volume keys in the dialog | Implemented | 2026-12-08 | 0002 |
 | [0005](adr/0005-home-screen-widget-and-shortcuts.md) | Home-screen widget and launcher shortcuts without background updates | Implemented | 2026-12-08 | 0002, 0004 |
 | [0006](adr/0006-expressive-motion-and-adaptive-layout.md) | Expressive motion and an adaptive two-column layout | Implemented | 2026-12-08 | 0002, 0004 |
+| [0007](adr/0007-volume-panel-position.md) | Volume panel position | Accepted | 2026-12-21 | 0002, 0004, 0006 |
+| [0008](adr/0008-real-volume-and-fresh-tile.md) | The dialog shows the volume Android really has | Accepted | 2026-12-21 | 0002, 0004 |
+| [0009](adr/0009-dialog-opens-at-once.md) | The dialog opens at once | Accepted | 2026-12-21 | 0002 |
