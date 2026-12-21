@@ -1,0 +1,88 @@
+---
+adr: 0007
+title: Volume panel position
+status: Accepted
+date: 2026-12-21
+owner: Michele Di Girolamo
+supersedes:
+superseded-by:
+depends-on: [0002, 0004, 0006]
+tags: [android, ui]
+---
+
+# ADR 0007 — Volume panel position
+
+## Context
+
+The dialog is a centred card. Samsung's One UI and the Pixel's own panel sit
+at the screen edge next to the hardware volume keys, a tall vertical slider
+that is reached with the thumb that holds the phone. Left-handed users want
+it on the other edge. The owner asked for right, left and centre.
+
+## Capability statement
+
+The volume panel can be shown at the right edge, the left edge or the centre
+of the screen. The right edge is the default on phones; the centre is the
+default on tablets. At an edge the panel is a compact vertical slider for
+the selected stream with a mute control and an expand control; expanded it
+shows every stream as a vertical slider side by side, the presets, the
+output and the settings. It slides in from its edge on a spring, follows a
+predictive back gesture toward the edge, and closes by itself a few seconds
+after the last interaction. The centre keeps today's card and never closes
+by itself. The choice is made in a settings screen of the app.
+
+## User stories / scenarios
+
+- As a right-handed owner, I open the panel and the slider is under my thumb,
+  next to the volume keys.
+- As a left-handed owner, I pick the left edge once and every panel opens there.
+- As an owner who prefers the card, I pick the centre.
+- As an owner, I expand the edge panel to reach ring and alarm and the presets.
+
+## Acceptance criteria
+
+1. The position is one of Right, Left, Center, stored on the phone; without a
+   stored choice it is Right when the smallest screen width is under 600 dp
+   and Center otherwise.
+2. At Right and Left the panel window sits at that physical edge, vertically
+   centred, with no dim; at Center it is the dimmed card.
+3. The collapsed edge panel shows the selected stream's vertical slider, its
+   percentage, a mute control and an expand control; expanded it shows one
+   vertical slider per stream, the presets, the output and the actions.
+4. Edge panels close by themselves after 3 s (6 s expanded, longer when
+   an accessibility service asks for more time) without interaction; the
+   centre dialog never does.
+5. The edge panel enters from its edge on a spring and a predictive back
+   gesture moves it toward that edge.
+6. A settings screen offers the three positions; the dialog's sound-settings
+   control opens it on a long press.
+7. Screenshots cover the centre card, the right panel collapsed and expanded
+   and the left panel, in light, dark and font scale 1.3.
+
+## Out of scope
+
+- Free dragging of the panel or per-orientation positions.
+- Showing the panel from the hardware volume keys (needs an accessibility
+  service, which the project does not use).
+
+## Open questions
+
+- None.
+
+## References
+
+- adr/0002-quick-settings-volume-dialog.md
+- adr/0006-expressive-motion-and-adaptive-layout.md
+
+## Revision History
+
+| Date | Revision | Author | Change |
+|------|----------|--------|--------|
+| 2026-12-21 | r1 | Claude (agent) | Initial draft from the owner's field report. |
+| 2026-12-21 | r2 | Claude (agent) | Status Proposed → Accepted: the owner asked for the feature in his report. |
+
+## Approvals
+
+| Role | Name | Date | Signature |
+|------|------|------|-----------|
+| Owner | Michele Di Girolamo | 2026-12-21 | Requested in the field report; accepted with the pull request |

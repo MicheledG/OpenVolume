@@ -1,0 +1,76 @@
+---
+adr: 0009
+title: The dialog opens at once
+status: Accepted
+date: 2026-12-21
+owner: Michele Di Girolamo
+supersedes:
+superseded-by:
+depends-on: [0002]
+tags: [android, performance]
+---
+
+# ADR 0009 — The dialog opens at once
+
+## Context
+
+The owner waited about 3 s between the tap on the tile and the dialog, and
+then saw it fade in over the shade while the shade collapsed. On Android 16
+and later the dialog lives in a transparent activity started by the tile.
+The activity published launcher shortcuts through a binder call on the main
+thread before it showed anything, the output name came from the legacy
+`MediaRouter` during the first composition, and the entrance animation
+started before the window had focus.
+
+## Capability statement
+
+Tapping the tile shows the dialog within about 300 ms on a warm process. The
+first frame carries no binder calls that can wait: shortcuts are published
+after the dialog is visible, the output comes from `AudioManager` routing
+after the first frame, the entrance starts when the window has focus (after
+the shade has collapsed), and the tile prewarms the process while Quick
+Settings is visible. The activity reports `reportFullyDrawn` so the time is
+measurable in logcat.
+
+## User stories / scenarios
+
+- As an owner, I tap the tile and the panel is there, with no pause and no
+  jump.
+
+## Acceptance criteria
+
+1. Opening the activity makes no shortcut call before the dialog is shown
+   (test: shortcuts are published only after the first focus callback).
+2. The output is `null` on the first composition and filled after it.
+3. The entrance animation starts on window focus, with a short fallback.
+4. `reportFullyDrawn` is called once the dialog has focus.
+5. While Quick Settings is visible the tile loads the preference files and
+   hot classes once per process, on a one-shot thread that ends by itself.
+6. The release build ships a baseline profile rule file for the app and the
+   Compose and Material 3 startup path.
+
+## Out of scope
+
+- A macrobenchmark module (needs a device).
+
+## Open questions
+
+- The tap-to-dialog time on the Pixel is measured by the owner in the field
+  check.
+
+## References
+
+- adr/0002-quick-settings-volume-dialog.md
+
+## Revision History
+
+| Date | Revision | Author | Change |
+|------|----------|--------|--------|
+| 2026-12-21 | r1 | Claude (agent) | Initial draft from the owner's field report. |
+| 2026-12-21 | r2 | Claude (agent) | Status Proposed → Accepted: the owner reported the defect. |
+
+## Approvals
+
+| Role | Name | Date | Signature |
+|------|------|------|-----------|
+| Owner | Michele Di Girolamo | 2026-12-21 | Requested in the field report; accepted with the pull request |
