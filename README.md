@@ -1,19 +1,25 @@
 # OpenVolume
 
 A Quick Settings volume control for Android, in the style of Pixel's own
-dialogs. Swipe down, tap the **Volume** tile, and a slider opens over the
-shade:
+dialogs. Swipe down, tap the **Volume** tile, and the volume panel opens:
 
-- media volume by default, with chips for ring, notification and alarm;
+- at the right edge next to the volume keys (the default on phones), at the
+  left edge for left-handed use, or as a card in the centre; expand an edge
+  panel for every stream as vertical sliders side by side. Touch and hold
+  *Sound settings* to choose the position; edge panels close by themselves;
+- media volume by default, with ring, notification and alarm one tap away;
+  the sliders move one step at a time and show the volume Android really has;
+- the volume keys move the stream on screen while the panel is open;
 - a haptic tick at every step, the wallpaper's colours, Material 3
   Expressive motion, and predictive back;
 - two columns in landscape and on tablets;
 - an **Output** button that opens Android's own output switcher, to move
   sound to your headphones or speaker;
 - presets — Quiet, Normal, Loud — for media, ring and notifications in one
-  tap; touch and hold one to save your own volumes in it;
-- tap the speaker icon to mute and again to restore;
-- the tile shows the volume and the active output before you tap it;
+  tap; touch and hold one to save your own volumes in it (with Undo);
+- tap the speaker icon to mute and again to restore the same level;
+- the tile shows the volume and the active output (phone, headphones,
+  Bluetooth) before you tap it;
   long-press it to open the same dialog;
 - a home-screen widget and app-icon shortcuts for the presets and the
   output switcher.
@@ -28,7 +34,10 @@ or its dialog is on screen.
 Made for a Pixel on Android 16 and later; it runs on Android 12 and later.
 
 <p>
-  <img src="docs/screenshots/dialog.png" width="240" alt="The volume dialog: media volume slider, stream toggles, output and Done">
+  <img src="docs/screenshots/panel-right.png" width="120" alt="The volume panel at the right edge, collapsed">
+  <img src="docs/screenshots/panel-right-expanded.png" width="240" alt="The right-edge panel expanded: every stream, presets and output">
+  <img src="docs/screenshots/panel-left.png" width="120" alt="The volume panel at the left edge, in dark mode">
+  <img src="docs/screenshots/dialog.png" width="240" alt="The centred volume card: media volume slider, stream toggles, output and Done">
   <img src="docs/screenshots/output-switcher.png" width="240" alt="Android's output switcher opened from the dialog">
   <img src="docs/screenshots/do-not-disturb.png" width="240" alt="Ring volume during Do Not Disturb, asking for access">
 </p>
