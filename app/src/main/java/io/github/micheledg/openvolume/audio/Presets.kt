@@ -65,6 +65,16 @@ class PresetStore(context: Context) {
         }.apply()
     }
 
+    /** True when at least one preset differs from its default. */
+    fun changed(): Boolean = all() != DEFAULT_PRESETS
+
+    /** Puts every preset back to its default; returns what they were, for [restore]. */
+    fun resetAll(): List<Preset> = all().also { DEFAULT_PRESETS.forEach { reset(it.id) } }
+
+    fun restore(presets: List<Preset>) {
+        presets.filterNot { it in DEFAULT_PRESETS }.forEach(::save)
+    }
+
     fun reset(id: String) {
         prefs.edit().apply { PRESET_STREAMS.forEach { remove("$id.${it.name}") } }.apply()
     }

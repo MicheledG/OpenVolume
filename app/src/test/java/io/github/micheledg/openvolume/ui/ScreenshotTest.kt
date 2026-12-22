@@ -12,6 +12,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -22,6 +24,7 @@ import io.github.micheledg.openvolume.audio.AudioStream
 import io.github.micheledg.openvolume.audio.Output
 import io.github.micheledg.openvolume.audio.OutputKind
 import io.github.micheledg.openvolume.audio.StreamVolume
+import io.github.micheledg.openvolume.settings.PanelPosition
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,7 +53,11 @@ class ScreenshotTest {
     private fun shot(name: String, dark: Boolean, fontScale: Float = 1f, width: Int = 379, height: Int = 0, content: @Composable () -> Unit) {
         compose.setContent {
             val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+            val config = Configuration(LocalConfiguration.current).also { it.fontScale = fontScale }
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, fontScale),
+                LocalConfiguration provides config,
+            ) {
                 OpenVolumeTheme(dark = dark, dynamic = false) {
                     val frame = Modifier.background(if (dark) Color(0xFF000000) else Color(0xFF808080)).width(width.dp)
                     Box(if (height > 0) frame.height(height.dp) else frame.padding(16.dp)) { content() }
@@ -62,9 +69,12 @@ class ScreenshotTest {
 
     /** A phone-sized frame with the edge panel aligned to its side. */
     private fun edge(name: String, dark: Boolean, right: Boolean, expanded: Boolean, fontScale: Float = 1f) =
-        shot(name, dark, fontScale, width = 411, height = if (expanded) 620 else 520) {
+        shot(name, dark, fontScale, width = 411, height = if (expanded && fontScale > 1.3f) 891 else if (expanded) 620 else 520) {
             Box(Modifier.fillMaxSize(), contentAlignment = if (right) Alignment.CenterEnd else Alignment.CenterStart) {
-                EdgeVolumePanel(media, NoActions, expanded, {}, Modifier.padding(horizontal = 12.dp))
+                EdgeVolumePanel(
+                    media, NoActions, expanded, {}, Modifier.padding(horizontal = 12.dp),
+                    position = if (right) PanelPosition.Right else PanelPosition.Left,
+                )
             }
         }
 
@@ -102,6 +112,24 @@ class ScreenshotTest {
     @Test fun leftCollapsedDark() = edge("panel_left_collapsed_dark", dark = true, right = false, expanded = false)
     @Test fun leftCollapsedFont13() = edge("panel_left_collapsed_font13", dark = false, right = false, expanded = false, fontScale = 1.3f)
     @Test fun leftExpandedLight() = edge("panel_left_expanded_light", dark = false, right = false, expanded = true)
+
+    @Test fun centerDarkFont13() = shot("dialog_center_dark_font13", dark = true, fontScale = 1.3f) { VolumePanel(media, NoActions) }
+    @Test fun centerFont20() = shot("dialog_center_font20", dark = false, fontScale = 2f) { VolumePanel(media, NoActions) }
+    @Test fun centerDarkFont20() = shot("dialog_center_dark_font20", dark = true, fontScale = 2f) { VolumePanel(media, NoActions) }
+    @Test fun rightCollapsedFont20() = edge("panel_right_collapsed_font20", dark = false, right = true, expanded = false, fontScale = 2f)
+    @Test fun rightExpandedFont20() = edge("panel_right_expanded_font20", dark = false, right = true, expanded = true, fontScale = 2f)
+    @Test fun rightExpandedDarkFont20() = edge("panel_right_expanded_dark_font20", dark = true, right = true, expanded = true, fontScale = 2f)
+    @Test fun leftExpandedDark() = edge("panel_left_expanded_dark", dark = true, right = false, expanded = true)
+
+    private fun settings(name: String, dark: Boolean, fontScale: Float = 1f, ui: SettingsUi = SettingsUi(PanelPosition.Right, false, true, true, "0.2.0")) =
+        shot(name, dark, fontScale, width = 411, height = 891) { SettingsScreen(ui, object : SettingsActions {}) }
+
+    @Test fun settingsLight() = settings("settings_light", dark = false)
+    @Test fun settingsDark() = settings("settings_dark", dark = true)
+    @Test fun settingsFont13() = settings("settings_font13", dark = false, fontScale = 1.3f)
+    @Test fun settingsFont20() = settings("settings_font20", dark = false, fontScale = 2f)
+    @Test fun settingsDarkFont20() = settings("settings_dark_font20", dark = true, fontScale = 2f)
+    @Test fun settingsOldAndroid() = settings("settings_untouched_old", dark = false, ui = SettingsUi(PanelPosition.Center, true, false, false, "0.2.0"))
 
     @Test
     @Config(sdk = [36], qualifiers = "w891dp-h411dp-land-xxhdpi")

@@ -37,10 +37,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.audio.AudioStream
+import io.github.micheledg.openvolume.settings.PanelPosition
 
 /**
  * The panel at the right or left edge (see adr/0007-volume-panel-position.md): a vertical slider
@@ -57,6 +60,7 @@ fun EdgeVolumePanel(
     modifier: Modifier = Modifier,
     events: PanelEvents = NoEvents,
     snackbar: SnackbarHostState? = null,
+    position: PanelPosition = PanelPosition.Right,
 ) {
     val config = LocalConfiguration.current
     val shortScreen = config.screenHeightDp < 560
@@ -76,7 +80,7 @@ fun EdgeVolumePanel(
             ) { isExpanded ->
                 if (isExpanded) {
                     val sliderHeight = if (shortScreen) 96.dp else (config.screenHeightDp * 0.26f).coerceIn(120f, 200f).dp
-                    ExpandedContent(ui, actions, events, onExpandedChange, sliderHeight, wide = shortScreen, modifier = scroll)
+                    ExpandedContent(ui, actions, events, onExpandedChange, sliderHeight, wide = shortScreen, position = position, modifier = scroll)
                 } else {
                     CompactContent(ui, events, onExpandedChange, (config.screenHeightDp * 0.34f).coerceIn(120f, 260f).dp)
                 }
@@ -99,7 +103,7 @@ private fun CompactContent(ui: PanelUi, events: PanelEvents, onExpandedChange: (
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text("${shown.percent}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        PercentLabel(shown.percent)
         StreamSlider(
             stream = stream,
             volume = volume,
@@ -111,7 +115,7 @@ private fun CompactContent(ui: PanelUi, events: PanelEvents, onExpandedChange: (
         )
         MuteButton(ui, stream, shown.index == shown.min, events)
         IconButton(onClick = { onExpandedChange(true) }) {
-            Icon(painterResource(R.drawable.ic_expand_more), contentDescription = stringResource(R.string.panel_expand))
+            Icon(painterResource(R.drawable.ic_tune), contentDescription = stringResource(R.string.panel_expand))
         }
     }
 }
@@ -120,9 +124,11 @@ private fun CompactContent(ui: PanelUi, events: PanelEvents, onExpandedChange: (
 private fun MuteButton(ui: PanelUi, stream: AudioStream, muted: Boolean, events: PanelEvents) {
     val name = stringResource(stream.label)
     val selected = stream == ui.selected
+    val state = stringResource(if (muted) R.string.state_muted else R.string.state_sound_on)
     IconButton(
         onClick = { events.onToggleMute(stream) },
         enabled = ui.enabled(stream),
+        modifier = Modifier.semantics { stateDescription = state },
         colors = IconButtonDefaults.iconButtonColors(
             containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
             contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
@@ -143,6 +149,7 @@ private fun ExpandedContent(
     onExpandedChange: (Boolean) -> Unit,
     sliderHeight: Dp,
     wide: Boolean,
+    position: PanelPosition,
     modifier: Modifier = Modifier,
 ) {
     val sliders: @Composable (Modifier) -> Unit = { m ->
@@ -152,7 +159,7 @@ private fun ExpandedContent(
                 val volume = ui.volume(stream)
                 val shown = volume.copy(index = drag.index ?: volume.index)
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("${shown.percent}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    PercentLabel(shown.percent)
                     StreamSlider(
                         stream = stream,
                         volume = volume,
@@ -175,8 +182,11 @@ private fun ExpandedContent(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SoundSettingsButton(actions)
                 Spacer(Modifier.weight(1f))
+                AppSettingsButton(actions)
                 IconButton(onClick = { onExpandedChange(false) }) {
-                    Icon(painterResource(R.drawable.ic_expand_less), contentDescription = stringResource(R.string.panel_collapse))
+                    // Points at the edge the panel sits on.
+                    val chevron = if (position == PanelPosition.Left) R.drawable.ic_chevron_left else R.drawable.ic_chevron_right
+                    Icon(painterResource(chevron), contentDescription = stringResource(R.string.panel_collapse))
                 }
             }
         }

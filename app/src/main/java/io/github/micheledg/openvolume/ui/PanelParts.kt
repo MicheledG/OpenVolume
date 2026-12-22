@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -35,6 +36,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -54,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -62,9 +65,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.audio.AudioStream
 import io.github.micheledg.openvolume.audio.DEFAULT_PRESETS
@@ -350,8 +356,8 @@ fun PresetRow(
                     )
                     .semantics { this.selected = selected },
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)) {
-                    Text(stringResource(preset.label), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp)) {
+                    FittingText(stringResource(preset.label), MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -398,7 +404,7 @@ fun OutputRow(output: Output?, actions: PanelActions, modifier: Modifier = Modif
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.output_title), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FittingText(stringResource(R.string.output_title), MaterialTheme.typography.labelMedium, MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
                     output?.displayName(context) ?: stringResource(R.string.output_unknown),
                     style = MaterialTheme.typography.titleMedium,
@@ -411,27 +417,47 @@ fun OutputRow(output: Output?, actions: PanelActions, modifier: Modifier = Modif
     }
 }
 
-/** Opens Android's sound settings; a long press opens the app's own settings. */
-@OptIn(ExperimentalFoundationApi::class)
+/** Opens Android's sound settings. */
 @Composable
 fun SoundSettingsButton(actions: PanelActions, modifier: Modifier = Modifier) {
-    val appSettings = stringResource(R.string.app_settings)
-    Surface(
-        shape = CircleShape,
-        color = androidx.compose.ui.graphics.Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.primary,
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .clip(CircleShape)
-            .combinedClickable(
-                role = Role.Button,
-                onLongClickLabel = appSettings,
-                onLongClick = actions::openAppSettings,
-                onClick = actions::openSoundSettings,
-            ),
-    ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
-            Text(stringResource(R.string.sound_settings), style = MaterialTheme.typography.labelLarge)
-        }
+    TextButton(onClick = actions::openSoundSettings, modifier = modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(R.string.sound_settings), style = MaterialTheme.typography.labelLarge)
     }
 }
+
+/** Opens the app's own settings. */
+@Composable
+fun AppSettingsButton(actions: PanelActions) {
+    IconButton(onClick = actions::openAppSettings) {
+        Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.app_settings))
+    }
+}
+
+/** A percentage above a vertical slider: fixed width and tabular figures, so it never shifts. */
+@Composable
+fun PercentLabel(percent: Int) {
+    Text(
+        "$percent",
+        style = MaterialTheme.typography.titleMedium.tabular(),
+        color = MaterialTheme.colorScheme.primary,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier.width(56.dp),
+    )
+}
+
+/** One line that shrinks at large font sizes before it would be cut or wrap. */
+@Composable
+private fun FittingText(text: String, style: TextStyle, color: Color = Color.Unspecified) {
+    Text(
+        text,
+        style = style,
+        color = color,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
+    )
+}
+
+internal fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")

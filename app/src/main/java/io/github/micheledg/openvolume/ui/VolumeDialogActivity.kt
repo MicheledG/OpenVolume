@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.micheledg.openvolume.ui
 
-import android.app.StatusBarManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
@@ -15,7 +12,7 @@ import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.audio.PresetStore
 import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.audio.apply
-import io.github.micheledg.openvolume.tile.VolumeTileService
+import io.github.micheledg.openvolume.tile.requestAddVolumeTile
 
 /**
  * A transparent activity that shows the volume dialog. Opened from the launcher, by a
@@ -113,25 +110,11 @@ class VolumeDialogActivity : ComponentActivity() {
         override fun openAppSettings() = leaveFor(SettingsActivity.intent(this@VolumeDialogActivity))
 
         override val addTile: (() -> Unit)? =
-            if (offerAddTile && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ::requestAddTile else null
+            if (offerAddTile && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ({ requestAddVolumeTile() }) else null
 
         private fun leaveFor(intent: Intent) {
             runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             dialog.dismiss()
-        }
-    }
-
-    private fun requestAddTile() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        getSystemService(StatusBarManager::class.java).requestAddTileService(
-            ComponentName(this, VolumeTileService::class.java),
-            getString(R.string.tile_label),
-            Icon.createWithResource(this, R.drawable.ic_volume),
-            mainExecutor,
-        ) { result ->
-            if (result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) {
-                Toast.makeText(this, R.string.tile_already_added, Toast.LENGTH_SHORT).show()
-            }
         }
     }
 
