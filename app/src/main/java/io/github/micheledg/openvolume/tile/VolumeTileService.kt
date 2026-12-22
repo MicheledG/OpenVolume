@@ -123,8 +123,6 @@ class VolumeTileService : TileService() {
 
         override fun openPolicyAccess() = leaveFor(VolumeController.policyAccessIntent())
 
-        override fun openSoundSettings() = leaveFor(VolumeController.soundSettingsIntent())
-
         override fun openAppSettings() = leaveFor(SettingsActivity.intent(this@VolumeTileService))
 
         override fun dismiss() = dialog.dismiss()

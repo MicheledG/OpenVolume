@@ -73,6 +73,7 @@ interface SettingsActions {
     fun tryPanel() {}
     fun addTile() {}
     fun openDndAccess() {}
+    fun openSoundSettings() {}
 
     /** Resets every preset and returns how to undo it. */
     fun resetPresets(): () -> Unit = {}
@@ -125,6 +126,10 @@ class SettingsActivity : ComponentActivity() {
 
         override fun openDndAccess() = startActivity(VolumeController.policyAccessIntent())
 
+        override fun openSoundSettings() {
+            runCatching { startActivity(VolumeController.soundSettingsIntent()) }
+        }
+
         override fun resetPresets(): () -> Unit {
             val before = presets.resetAll()
             ui = read()
@@ -169,7 +174,7 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Group(1) { PositionRow(ui.position, actions, it) }
-            Group(if (ui.canAddTile) 2 else 1) { shapes ->
+            Group(if (ui.canAddTile) 3 else 2) { shapes ->
                 if (ui.canAddTile) {
                     SegmentedListItem(
                         onClick = actions::addTile,
@@ -180,10 +185,15 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions) {
                 }
                 SegmentedListItem(
                     onClick = actions::openDndAccess,
-                    shapes = if (ui.canAddTile) ListItemDefaults.segmentedShapes(1, 2) else shapes,
+                    shapes = if (ui.canAddTile) ListItemDefaults.segmentedShapes(1, 3) else shapes,
                     colors = rowColors(),
                     supportingContent = { Text(stringResource(if (ui.dndAllowed) R.string.dnd_access_allowed else R.string.dnd_access_not_allowed)) },
                 ) { Text(stringResource(R.string.settings_dnd)) }
+                SegmentedListItem(
+                    onClick = actions::openSoundSettings,
+                    shapes = if (ui.canAddTile) ListItemDefaults.segmentedShapes(2, 3) else ListItemDefaults.segmentedShapes(1, 2),
+                    colors = rowColors(),
+                ) { Text(stringResource(R.string.sound_settings)) }
             }
             Group(2) { shapes ->
                 SegmentedListItem(

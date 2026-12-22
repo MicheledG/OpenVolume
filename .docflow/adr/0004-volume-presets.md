@@ -57,8 +57,11 @@ keys change the stream it shows. Volume per output device is left to Android.
    short confirmation.
 5. When Do Not Disturb stops a preset from changing ring or notification, the
    other streams still change and the dialog shows the access prompt.
-6. Tapping the stream icon sets the stream to its minimum and remembers the
-   previous volume; tapping it again restores that volume (50 % if none).
+6. Tapping the media, notification or alarm icon sets the stream to its minimum and remembers the
+   previous volume; tapping it again restores that volume (50 % if none). The
+   ring icon changes the ringer mode instead
+   (adr/0011-ringer-mode-from-the-ring-icon.md) and the call volume has no
+   mute.
 7. While the dialog's activity is in front, the volume keys change the
    selected stream.
 8. No listener, job or service is added: presets are read when the dialog
@@ -85,6 +88,7 @@ keys change the stream it shows. Volume per output device is left to Android.
 | 2026-12-08 | r1 | Claude (agent) | Initial draft from the owner's full-version request. |
 | 2026-12-08 | r2 | Claude (agent) | Status Proposed → Accepted on the owner's acceptance. |
 | 2026-12-09 | r3 | Claude (agent) | Status Accepted → Implemented: its work item shipped to main. |
+| 2026-12-22 | r5 | Claude (agent) | Criterion 6 no longer covers ring (ADR 0011) or call. The owner asked for continued iteration and left the design to the agent; not reviewed by the owner. |
 
 ## Approvals
 

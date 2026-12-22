@@ -103,8 +103,6 @@ class VolumeDialogActivity : ComponentActivity() {
 
         override fun openPolicyAccess() = leaveFor(VolumeController.policyAccessIntent())
 
-        override fun openSoundSettings() = leaveFor(VolumeController.soundSettingsIntent())
-
         override fun dismiss() = dialog.dismiss()
 
         override fun openAppSettings() = leaveFor(SettingsActivity.intent(this@VolumeDialogActivity))

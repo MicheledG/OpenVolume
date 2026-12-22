@@ -15,6 +15,7 @@ import android.media.MediaRouter
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.VibratorManager
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 
@@ -40,6 +41,34 @@ class VolumeController(private val context: Context) : VolumeBackend {
 
     override fun isDndBlocking(stream: AudioStream): Boolean =
         dndBlocks(stream, notifications.currentInterruptionFilter, notifications.isNotificationPolicyAccessGranted)
+
+    override fun ringerMode(): RingerMode = when (audio.ringerMode) {
+        AudioManager.RINGER_MODE_SILENT -> RingerMode.Silent
+        AudioManager.RINGER_MODE_VIBRATE -> RingerMode.Vibrate
+        else -> RingerMode.Ring
+    }
+
+    /**
+     * Android refuses to enter or leave silent without notification policy access, because
+     * that switches Do Not Disturb (see adr/0011-ringer-mode-from-the-ring-icon.md).
+     */
+    override fun setRingerMode(mode: RingerMode): SetResult = try {
+        audio.ringerMode = when (mode) {
+            RingerMode.Ring -> AudioManager.RINGER_MODE_NORMAL
+            RingerMode.Vibrate -> AudioManager.RINGER_MODE_VIBRATE
+            RingerMode.Silent -> AudioManager.RINGER_MODE_SILENT
+        }
+        SetResult.Done
+    } catch (_: SecurityException) {
+        SetResult.NeedsPolicyAccess
+    }
+
+    override val hasVibrator: Boolean
+        get() = context.getSystemService(VibratorManager::class.java)?.defaultVibrator?.hasVibrator() == true
+
+    override fun inCall(): Boolean = audio.mode.let {
+        it == AudioManager.MODE_IN_CALL || it == AudioManager.MODE_IN_COMMUNICATION
+    }
 
     /**
      * Sets [stream] to [index] without showing the system volume panel. Ring and
@@ -81,8 +110,8 @@ class VolumeController(private val context: Context) : VolumeBackend {
     }.getOrNull()
 
     /**
-     * Calls [onChange] on the main thread when a volume, the output device, or the Do Not
-     * Disturb state changes. Close the returned handle to stop listening.
+     * Calls [onChange] on the main thread when a volume, the output device, the ringer mode,
+     * the audio mode (a call) or the Do Not Disturb state changes. Close the returned handle to stop listening.
      */
     fun observe(onChange: () -> Unit): AutoCloseable {
         val main = Handler(Looper.getMainLooper())
@@ -110,7 +139,10 @@ class VolumeController(private val context: Context) : VolumeBackend {
             override fun onChange(selfChange: Boolean) = onChange()
         }
         context.contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, settings)
+        val mode = AudioManager.OnModeChangedListener { onChange() }
+        audio.addOnModeChangedListener(ContextCompat.getMainExecutor(context), mode)
         return AutoCloseable {
+            audio.removeOnModeChangedListener(mode)
             context.contentResolver.unregisterContentObserver(settings)
             audio.unregisterAudioDeviceCallback(devices)
             runCatching { context.unregisterReceiver(receiver) }

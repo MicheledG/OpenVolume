@@ -11,6 +11,7 @@ interface MuteMemory {
     /** The percentage (1–100) saved for [stream], or null. */
     fun recall(stream: AudioStream): Int?
     fun remember(stream: AudioStream, percent: Int)
+    fun forget(stream: AudioStream)
 }
 
 /**
@@ -19,8 +20,19 @@ interface MuteMemory {
  * adr/0008-real-volume-and-fresh-tile.md).
  */
 class VolumeModel(private val backend: VolumeBackend, private val memory: MuteMemory) {
-    var selected by mutableStateOf(AudioStream.Media)
+    var inCall by mutableStateOf(backend.inCall())
+        private set
+
+    /** The streams on offer; the call volume is one only during a call. */
+    val streams: List<AudioStream> get() = streamsFor(inCall)
+    var selected by mutableStateOf(streams.let { if (inCall) it.first() else AudioStream.Media })
     var volumes by mutableStateOf(readVolumes())
+        private set
+    var ringer by mutableStateOf(backend.ringerMode())
+        private set
+
+    /** Android refused silent: the next tap on the ring icon goes back to ringing instead. */
+    var silentRefused by mutableStateOf(false)
         private set
     var blocked by mutableStateOf(readBlocked())
         private set
@@ -39,8 +51,22 @@ class VolumeModel(private val backend: VolumeBackend, private val memory: MuteMe
 
     /** Re-reads every stream; call it when Android reports a change. */
     fun refresh() {
+        val call = backend.inCall()
+        if (call != inCall) {
+            inCall = call
+            // A call that starts takes over the panel; when it ends, its stream goes away.
+            if (call) selected = AudioStream.Call else if (selected == AudioStream.Call) selected = AudioStream.Media
+        }
         volumes = readVolumes()
         blocked = readBlocked()
+        val mode = backend.ringerMode()
+        if (mode != ringer) silentRefused = false
+        ringer = mode
+        // A phone that rings at an audible level makes a level saved earlier obsolete.
+        val ring = volume(AudioStream.Ring)
+        if (mode == RingerMode.Ring && ring.index > ring.min && memory.recall(AudioStream.Ring) != null) {
+            memory.forget(AudioStream.Ring)
+        }
     }
 
     fun refreshOutput() {
@@ -65,8 +91,40 @@ class VolumeModel(private val backend: VolumeBackend, private val memory: MuteMe
         set(selected, now.clamp(now.index + steps))
     }
 
-    /** Mutes at the stream's minimum, remembering the level; unmutes to that level. */
+    /**
+     * The ring icon: ring, then vibrate, then silent, then ring again at the level it had
+     * (see adr/0011-ringer-mode-from-the-ring-icon.md).
+     */
+    fun cycleRinger() {
+        refresh()
+        if (AudioStream.Ring in blocked) return touch()
+        val current = ringer
+        val next = if (current == RingerMode.Vibrate && silentRefused) RingerMode.Ring else current.next(backend.hasVibrator)
+        val ring = volume(AudioStream.Ring)
+        val saved = memory.recall(AudioStream.Ring)
+        val leaving = if (current == RingerMode.Ring && ring.index > ring.min) ring.percent.coerceAtLeast(1) else null
+        val result = backend.setRingerMode(next)
+        if (result == SetResult.Done) {
+            if (next == RingerMode.Ring) {
+                val now = backend.volume(AudioStream.Ring)
+                val percent = saved ?: DEFAULT_UNMUTE_PERCENT.takeIf { now.index <= now.min }
+                if (percent != null) backend.setVolume(AudioStream.Ring, now.indexFor(percent).coerceAtLeast(now.min + 1))
+            }
+        }
+        refresh()
+        // Saved after the read-back, which may still see the phone ringing at this level.
+        if (result == SetResult.Done && leaving != null) memory.remember(AudioStream.Ring, leaving)
+        silentRefused = result == SetResult.NeedsPolicyAccess && next == RingerMode.Silent
+        touch()
+    }
+
+    /**
+     * Mutes at the stream's minimum, remembering the level; unmutes to that level. The ring
+     * icon cycles the ringer mode instead, and the call volume cannot be muted.
+     */
     fun toggleMute(stream: AudioStream) {
+        if (stream == AudioStream.Ring) return cycleRinger()
+        if (stream == AudioStream.Call) return
         val now = volume(stream)
         if (now.index > now.min) {
             memory.remember(stream, now.percent.coerceAtLeast(1))

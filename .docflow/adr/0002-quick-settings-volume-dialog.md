@@ -45,8 +45,8 @@ the active audio output, and opens a volume dialog over the shade. The
 dialog changes the media volume by default and, through chips, the ring,
 notification and alarm volumes; it ticks with haptic feedback at each step,
 uses the wallpaper's dynamic colours and Material 3 Expressive components,
-and has a button that opens the system output switcher through the public
-API. Long-pressing the tile opens the same dialog. On Android 16 and later the
+and has an output row that opens the system output switcher through the
+public API. Long-pressing the tile opens the same dialog. On Android 16 and later the
 dialog opens in its own transparent activity, over the current screen. When Do Not Disturb would
 block a ring or notification change, the dialog asks for notification policy
 access instead of failing. Nothing runs when the shade and the dialog are
@@ -81,7 +81,7 @@ closed.
    volume does not show the system volume panel.
 5. The dialog follows the wallpaper's dynamic colours on Android 12 and
    later, light and dark, using Material 3 Expressive components.
-6. An "Output" button opens the system output switcher through
+6. The whole output row opens the system output switcher through
    `MediaRouter2` / `SystemOutputSwitcherDialogController`; no
    SystemUI-private intent or broadcast is sent by OpenVolume's code.
 7. The tile's subtitle shows the media volume as a percentage and the name
@@ -124,6 +124,7 @@ closed.
 | 2026-12-08 | r2 | Claude (agent) | Criterion 1: activity on Android 16+, found on the emulator (audio hardening). |
 | 2026-12-08 | r3 | Claude (agent) | Status Proposed → Accepted on the owner's acceptance. |
 | 2026-12-09 | r4 | Claude (agent) | Status Accepted → Implemented: its work item shipped to main. |
+| 2026-12-22 | r5 | Claude (agent) | Criterion 6: the output row is the button. The owner asked for continued iteration and left the design to the agent; not reviewed by the owner. |
 
 ## Approvals
 

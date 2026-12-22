@@ -14,7 +14,10 @@ import io.github.micheledg.openvolume.audio.DEFAULT_PRESETS
  */
 object Shortcuts {
     fun publish(context: Context) {
-        if (ShortcutManagerCompat.getDynamicShortcuts(context).size == DEFAULT_PRESETS.size + 1) return
+        // Published shortcuts keep their labels: publish again when the language changed.
+        val labels = DEFAULT_PRESETS.map { context.getString(it.label) } + context.getString(R.string.shortcut_output)
+        val published = ShortcutManagerCompat.getDynamicShortcuts(context).map { it.shortLabel.toString() }
+        if (published.sorted() == labels.sorted()) return
         val presets = DEFAULT_PRESETS.mapIndexed { rank, preset ->
             ShortcutInfoCompat.Builder(context, "preset_${preset.id}")
                 .setShortLabel(context.getString(preset.label))

@@ -12,10 +12,12 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import io.github.micheledg.openvolume.audio.AudioStream
+import io.github.micheledg.openvolume.audio.RingerMode
 import io.github.micheledg.openvolume.audio.StreamVolume
 import io.github.micheledg.openvolume.settings.PanelPosition
 import org.junit.Assert.assertEquals
@@ -33,11 +35,11 @@ class SettingsAndAccessibilityTest {
     val compose = createComposeRule()
 
     private var appSettingsOpened = 0
+    private var switcherOpened = 0
 
     private val actions = object : PanelActions {
-        override fun openOutputSwitcher() = Unit
+        override fun openOutputSwitcher() { switcherOpened++ }
         override fun openPolicyAccess() = Unit
-        override fun openSoundSettings() = Unit
         override fun dismiss() = Unit
         override fun openAppSettings() { appSettingsOpened++ }
     }
@@ -112,6 +114,57 @@ class SettingsAndAccessibilityTest {
         compose.onNodeWithText("Reset presets").assertIsNotEnabled()
         compose.onNodeWithText("Allowed").assertExists()
         compose.onNodeWithText("Quick Settings tile").assertDoesNotExist()
+    }
+
+    @Test
+    fun theWholeOutputRowOpensTheSwitcher() {
+        show { VolumePanel(media, actions) }
+        compose.onNodeWithText("Playing on").performClick()
+        assertEquals(1, switcherOpened)
+        compose.onNodeWithText("Switch").assertDoesNotExist()
+        compose.onNodeWithText("Sound settings").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSettingsScreenOpensTheSoundSettings() {
+        var opened = 0
+        show {
+            SettingsScreen(
+                SettingsUi(PanelPosition.Right, false, false, true, "1"),
+                object : SettingsActions { override fun openSoundSettings() { opened++ } },
+            )
+        }
+        compose.onNodeWithText("Sound settings").performScrollTo().performClick()
+        assertEquals(1, opened)
+        assertTargetsAreLargeEnough()
+    }
+
+    @Test
+    fun theRingButtonSaysTheRingerMode() {
+        val ring = PanelUi.of(AudioStream.Ring, StreamVolume(0, 0, 7)).copy(ringer = RingerMode.Vibrate)
+        show { VolumePanel(ring, actions) }
+        compose.onNodeWithContentDescription("Ringer mode")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Vibrate"))
+        assertTargetsAreLargeEnough()
+    }
+
+    @Test
+    fun theCallVolumeComesWithoutAMuteButton() {
+        val call = PanelUi.of(AudioStream.Call, StreamVolume(3, 1, 5))
+        show { VolumePanel(call, actions) }
+        compose.onNodeWithText("Call volume").assertExists()
+        compose.onNodeWithText("60%").assertExists()
+        compose.onNodeWithContentDescription("Mute Call").assertDoesNotExist()
+        assertTargetsAreLargeEnough()
+    }
+
+    @Test
+    fun theExpandedPanelShowsFiveStreamsDuringACall() {
+        show { EdgeVolumePanel(PanelUi.of(AudioStream.Call, StreamVolume(3, 1, 5)), actions, expanded = true, onExpandedChange = {}) }
+        listOf("Call volume", "Media volume", "Ring volume", "Notification volume", "Alarm volume").forEach {
+            compose.onNodeWithContentDescription(it).assertExists()
+        }
+        assertTargetsAreLargeEnough()
     }
 
     @Test

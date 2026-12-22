@@ -57,8 +57,11 @@ by itself. The choice is made in a settings screen of the app.
 5. The edge panel enters from its edge on a spring and a predictive back
    gesture moves it toward that edge.
 6. A settings screen offers the three positions; a visible settings button
-   in the expanded panel and in the card opens it. No gesture is hidden
-   behind the sound-settings control.
+   in the expanded panel and in the card opens it. It is the only way out
+   there besides closing: the system's sound settings are a row of the
+   settings screen. No gesture is hidden behind a control.
+9. The card's header icon is shown only when it is a control, and looks like
+   a button.
 7. Screenshots cover the centre card, the right panel collapsed and expanded
    and the left panel, in light, dark and font scales 1.3 and 2.0.
 8. Right and Left are physical edges, also with a right-to-left system
@@ -86,6 +89,7 @@ by itself. The choice is made in a settings screen of the app.
 | 2026-12-21 | r1 | Claude (agent) | Initial draft from the owner's field report. |
 | 2026-12-21 | r2 | Claude (agent) | Status Proposed → Accepted: the owner asked for the feature in his report. |
 | 2026-12-22 | r3 | Claude (agent) | UI sweep: visible settings button instead of the long press, sliders and chevron icons, physical edges in right-to-left layouts. |
+| 2026-12-22 | r4 | Claude (agent) | Sound settings moved from the panel footer to the settings screen; header icon is a button or absent. The owner asked for continued iteration and left the design to the agent; not reviewed by the owner. |
 
 ## Approvals
 

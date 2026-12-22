@@ -14,11 +14,15 @@ dialogs. Swipe down, tap the **Volume** tile, and the volume panel opens:
 - a haptic tick at every step, the wallpaper's colours, Material 3
   Expressive motion, and predictive back;
 - two columns in landscape and on tablets;
-- an **Output** button that opens Android's own output switcher, to move
-  sound to your headphones or speaker;
+- the output row opens Android's own output switcher, to move sound to
+  your headphones or speaker;
 - presets — Quiet, Normal, Loud — for media, ring and notifications in one
   tap; touch and hold one to save your own volumes in it (with Undo);
-- tap the speaker icon to mute and again to restore the same level;
+- tap a slider's icon to mute and again to restore the same level; the ring
+  icon goes from ring to vibrate to silent and back (silent needs Do Not
+  Disturb access);
+- during a call, the call volume comes first;
+- English and Italian, also as Android's per-app language;
 - the tile shows the volume and the active output (phone, headphones,
   Bluetooth) before you tap it;
   long-press it to open the same dialog;

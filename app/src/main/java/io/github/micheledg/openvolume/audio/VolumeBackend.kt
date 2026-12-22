@@ -9,6 +9,17 @@ interface VolumeBackend {
     /** Asks Android to set [stream] to [index]; read the result back with [volume]. */
     fun setVolume(stream: AudioStream, index: Int): SetResult
 
+    /** The ringer mode Android holds right now. */
+    fun ringerMode(): RingerMode
+
+    /** Asks Android to change the ringer mode; read the result back with [ringerMode]. */
+    fun setRingerMode(mode: RingerMode): SetResult
+
+    val hasVibrator: Boolean
+
+    /** True while a phone or internet call holds the audio. */
+    fun inCall(): Boolean
+
     /** True while Do Not Disturb stops this app from changing [stream]. */
     fun isDndBlocking(stream: AudioStream): Boolean
 

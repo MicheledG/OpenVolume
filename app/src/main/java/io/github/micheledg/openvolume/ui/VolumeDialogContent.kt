@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import io.github.micheledg.openvolume.R
@@ -67,6 +68,7 @@ fun VolumeDialogContent(
     shown: State<Boolean>,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -144,6 +146,9 @@ fun VolumeDialogContent(
         presets = presets,
         activePreset = presets.firstOrNull { p -> p.levels.all { (s, pct) -> model.volume(s).let { it.index == it.indexFor(pct) } } }?.id,
         fixed = model.volumeFixed,
+        streams = model.streams,
+        ringer = model.ringer,
+        silentRefused = model.silentRefused,
     )
     val events = remember(model, presets, presetVolumes) {
         object : PanelEvents {
@@ -172,12 +177,12 @@ fun VolumeDialogContent(
                 presets = store.all()
                 view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 model.touch()
-                val name = context.getString(preset.label)
+                val name = resources.getString(preset.label)
                 scope.launch {
                     snackbar.currentSnackbarData?.dismiss()
                     val result = snackbar.showSnackbar(
-                        message = context.getString(R.string.preset_saved, name),
-                        actionLabel = context.getString(R.string.preset_undo),
+                        message = resources.getString(R.string.preset_saved, name),
+                        actionLabel = resources.getString(R.string.preset_undo),
                         duration = SnackbarDuration.Short,
                     )
                     if (result == SnackbarResult.ActionPerformed) {

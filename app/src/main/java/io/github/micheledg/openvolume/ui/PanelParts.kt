@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.micheledg.openvolume.ui
 
+import androidx.compose.ui.platform.LocalConfiguration
 import android.content.Context
 import android.os.Build
 import android.view.HapticFeedbackConstants
@@ -16,6 +17,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +36,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -77,6 +80,8 @@ import io.github.micheledg.openvolume.audio.DEFAULT_PRESETS
 import io.github.micheledg.openvolume.audio.Output
 import io.github.micheledg.openvolume.audio.OutputKind
 import io.github.micheledg.openvolume.audio.Preset
+import io.github.micheledg.openvolume.audio.RingerMode
+import io.github.micheledg.openvolume.audio.streamsFor
 import io.github.micheledg.openvolume.audio.StreamVolume
 import kotlin.math.roundToInt
 
@@ -84,7 +89,6 @@ import kotlin.math.roundToInt
 interface PanelActions {
     fun openOutputSwitcher()
     fun openPolicyAccess()
-    fun openSoundSettings()
     fun dismiss()
 
     /** The app's own settings screen (the position of the panel). */
@@ -118,10 +122,22 @@ data class PanelUi(
     val presets: List<Preset> = DEFAULT_PRESETS,
     val activePreset: String? = null,
     val fixed: Boolean = false,
+    val streams: List<AudioStream> = streamsFor(inCall = false),
+    val ringer: RingerMode = RingerMode.Ring,
+    val silentRefused: Boolean = false,
 ) {
     val volume: StreamVolume get() = volumes.getValue(selected)
 
     fun volume(stream: AudioStream): StreamVolume = volumes.getValue(stream)
+
+    /** The icon of a stream's button or segment: for ring it shows the ringer mode. */
+    @DrawableRes
+    fun icon(stream: AudioStream): Int = when {
+        stream != AudioStream.Ring -> stream.icon
+        ringer == RingerMode.Vibrate -> R.drawable.ic_vibrate
+        ringer == RingerMode.Silent -> R.drawable.ic_ring_silent
+        else -> stream.icon
+    }
 
     fun enabled(stream: AudioStream): Boolean {
         val v = volumes.getValue(stream)
@@ -132,6 +148,7 @@ data class PanelUi(
         /** One stream at [volume], the others at a fixed level; for previews and screenshots. */
         fun of(selected: AudioStream, volume: StreamVolume, output: Output? = null, blocked: Boolean = false, activePreset: String? = null) = PanelUi(
             selected = selected,
+            streams = streamsFor(inCall = selected == AudioStream.Call),
             volumes = AudioStream.entries.associateWith { s ->
                 if (s == selected) volume else StreamVolume((volume.max * 0.4f).roundToInt(), volume.min, volume.max)
             },
@@ -158,6 +175,7 @@ val AudioStream.icon: Int
         AudioStream.Ring -> R.drawable.ic_ring
         AudioStream.Notification -> R.drawable.ic_notification
         AudioStream.Alarm -> R.drawable.ic_alarm
+        AudioStream.Call -> R.drawable.ic_call
     }
 
 @get:StringRes
@@ -167,6 +185,26 @@ val AudioStream.label: Int
         AudioStream.Ring -> R.string.stream_ring
         AudioStream.Notification -> R.string.stream_notification
         AudioStream.Alarm -> R.string.stream_alarm
+        AudioStream.Call -> R.string.stream_call
+    }
+
+/** "Media volume": whole phrases, because other languages do not put the words in this order. */
+@get:StringRes
+val AudioStream.volumeLabel: Int
+    get() = when (this) {
+        AudioStream.Media -> R.string.volume_media
+        AudioStream.Ring -> R.string.volume_ring
+        AudioStream.Notification -> R.string.volume_notification
+        AudioStream.Alarm -> R.string.volume_alarm
+        AudioStream.Call -> R.string.volume_call
+    }
+
+@get:StringRes
+val RingerMode.label: Int
+    get() = when (this) {
+        RingerMode.Ring -> R.string.ringer_ring
+        RingerMode.Vibrate -> R.string.ringer_vibrate
+        RingerMode.Silent -> R.string.ringer_silent
     }
 
 @get:DrawableRes
@@ -241,8 +279,8 @@ fun StreamSlider(
         SliderState(volume.index.toFloat(), steps, volume.min.toFloat()..volume.max.toFloat())
     }
     val shown = drag.index ?: volume.index
-    val label = stringResource(R.string.stream_volume, stringResource(stream.label))
-    val percent = volume.copy(index = shown).percent
+    val label = stringResource(stream.volumeLabel)
+    val percent = stream.percentOf(volume.copy(index = shown))
     val state = stringResource(R.string.percent_value, percent)
 
     // Follow changes made elsewhere (volume keys, a preset, another app) with a spring, unless a
@@ -364,39 +402,105 @@ fun PresetRow(
     }
 }
 
-/** The Do Not Disturb card with its Allow button; enters and leaves with expand and fade. */
+/**
+ * The button on a stream's icon: it mutes, or for ring cycles the ringer mode. TalkBack
+ * reads the state the icon shows.
+ */
 @Composable
-fun DndNotice(visible: Boolean, actions: PanelActions) {
+fun StreamIconButton(
+    ui: PanelUi,
+    stream: AudioStream,
+    muted: Boolean,
+    events: PanelEvents,
+    colors: IconButtonColors,
+) {
+    val ring = stream == AudioStream.Ring
+    val state = stringResource(
+        when {
+            ring -> ui.ringer.label
+            muted -> R.string.state_muted
+            else -> R.string.state_sound_on
+        },
+    )
+    val description = when {
+        ring -> stringResource(R.string.ringer_mode)
+        else -> stringResource(if (muted) R.string.unmute_stream else R.string.mute_stream, stringResource(stream.label))
+    }
+    FilledTonalIconButton(
+        onClick = { events.onToggleMute(stream) },
+        // In silent the ring volume may be out of reach; the icon is the way back.
+        enabled = if (ring) stream !in ui.blocked && !ui.fixed else ui.enabled(stream),
+        colors = colors,
+        modifier = Modifier.semantics { stateDescription = state },
+    ) {
+        Icon(
+            painterResource(if (muted && !ring) R.drawable.ic_volume_off else ui.icon(stream)),
+            contentDescription = description,
+        )
+    }
+}
+
+/**
+ * The Do Not Disturb card with its Allow button; enters and leaves with expand and fade.
+ * [silent] is the case where Do Not Disturb is off but silent needs the same access.
+ */
+@Composable
+fun DndNotice(visible: Boolean, actions: PanelActions, silent: Boolean = false) {
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn() + expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
         exit = fadeOut() + shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
     ) {
         Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {
-            Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_dnd), contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    stringResource(R.string.dnd_blocked),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                    modifier = Modifier.weight(1f),
-                )
+            // At large font sizes the button goes under the text, which would otherwise be left a
+            // column too narrow for its words.
+            val stacked = LocalConfiguration.current.fontScale > 1.3f
+            val allow: @Composable (Modifier) -> Unit = { m ->
                 TextButton(
                     onClick = actions::openPolicyAccess,
+                    modifier = m,
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer),
                 ) { Text(stringResource(R.string.dnd_allow)) }
+            }
+            Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_dnd), contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        stringResource(if (silent) R.string.silent_needs_access else R.string.dnd_blocked),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (!stacked) allow(Modifier)
+                }
+                if (stacked) allow(Modifier.align(Alignment.End))
             }
         }
     }
 }
 
-/** "Playing on", with an icon for the kind of output, and the switcher button. */
+/**
+ * "Playing on", with an icon for the kind of output. The whole row opens the system's
+ * output switcher.
+ */
 @Composable
 fun OutputRow(output: Output?, actions: PanelActions, modifier: Modifier = Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    Surface(modifier, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    val shape = RoundedCornerShape(20.dp)
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .clickable(
+                onClickLabel = stringResource(R.string.output_switch_description),
+                role = Role.Button,
+                onClick = actions::openOutputSwitcher,
+            ),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 painterResource((output?.kind ?: OutputKind.Phone).icon),
                 contentDescription = null,
@@ -408,20 +512,13 @@ fun OutputRow(output: Output?, actions: PanelActions, modifier: Modifier = Modif
                 Text(
                     output?.displayName(context) ?: stringResource(R.string.output_unknown),
                     style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            FilledTonalButton(onClick = actions::openOutputSwitcher, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.output_switch)) }
+            Spacer(Modifier.width(8.dp))
+            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    }
-}
-
-/** Opens Android's sound settings. */
-@Composable
-fun SoundSettingsButton(actions: PanelActions, modifier: Modifier = Modifier) {
-    TextButton(onClick = actions::openSoundSettings, modifier = modifier.heightIn(min = 48.dp)) {
-        Text(stringResource(R.string.sound_settings), style = MaterialTheme.typography.labelLarge)
     }
 }
 
