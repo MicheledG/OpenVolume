@@ -92,4 +92,4 @@ by itself. The choice is made in a settings screen of the app.
 | Role | Name | Date | Signature |
 |------|------|------|-----------|
 | Owner | Michele Di Girolamo | 2026-12-21 | Requested in the field report; accepted with the pull request |
-| Owner | Michele Di Girolamo | 2026-12-22 | r3 design decisions given with the task; accepted with the pull request |
+| Owner (delegated) | Michele Di Girolamo | 2026-12-22 | Asked for a UI sweep and left the design choices to the agent; r3 itself not reviewed by the owner |
