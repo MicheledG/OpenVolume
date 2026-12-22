@@ -21,7 +21,7 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -40,6 +40,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import io.github.micheledg.openvolume.R
+import io.github.micheledg.openvolume.audio.AudioStream
+import io.github.micheledg.openvolume.audio.RingerMode
 
 /**
  * The centred card: stateless content used by the dialog and the screenshot tests. The panel at
@@ -58,7 +60,12 @@ fun VolumePanel(
     val drag = remember(stream) { DragState() }
     val volume = ui.volume
     val shown = volume.copy(index = drag.index ?: volume.index)
-    val muted = shown.index == shown.min
+    // The call volume's minimum is audible; a ringer that does not ring is muted at any index.
+    val muted = when (stream) {
+        AudioStream.Call -> false
+        AudioStream.Ring -> ui.ringer != RingerMode.Ring || shown.index == shown.min
+        else -> shown.index == shown.min
+    }
     // Past a 1.3 font scale the card can outgrow the screen; it scrolls then. At normal sizes it
     // does not, because inside a scroll container the slider waits for touch slop and lags the finger.
     val config = LocalConfiguration.current
@@ -68,24 +75,24 @@ fun VolumePanel(
     Surface(modifier = modifier, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Box {
             val primary: @Composable () -> Unit = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val muteState = stringResource(if (muted) R.string.state_muted else R.string.state_sound_on)
-                    IconButton(
-                        onClick = { events.onToggleMute(stream) },
-                        enabled = ui.enabled(stream),
-                        modifier = Modifier.semantics { stateDescription = muteState },
-                    ) {
-                        Icon(
-                            painterResource(if (muted) R.drawable.ic_volume_off else stream.icon),
-                            contentDescription = stringResource(if (muted) R.string.unmute else R.string.mute),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
+                val title: @Composable (Modifier) -> Unit = { m ->
+                    Crossfade(stream, m, label = "stream") { s ->
+                        Text(stringResource(s.volumeLabel), style = MaterialTheme.typography.titleLarge)
                     }
-                    Spacer(Modifier.width(4.dp))
-                    Crossfade(stream, Modifier.weight(1f), label = "stream") { s ->
-                        Text(stringResource(R.string.stream_volume, stringResource(s.label)), style = MaterialTheme.typography.titleLarge)
+                }
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Only a control earns a place beside the title: the call volume has no mute.
+                        if (stream != AudioStream.Call) {
+                            StreamIconButton(ui, stream, muted, events, IconButtonDefaults.filledTonalIconButtonColors())
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        // At large font sizes the title takes its own line: beside the icon and the
+                        // percentage a long word is broken in two.
+                        if (scrolls) Spacer(Modifier.weight(1f)) else title(Modifier.weight(1f))
+                        Text("${stream.percentOf(shown)}%", style = MaterialTheme.typography.titleLarge.tabular(), color = MaterialTheme.colorScheme.primary)
                     }
-                    Text("${shown.percent}%", style = MaterialTheme.typography.titleLarge.tabular(), color = MaterialTheme.colorScheme.primary)
+                    if (scrolls) title(Modifier.fillMaxWidth())
                 }
 
                 StreamSlider(
@@ -99,7 +106,7 @@ fun VolumePanel(
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-                    val all = io.github.micheledg.openvolume.audio.AudioStream.entries
+                    val all = ui.streams
                     all.forEachIndexed { i, s ->
                         val label = stringResource(s.label)
                         ToggleButton(
@@ -115,7 +122,7 @@ fun VolumePanel(
                                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                             },
                         ) {
-                            Icon(painterResource(s.icon), contentDescription = null, modifier = Modifier.size(20.dp))
+                            Icon(painterResource(ui.icon(s)), contentDescription = null, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
@@ -123,14 +130,13 @@ fun VolumePanel(
                 PresetRow(ui.presets, ui.activePreset, events::onPreset, events::onSavePreset)
             }
             val secondary: @Composable () -> Unit = {
-                DndNotice(ui.dndNotice, actions)
+                DndNotice(ui.dndNotice || ui.silentRefused && stream == AudioStream.Ring, actions, silent = !ui.dndNotice)
                 OutputRow(ui.output, actions)
                 actions.addTile?.let { add ->
                     FilledTonalButton(onClick = add, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.add_tile)) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // The weight lets the label wrap at large font sizes instead of pushing Done out.
-                    Box(Modifier.weight(1f)) { SoundSettingsButton(actions) }
+                    Spacer(Modifier.weight(1f))
                     AppSettingsButton(actions)
                     Spacer(Modifier.width(4.dp))
                     Button(onClick = actions::dismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.done)) }

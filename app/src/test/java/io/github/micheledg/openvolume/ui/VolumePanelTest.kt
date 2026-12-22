@@ -35,7 +35,6 @@ class VolumePanelTest {
     private object NoActions : PanelActions {
         override fun openOutputSwitcher() = Unit
         override fun openPolicyAccess() = Unit
-        override fun openSoundSettings() = Unit
         override fun dismiss() = Unit
     }
 
@@ -125,7 +124,7 @@ class VolumePanelTest {
                 )
             }
         }
-        compose.onNodeWithContentDescription("Mute").performClick()
+        compose.onNodeWithContentDescription("Mute Media").performClick()
         assertEquals(1, toggled)
     }
 }

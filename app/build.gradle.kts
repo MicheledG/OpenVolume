@@ -56,6 +56,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
     }
+    // The system's per-app language list comes from the values-* folders (adr/0010).
+    androidResources {
+        generateLocaleConfig = true
+    }
     buildFeatures {
         compose = true
     }

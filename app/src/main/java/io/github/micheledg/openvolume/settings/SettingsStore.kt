@@ -38,6 +38,10 @@ class SettingsStore(private val context: Context) : MuteMemory {
         prefs.edit().putInt("$KEY_UNMUTE.${stream.name}", percent).apply()
     }
 
+    override fun forget(stream: AudioStream) {
+        prefs.edit().remove("$KEY_UNMUTE.${stream.name}").apply()
+    }
+
     private companion object {
         const val KEY_POSITION = "position"
         const val KEY_UNMUTE = "unmute"

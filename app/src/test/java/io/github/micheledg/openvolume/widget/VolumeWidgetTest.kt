@@ -58,4 +58,39 @@ class VolumeWidgetTest {
         val open = shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).nextStartedActivity
         assertEquals(null, open.getStringExtra(VolumeDialogActivity.EXTRA_PRESET))
     }
+
+    /** The widget at its smallest (250 dp) and at four cells, with the launcher's font size. */
+    private fun shot(name: String, widthDp: Int, fontScale: Float) {
+        val config = android.content.res.Configuration(context.resources.configuration).apply { this.fontScale = fontScale }
+        val scaled = context.createConfigurationContext(config)
+        val density = scaled.resources.displayMetrics.density
+        val width = (widthDp * density).toInt()
+        val height = (72 * density).toInt()
+        val parent = FrameLayout(scaled)
+        val view = VolumeWidget.views(scaled).apply(scaled, parent)
+        parent.addView(view, ViewGroup.LayoutParams(width, height))
+        parent.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+        parent.layout(0, 0, width, height)
+        val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(bitmap).apply { drawColor(0xFF6B7280.toInt()); parent.draw(this) }
+        bitmap.captureRoboImage("build/outputs/roborazzi/$name.png")
+    }
+
+    private fun widths(prefix: String) {
+        for (width in listOf(250, 379)) {
+            shot("${prefix}_${width}dp", width, 1f)
+            shot("${prefix}_${width}dp_font20", width, 2f)
+        }
+    }
+
+    @Test
+    fun englishWidgetSizes() = widths("widget_en")
+
+    @Test
+    @Config(sdk = [36], qualifiers = "it-rIT-w411dp-h891dp-xxhdpi")
+    fun italianWidgetSizes() = widths("widget_it")
+
+    @Test
+    @Config(sdk = [36], qualifiers = "it-rIT-w411dp-h891dp-night-xxhdpi")
+    fun italianDarkWidgetSizes() = widths("widget_it_dark")
 }

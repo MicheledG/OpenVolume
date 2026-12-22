@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +31,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +45,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.audio.AudioStream
+import io.github.micheledg.openvolume.audio.RingerMode
 import io.github.micheledg.openvolume.settings.PanelPosition
 
 /**
@@ -103,7 +106,7 @@ private fun CompactContent(ui: PanelUi, events: PanelEvents, onExpandedChange: (
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        PercentLabel(shown.percent)
+        PercentLabel(stream.percentOf(shown))
         StreamSlider(
             stream = stream,
             volume = volume,
@@ -120,25 +123,24 @@ private fun CompactContent(ui: PanelUi, events: PanelEvents, onExpandedChange: (
     }
 }
 
+/** Under each slider: its mute or ringer button; the call volume has only its icon. */
 @Composable
-private fun MuteButton(ui: PanelUi, stream: AudioStream, muted: Boolean, events: PanelEvents) {
-    val name = stringResource(stream.label)
+private fun MuteButton(ui: PanelUi, stream: AudioStream, atMinimum: Boolean, events: PanelEvents) {
     val selected = stream == ui.selected
-    val state = stringResource(if (muted) R.string.state_muted else R.string.state_sound_on)
-    IconButton(
-        onClick = { events.onToggleMute(stream) },
-        enabled = ui.enabled(stream),
-        modifier = Modifier.semantics { stateDescription = state },
-        colors = IconButtonDefaults.iconButtonColors(
-            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-            contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
-        ),
-    ) {
-        Icon(
-            painterResource(if (muted) R.drawable.ic_volume_off else stream.icon),
-            contentDescription = stringResource(if (muted) R.string.unmute_stream else R.string.mute_stream, name),
-        )
+    val container = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+    val content = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary
+    if (stream == AudioStream.Call) {
+        // Not a button, so it must not look like one; the slider already names the stream.
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            Icon(painterResource(stream.icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        }
+        return
     }
+    val muted = atMinimum || stream == AudioStream.Ring && ui.ringer != RingerMode.Ring
+    StreamIconButton(
+        ui, stream, muted, events,
+        IconButtonDefaults.filledTonalIconButtonColors(containerColor = container, contentColor = content),
+    )
 }
 
 @Composable
@@ -154,12 +156,13 @@ private fun ExpandedContent(
 ) {
     val sliders: @Composable (Modifier) -> Unit = { m ->
         Row(m, horizontalArrangement = Arrangement.SpaceBetween) {
-            AudioStream.entries.forEach { stream ->
+            ui.streams.forEach { stream ->
+                key(stream) {
                 val drag = remember(stream) { DragState() }
                 val volume = ui.volume(stream)
                 val shown = volume.copy(index = drag.index ?: volume.index)
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    PercentLabel(shown.percent)
+                    PercentLabel(stream.percentOf(shown))
                     StreamSlider(
                         stream = stream,
                         volume = volume,
@@ -171,16 +174,16 @@ private fun ExpandedContent(
                     )
                     MuteButton(ui, stream, shown.index == shown.min, events)
                 }
+                }
             }
         }
     }
     val rest: @Composable (Modifier) -> Unit = { m ->
         Column(m, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             PresetRow(ui.presets, ui.activePreset, events::onPreset, events::onSavePreset)
-            DndNotice(ui.dndNotice, actions)
+            DndNotice(ui.dndNotice || ui.silentRefused && ui.selected == AudioStream.Ring, actions, silent = !ui.dndNotice)
             OutputRow(ui.output, actions)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SoundSettingsButton(actions)
                 Spacer(Modifier.weight(1f))
                 AppSettingsButton(actions)
                 IconButton(onClick = { onExpandedChange(false) }) {
@@ -193,7 +196,7 @@ private fun ExpandedContent(
     }
     if (wide) {
         Row(modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            sliders(Modifier.width(248.dp))
+            sliders(Modifier.width((ui.streams.size * 58).coerceAtLeast(248).dp))
             rest(Modifier.width(300.dp))
         }
     } else {

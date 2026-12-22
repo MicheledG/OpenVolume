@@ -23,6 +23,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.micheledg.openvolume.audio.AudioStream
 import io.github.micheledg.openvolume.audio.Output
 import io.github.micheledg.openvolume.audio.OutputKind
+import io.github.micheledg.openvolume.audio.RingerMode
 import io.github.micheledg.openvolume.audio.StreamVolume
 import io.github.micheledg.openvolume.settings.PanelPosition
 import org.junit.Rule
@@ -43,7 +44,6 @@ class ScreenshotTest {
     private object NoActions : PanelActions {
         override fun openOutputSwitcher() = Unit
         override fun openPolicyAccess() = Unit
-        override fun openSoundSettings() = Unit
         override fun dismiss() = Unit
     }
 
@@ -137,5 +137,37 @@ class ScreenshotTest {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
             EdgeVolumePanel(media, NoActions, true, {}, Modifier.padding(horizontal = 12.dp))
         }
+    }
+
+    private val ringVibrate = PanelUi.of(AudioStream.Ring, StreamVolume(0, 0, 7), speaker).copy(ringer = RingerMode.Vibrate)
+    private val silentRefused = ringVibrate.copy(silentRefused = true)
+    private val inCall = PanelUi.of(AudioStream.Call, StreamVolume(3, 1, 5), Output(OutputKind.Bluetooth, "Headphones"))
+
+    @Test fun centerCall() = shot("dialog_call", dark = false) { VolumePanel(inCall, NoActions) }
+    @Test fun centerVibrate() = shot("dialog_vibrate", dark = true) { VolumePanel(ringVibrate, NoActions) }
+    @Test fun centerSilentRefused() = shot("dialog_silent_refused", dark = false) { VolumePanel(silentRefused, NoActions) }
+    @Test fun expandedCall() = shot("panel_right_expanded_call", dark = false, width = 411, height = 620) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) { EdgeVolumePanel(inCall, NoActions, true, {}, Modifier.padding(horizontal = 12.dp)) }
+    }
+    @Test fun expandedCallDark() = shot("panel_right_expanded_call_dark_silent", dark = true, width = 411, height = 620) {
+        val ui = inCall.copy(ringer = RingerMode.Silent)
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) { EdgeVolumePanel(ui, NoActions, true, {}, Modifier.padding(horizontal = 12.dp)) }
+    }
+
+    @Test @Config(sdk = [36], qualifiers = IT) fun itCenter() = shot("it_dialog_center", dark = false) { VolumePanel(media, NoActions) }
+    @Test @Config(sdk = [36], qualifiers = IT) fun itCenterFont20() = shot("it_dialog_center_font20", dark = false, fontScale = 2f) { VolumePanel(media, NoActions) }
+    @Test @Config(sdk = [36], qualifiers = IT) fun itSilentRefused() = shot("it_dialog_silent_refused_dark", dark = true) { VolumePanel(silentRefused, NoActions) }
+    @Test @Config(sdk = [36], qualifiers = IT) fun itSilentRefusedFont20() = shot("it_dialog_silent_refused_font20", dark = false, fontScale = 2f) { VolumePanel(silentRefused, NoActions) }
+    @Test @Config(sdk = [36], qualifiers = IT) fun itCall() = shot("it_dialog_call", dark = true) { VolumePanel(inCall, NoActions) }
+    @Test @Config(sdk = [36], qualifiers = IT) fun itCollapsed() = edge("it_panel_right_collapsed", dark = false, right = true, expanded = false)
+    @Test @Config(sdk = [36], qualifiers = IT) fun itCollapsedFont20() = edge("it_panel_right_collapsed_font20", dark = false, right = true, expanded = false, fontScale = 2f)
+    @Test @Config(sdk = [36], qualifiers = IT) fun itExpanded() = edge("it_panel_right_expanded", dark = false, right = true, expanded = true)
+    @Test @Config(sdk = [36], qualifiers = IT) fun itExpandedDarkFont20() = edge("it_panel_right_expanded_dark_font20", dark = true, right = true, expanded = true, fontScale = 2f)
+    @Test @Config(sdk = [36], qualifiers = IT) fun itSettings() = settings("it_settings", dark = false)
+    @Test @Config(sdk = [36], qualifiers = IT) fun itSettingsDark() = settings("it_settings_dark", dark = true)
+    @Test @Config(sdk = [36], qualifiers = IT) fun itSettingsFont20() = settings("it_settings_font20", dark = false, fontScale = 2f)
+
+    private companion object {
+        const val IT = "it-rIT-w411dp-h891dp-xxhdpi"
     }
 }

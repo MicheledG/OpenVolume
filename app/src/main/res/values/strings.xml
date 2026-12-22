@@ -1,13 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenVolume</string>
+    <string name="app_name" translatable="false">OpenVolume</string>
     <string name="tile_label">Volume</string>
 
     <string name="stream_media">Media</string>
     <string name="stream_ring">Ring</string>
     <string name="stream_notification">Notifications</string>
     <string name="stream_alarm">Alarm</string>
-    <string name="stream_volume">%1$s volume</string>
+    <string name="stream_call">Call</string>
+    <string name="volume_media">Media volume</string>
+    <string name="volume_ring">Ring volume</string>
+    <string name="volume_notification">Notification volume</string>
+    <string name="volume_alarm">Alarm volume</string>
+    <string name="volume_call">Call volume</string>
+    <string name="ringer_mode">Ringer mode</string>
+    <string name="ringer_ring">Ring</string>
+    <string name="ringer_vibrate">Vibrate</string>
+    <string name="ringer_silent">Silent</string>
+    <string name="silent_needs_access">Silent needs Do Not Disturb access.</string>
 
     <string name="output_title">Playing on</string>
     <string name="output_unknown">This phone</string>
@@ -16,14 +26,11 @@
     <string name="output_bluetooth">Bluetooth</string>
     <string name="output_usb">USB audio</string>
     <string name="output_other">External output</string>
-    <string name="output_switch">Switch</string>
     <string name="output_unavailable">The output switcher is not available on this phone</string>
 
     <string name="dnd_blocked">Do Not Disturb is on. Allow OpenVolume to change this volume.</string>
     <string name="dnd_allow">Allow</string>
 
-    <string name="mute">Mute</string>
-    <string name="unmute">Unmute</string>
     <string name="mute_stream">Mute %1$s</string>
     <string name="unmute_stream">Unmute %1$s</string>
     <string name="state_muted">Muted</string>

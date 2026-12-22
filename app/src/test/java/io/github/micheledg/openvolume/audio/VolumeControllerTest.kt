@@ -58,4 +58,23 @@ class VolumeControllerTest {
         assertEquals(SetResult.Done, controller.setVolume(AudioStream.Ring, 2))
         assertEquals(2, audio.getStreamVolume(AudioManager.STREAM_RING))
     }
+
+    @Test
+    fun readsAndSetsTheRingerMode() {
+        assertEquals(RingerMode.Ring, controller.ringerMode())
+        assertEquals(SetResult.Done, controller.setRingerMode(RingerMode.Vibrate))
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+        assertEquals(RingerMode.Vibrate, controller.ringerMode())
+    }
+
+    @Test
+    fun aCallIsEitherOfTheTwoCallModes() {
+        assertEquals(false, controller.inCall())
+        for (mode in listOf(AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION)) {
+            audio.mode = mode
+            assertEquals(true, controller.inCall())
+        }
+        audio.mode = AudioManager.MODE_RINGTONE
+        assertEquals(false, controller.inCall())
+    }
 }

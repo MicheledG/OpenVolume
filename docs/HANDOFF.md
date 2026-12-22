@@ -19,6 +19,10 @@ public APIs only, no background work).
   output switcher through `MediaRouter2`, the Do Not Disturb access prompt,
   a static home-screen widget, launcher shortcuts, expressive motion with
   predictive back, and a two-column layout from 560 dp.
+- **On branch `round4`, not pushed:** Italian with per-app language, ringer
+  mode from the ring icon, call volume during calls, sound settings moved to
+  the settings screen, the output row as the switcher button (ADRs
+  0010-0012, plan item 0007).
 - **Pending:** the owner's field check on a real Pixel (below), covering 0.2 and 0.3.
 - The 0.2 sweep (pull request on branch `feat/quality-sweep-edge-panels`,
   ADRs 0007-0009): the panel appears at the right edge (default on phones),
