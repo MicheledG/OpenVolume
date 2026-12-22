@@ -5,7 +5,7 @@ This file provides guidance to coding agents working in this repository.
 ## What this repository is
 
 OpenVolume is an open-source volume control for Android that lives in
-Quick Settings. Tapping its tile opens a slider dialog over the shade, in
+Quick Settings. Tapping its tile closes the shade and opens a slider panel, in
 the style of the Pixel flashlight-strength dialog: media volume by default,
 chips for ring, notification and alarm, and a button that opens the
 system's audio output switcher. It is made for a Pixel on Android 16 and
