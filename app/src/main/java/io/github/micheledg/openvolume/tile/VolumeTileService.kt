@@ -1,30 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.micheledg.openvolume.tile
 
-import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import android.util.Log
 import androidx.annotation.VisibleForTesting
-import androidx.mediarouter.app.SystemOutputSwitcherDialogController
 import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.audio.AudioStream
 import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.audio.tileSubtitle
-import io.github.micheledg.openvolume.ui.PanelActions
-import io.github.micheledg.openvolume.ui.SettingsActivity
+import io.github.micheledg.openvolume.settings.SettingsStore
 import io.github.micheledg.openvolume.ui.Startup
 import io.github.micheledg.openvolume.ui.displayName
-import io.github.micheledg.openvolume.ui.VolumeDialog
 import io.github.micheledg.openvolume.ui.VolumeDialogActivity
 
 /**
  * The Volume tile (see adr/0002-quick-settings-volume-dialog.md). Its subtitle shows the
- * media volume and the active output; a tap opens the volume dialog. It listens for
+ * media volume and the active output; a tap closes Quick Settings and opens the volume panel. It listens for
  * changes only between onStartListening and onStopListening.
  */
 class VolumeTileService : TileService() {
@@ -37,7 +32,13 @@ class VolumeTileService : TileService() {
 
     override fun onTileAdded() {
         super.onTileAdded()
+        SettingsStore(this).tileAdded = true
         updateTile()
+    }
+
+    override fun onTileRemoved() {
+        SettingsStore(this).tileAdded = false
+        super.onTileRemoved()
     }
 
     override fun onStartListening() {
@@ -46,6 +47,8 @@ class VolumeTileService : TileService() {
         // follows changes while Quick Settings is open, and once more after Android has
         // settled (adr/0008-real-volume-and-fresh-tile.md).
         updateTile()
+        // Only an added tile listens: this also tells an install that was upgraded.
+        SettingsStore(this).tileAdded = true
         listening?.close()
         listening = runCatching { controller.observe(::scheduleRefresh) }.getOrNull()
         main.postDelayed(refresh, SETTLE_MS)
@@ -71,28 +74,12 @@ class VolumeTileService : TileService() {
         main.postDelayed(refresh, 60)
     }
 
+    // From Android 14 the tile carries the activity's PendingIntent (see updateTile) and Quick
+    // Settings starts it without asking this service; this is the path before that.
     override fun onClick() {
         super.onClick()
         Startup.tapped()
-        if (!useShadeDialog() || !showVolumeDialog()) tryStartActivity(VolumeDialogActivity.intent(this))
-    }
-
-    /**
-     * From Android 16, audio hardening ignores volume changes from an app that is not in
-     * the foreground, and a dialog shown over the shade does not count as one: there the
-     * dialog opens in the activity instead (see adr/0002-quick-settings-volume-dialog.md).
-     */
-    @VisibleForTesting
-    internal fun useShadeDialog(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA
-
-    /** Shows the dialog over the shade; false when Android refuses it. */
-    @VisibleForTesting
-    internal fun showVolumeDialog(): Boolean = try {
-        showDialog(VolumeDialog(this, onShown = Startup::shown) { dialog -> TileActions(dialog) })
-        true
-    } catch (e: RuntimeException) {
-        Log.w("OpenVolume", "showDialog failed, opening the activity: ${e.message}")
-        false
+        tryStartActivity(VolumeDialogActivity.intent(this))
     }
 
     @VisibleForTesting
@@ -109,28 +96,10 @@ class VolumeTileService : TileService() {
         }
         tile.state = if (volume.percent > 0) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.icon = Icon.createWithResource(this, if (volume.percent > 0) R.drawable.ic_volume else R.drawable.ic_volume_off)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            tile.activityLaunchForClick = activityPendingIntent(VolumeDialogActivity.intent(this))
+        }
         tile.updateTile()
-    }
-
-    private inner class TileActions(private val dialog: VolumeDialog) : PanelActions {
-        override fun openOutputSwitcher() {
-            // Android shows the switcher only for a foreground app; when the tile's
-            // dialog does not count as one, the activity opens it instead.
-            if (!SystemOutputSwitcherDialogController.showDialog(this@VolumeTileService)) {
-                leaveFor(VolumeDialogActivity.intent(this@VolumeTileService, openOutputSwitcher = true))
-            }
-        }
-
-        override fun openPolicyAccess() = leaveFor(VolumeController.policyAccessIntent())
-
-        override fun openAppSettings() = leaveFor(SettingsActivity.intent(this@VolumeTileService))
-
-        override fun dismiss() = dialog.dismiss()
-
-        private fun leaveFor(intent: Intent) {
-            dialog.dismiss()
-            if (isLocked) unlockAndRun { tryStartActivity(intent) } else tryStartActivity(intent)
-        }
     }
 
     private companion object {

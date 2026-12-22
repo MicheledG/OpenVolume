@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -166,6 +167,27 @@ class ScreenshotTest {
     @Test @Config(sdk = [36], qualifiers = IT) fun itSettings() = settings("it_settings", dark = false)
     @Test @Config(sdk = [36], qualifiers = IT) fun itSettingsDark() = settings("it_settings_dark", dark = true)
     @Test @Config(sdk = [36], qualifiers = IT) fun itSettingsFont20() = settings("it_settings_font20", dark = false, fontScale = 2f)
+
+    // An orange wallpaper's dynamic colours.
+    private fun orange(name: String, width: Int = 411, height: Int = 620, content: @Composable () -> Unit) =
+        shot(name, dark = true, width = width, height = height) { MaterialTheme(colorScheme = OrangeWallpaper) { content() } }
+
+    private fun orangeEdge(name: String, expanded: Boolean) = orange(name) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+            EdgeVolumePanel(media, NoActions, expanded, {}, Modifier.padding(horizontal = 12.dp))
+        }
+    }
+
+    @Test fun orangeCompact() = orangeEdge("orange_panel_compact", expanded = false)
+    @Test fun orangeExpanded() = orangeEdge("orange_panel_expanded", expanded = true)
+    @Test fun orangeSettings() = orange("orange_settings", height = 891) {
+        SettingsScreen(SettingsUi(PanelPosition.Right, false, true, true, "0.2.0"), object : SettingsActions {})
+    }
+    @Test fun orangeCenter() = orange("orange_dialog_center", width = 379, height = 0) {
+        VolumePanel(media, object : PanelActions by NoActions {
+            override val addTile: (() -> Unit) = {}
+        })
+    }
 
     private companion object {
         const val IT = "it-rIT-w411dp-h891dp-xxhdpi"

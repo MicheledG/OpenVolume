@@ -5,12 +5,18 @@ package io.github.micheledg.openvolume.tile
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Build
+import android.service.quicksettings.Tile
+import io.github.micheledg.openvolume.settings.SettingsStore
 import io.github.micheledg.openvolume.ui.VolumeDialogActivity
 import io.mockk.every
 import io.mockk.just
+import io.mockk.mockk
 import io.mockk.runs
+import io.mockk.slot
 import io.mockk.spyk
 import io.mockk.verify
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -18,6 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -60,31 +67,63 @@ class TileLaunchTest {
     }
 
     @Test
+    @Config(sdk = [34, 35, 36])
+    fun theTileCarriesTheActivityFromAndroid14() {
+        val tile = mockk<Tile>(relaxed = true)
+        val spy = spyk(service)
+        every { spy.qsTile } returns tile
+        spy.updateTile()
+        val launch = slot<PendingIntent>()
+        verify {
+            tile.activityLaunchForClick = capture(launch)
+            tile.updateTile()
+        }
+        val saved = shadowOf(launch.captured)
+        assertTrue(saved.isActivityIntent)
+        assertTrue(saved.isImmutable)
+        assertEquals(VolumeDialogActivity::class.java.name, saved.savedIntent.component?.className)
+        assertEquals(Intent.ACTION_VIEW, saved.savedIntent.action)
+    }
+
+    @Test
+    @Config(sdk = [31, 33, 34, 36])
+    fun aClickThatReachesTheServiceOpensTheActivity() {
+        val spy = spyk(service)
+        // The PendingIntent overload does not exist before Android 14.
+        val pending = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        if (pending) every { spy.startActivityAndCollapse(any<PendingIntent>()) } just runs
+        @Suppress("DEPRECATION")
+        every { spy.startActivityAndCollapse(any<Intent>()) } just runs
+        spy.onClick()
+        if (pending) {
+            verify { spy.startActivityAndCollapse(any<PendingIntent>()) }
+        } else {
+            @Suppress("DEPRECATION")
+            verify { spy.startActivityAndCollapse(any<Intent>()) }
+        }
+    }
+
+    @Test
     @Config(sdk = [36])
-    fun opensTheActivityOnAndroid16BecauseOfAudioHardening() {
-        val spy = spyk(service)
-        every { spy.startActivityAndCollapse(any<PendingIntent>()) } just runs
-        spy.onClick()
-        verify(exactly = 0) { spy.showVolumeDialog() }
-        verify { spy.startActivityAndCollapse(any<PendingIntent>()) }
+    fun requestsThatAskForDifferentThingsAreDifferentPendingIntents() {
+        val open = service.activityPendingIntent(VolumeDialogActivity.intent(service))
+        val output = service.activityPendingIntent(VolumeDialogActivity.intent(service, openOutputSwitcher = true))
+        val quiet = service.activityPendingIntent(VolumeDialogActivity.presetIntent(service, "quiet"))
+        assertEquals(3, setOf(open, output, quiet).size)
     }
 
     @Test
-    @Config(sdk = [35])
-    fun opensTheActivityWhenTheDialogCannotBeShown() {
-        val spy = spyk(service)
-        every { spy.showVolumeDialog() } returns false
-        every { spy.startActivityAndCollapse(any<PendingIntent>()) } just runs
-        spy.onClick()
-        verify { spy.startActivityAndCollapse(any<PendingIntent>()) }
-    }
-
-    @Test
-    @Config(sdk = [34, 35])
-    fun showsTheDialogOverTheShadeBeforeAndroid16() {
-        val spy = spyk(service)
-        every { spy.showVolumeDialog() } returns true
-        spy.onClick()
-        verify(exactly = 0) { spy.startActivityAndCollapse(any<PendingIntent>()) }
+    @Config(sdk = [33, 36])
+    fun theTileRemembersWhetherItIsAdded() {
+        val settings = SettingsStore(service)
+        assertFalse(settings.tileAdded)
+        service.onTileAdded()
+        assertTrue(settings.tileAdded)
+        service.onTileRemoved()
+        assertFalse(settings.tileAdded)
+        // An install upgraded with the tile already there only ever hears this.
+        service.onStartListening()
+        assertTrue(settings.tileAdded)
+        service.onStopListening()
     }
 }

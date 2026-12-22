@@ -41,13 +41,14 @@ not on screen.
 ## Capability statement
 
 OpenVolume provides a Quick Settings tile that shows the media volume and
-the active audio output, and opens a volume dialog over the shade. The
+the active audio output. A tap closes Quick Settings and opens the volume
+dialog over the current screen; a long press opens it expanded. The
 dialog changes the media volume by default and, through chips, the ring,
 notification and alarm volumes; it ticks with haptic feedback at each step,
 uses the wallpaper's dynamic colours and Material 3 Expressive components,
 and has an output row that opens the system output switcher through the
-public API. Long-pressing the tile opens the same dialog. On Android 16 and later the
-dialog opens in its own transparent activity, over the current screen. When Do Not Disturb would
+public API. The dialog lives in its own transparent activity on every
+Android version. When Do Not Disturb would
 block a ring or notification change, the dialog asks for notification policy
 access instead of failing. Nothing runs when the shade and the dialog are
 closed.
@@ -67,13 +68,17 @@ closed.
 
 ## Acceptance criteria
 
-1. Tapping the tile opens the volume dialog. On Android 12 to 15 it shows
-   over the Quick Settings shade (`TileService.showDialog`), falling back to
-   the activity below if that fails. On Android 16 and later it opens in a
-   translucent activity (`startActivityAndCollapse(PendingIntent)`), because
-   audio hardening ignores volume changes from an app that is not in the
-   foreground and a dialog over the shade does not make it one.
-2. Long-pressing the tile (`ACTION_QS_TILE_PREFERENCES`) opens the dialog.
+1. Tapping the tile closes Quick Settings and opens the volume dialog in a
+   translucent activity, on every supported version. On Android 14 and later
+   the tile carries the activity's `PendingIntent`
+   (`Tile.setActivityLaunchForClick`), so Quick Settings starts it without
+   asking the tile service; before that, and if a click still reaches the
+   service, the service starts it (`startActivityAndCollapse`). A locked
+   phone asks to be unlocked first.
+2. Long-pressing the tile (`ACTION_QS_TILE_PREFERENCES`) opens the dialog
+   with the edge panel already expanded, also when the dialog is already
+   open; the centred card has one form. The expanded state survives
+   recreation.
 3. The dialog opens on the media stream; chips switch it to ring,
    notification and alarm. The slider covers the stream's full range from
    `getStreamMinVolume` to `getStreamMaxVolume`, one step per volume index.
@@ -94,6 +99,9 @@ closed.
    and the dialog are closed: receivers and callbacks are registered only
    between `onStartListening`/`onStopListening` and while the dialog is
    shown.
+10. While the tile is in Quick Settings the app does not offer to add it:
+    the tile service records that it was added, removed or is listening, and
+    so does a successful add request.
 
 ## Out of scope
 
@@ -125,6 +133,7 @@ closed.
 | 2026-12-08 | r3 | Claude (agent) | Status Proposed → Accepted on the owner's acceptance. |
 | 2026-12-09 | r4 | Claude (agent) | Status Accepted → Implemented: its work item shipped to main. |
 | 2026-12-22 | r5 | Claude (agent) | Criterion 6: the output row is the button. The owner asked for continued iteration and left the design to the agent; not reviewed by the owner. |
+| 2026-12-22 | r6 | Claude (agent) | Criteria 1, 2 and 10. The owner asked in his field report of 2026-12-22 that a tap close the shade at once and open the volume control, and a long press open it expanded. The dialog over the shade on Android 12 to 15 (`showDialog`) is gone, so those versions behave like 16 and a locked phone needs unlocking. Design left to the agent; not reviewed by the owner. |
 
 ## Approvals
 

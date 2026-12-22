@@ -32,6 +32,9 @@ the shade has collapsed), and the tile prewarms the process while Quick
 Settings is visible. The activity reports `reportFullyDrawn` so the time is
 measurable in logcat.
 
+Quick Settings starts to close only once the activity's window has drawn, so
+the activity draws its empty window first and builds the dialog after it.
+
 ## User stories / scenarios
 
 - As an owner, I tap the tile and the panel is there, with no pause and no
@@ -48,6 +51,13 @@ measurable in logcat.
    hot classes once per process, on a one-shot thread that ends by itself.
 6. The release build ships a baseline profile rule file for the app and the
    Compose and Material 3 startup path.
+
+7. The activity creates the dialog only after its window has drawn its first
+   frame, with a delayed fallback for a window that never draws (tests). A
+   preset and the output switcher request keep working, and so does leaving
+   or recreating the activity before the dialog exists.
+8. The "tile tap to dialog" log line appears only where the tap reaches the
+   tile service (before Android 14); later, `reportFullyDrawn` is the measure.
 
 ## Out of scope
 
@@ -68,6 +78,7 @@ measurable in logcat.
 |------|----------|--------|--------|
 | 2026-12-21 | r1 | Claude (agent) | Initial draft from the owner's field report. |
 | 2026-12-21 | r2 | Claude (agent) | Status Proposed → Accepted: the owner reported the defect. |
+| 2026-12-22 | r3 | Claude (agent) | Criteria 7 and 8. The owner asked in his field report of 2026-12-22 that the shade close at once on a tap. The cause (first frame held back by the dialog's construction) is the agent's reading, not proven on a device; not reviewed by the owner. |
 
 ## Approvals
 

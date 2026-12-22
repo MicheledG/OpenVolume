@@ -2,10 +2,14 @@
 package io.github.micheledg.openvolume.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -20,6 +24,8 @@ import io.github.micheledg.openvolume.audio.AudioStream
 import io.github.micheledg.openvolume.audio.RingerMode
 import io.github.micheledg.openvolume.audio.StreamVolume
 import io.github.micheledg.openvolume.settings.PanelPosition
+import io.github.micheledg.openvolume.settings.SettingsStore
+import org.robolectric.Robolectric
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -27,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp")
@@ -114,6 +121,47 @@ class SettingsAndAccessibilityTest {
         compose.onNodeWithText("Reset presets").assertIsNotEnabled()
         compose.onNodeWithText("Allowed").assertExists()
         compose.onNodeWithText("Quick Settings tile").assertDoesNotExist()
+    }
+
+    // Real text widths: without native graphics a label is a few pixels wide.
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun tryEndsWhereAddEnds() {
+        show { SettingsScreen(SettingsUi(PanelPosition.Right, false, false, true, "1"), object : SettingsActions {}) }
+        val tryRight = compose.onNodeWithText("Try", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.right
+        val addRight = compose.onNodeWithText("Add", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.right
+        assertEquals(addRight, tryRight, 1f)
+        assertTargetsAreLargeEnough()
+    }
+
+    @Test
+    fun thePositionIsAChoiceOfOne() {
+        var chosen: PanelPosition? = null
+        show {
+            SettingsScreen(
+                SettingsUi(PanelPosition.Right, false, false, false, "1"),
+                object : SettingsActions { override fun setPosition(position: PanelPosition) { chosen = position } },
+            )
+        }
+        compose.onNodeWithText("Right").assertIsOn()
+        compose.onNodeWithText("Left").assertIsOff().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)).performClick()
+        assertEquals(PanelPosition.Left, chosen)
+    }
+
+    @Test
+    fun theSettingsScreenOffersTheTileOnlyWhileItIsNotThere() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val store = SettingsStore(context)
+        store.tileAdded = true
+        Robolectric.buildActivity(SettingsActivity::class.java).use { activity ->
+            activity.setup()
+            compose.onNodeWithText("Quick Settings tile").assertDoesNotExist()
+            // Removed from Quick Settings while the screen was away.
+            store.tileAdded = false
+            activity.pause().resume()
+            compose.waitForIdle()
+            compose.onNodeWithText("Quick Settings tile").assertExists()
+        }
     }
 
     @Test

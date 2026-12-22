@@ -31,6 +31,13 @@ class SettingsStore(private val context: Context) : MuteMemory {
         prefs.edit().putString(KEY_POSITION, position.name).apply()
     }
 
+    /** Whether the Volume tile is in Quick Settings, as far as its service has been told. */
+    var tileAdded: Boolean
+        get() = prefs.getBoolean(KEY_TILE_ADDED, false)
+        set(added) {
+            if (added != tileAdded) prefs.edit().putBoolean(KEY_TILE_ADDED, added).apply()
+        }
+
     override fun recall(stream: AudioStream): Int? =
         prefs.getInt("$KEY_UNMUTE.${stream.name}", -1).takeIf { it > 0 }
 
@@ -45,5 +52,6 @@ class SettingsStore(private val context: Context) : MuteMemory {
     private companion object {
         const val KEY_POSITION = "position"
         const val KEY_UNMUTE = "unmute"
+        const val KEY_TILE_ADDED = "tileAdded"
     }
 }

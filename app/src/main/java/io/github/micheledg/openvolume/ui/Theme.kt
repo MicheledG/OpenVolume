@@ -15,7 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 
 // Fallback palette (indigo) for previews and screenshot tests; on a phone the wallpaper's
 // dynamic colours are used.
-private val Light = lightColorScheme(
+internal val Light = lightColorScheme(
     primary = Color(0xFF4355B9), onPrimary = Color.White,
     primaryContainer = Color(0xFFDEE0FF), onPrimaryContainer = Color(0xFF00105C),
     secondary = Color(0xFF5B5D72), secondaryContainer = Color(0xFFE0E1F9), onSecondaryContainer = Color(0xFF181A2C),
@@ -25,7 +25,7 @@ private val Light = lightColorScheme(
     surfaceContainerHigh = Color(0xFFEAE7EF), surfaceContainerHighest = Color(0xFFE4E1E9),
     outline = Color(0xFF767680), outlineVariant = Color(0xFFC6C5D0),
 )
-private val Dark = darkColorScheme(
+internal val Dark = darkColorScheme(
     primary = Color(0xFFBAC3FF), onPrimary = Color(0xFF08218A),
     primaryContainer = Color(0xFF293CA0), onPrimaryContainer = Color(0xFFDEE0FF),
     secondary = Color(0xFFC4C5DD), secondaryContainer = Color(0xFF434659), onSecondaryContainer = Color(0xFFE0E1F9),

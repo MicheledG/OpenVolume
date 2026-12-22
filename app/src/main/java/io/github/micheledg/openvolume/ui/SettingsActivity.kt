@@ -11,6 +11,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,16 +29,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -44,10 +49,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.micheledg.openvolume.R
@@ -106,7 +112,7 @@ class SettingsActivity : ComponentActivity() {
         position = settings.position(),
         dndAllowed = getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted,
         presetsChanged = presets.changed(),
-        canAddTile = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
+        canAddTile = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !settings.tileAdded,
         version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(),
     )
 
@@ -121,7 +127,7 @@ class SettingsActivity : ComponentActivity() {
         override fun tryPanel() = startActivity(VolumeDialogActivity.intent(this@SettingsActivity))
 
         override fun addTile() {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) requestAddVolumeTile()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) requestAddVolumeTile(onAdded = { ui = read() })
         }
 
         override fun openDndAccess() = startActivity(VolumeController.policyAccessIntent())
@@ -239,25 +245,46 @@ private fun PositionRow(position: PanelPosition, actions: SettingsActions, shape
         PanelPosition.Center to R.string.position_center,
         PanelPosition.Right to R.string.position_right,
     )
-    // At large font sizes the check mark would push the labels out of their segments.
-    val largeText = LocalConfiguration.current.fontScale > 1.3f
     SegmentedListItem(shapes = shapes, colors = rowColors()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.settings_position), Modifier.weight(1f))
                 val tryDescription = stringResource(R.string.settings_try_description)
-                TextButton(onClick = actions::tryPanel, modifier = Modifier.semantics { contentDescription = tryDescription }) {
+                // Its label ends where the trailing labels of the rows below end ("Add"): the
+                // button's own padding hangs into the row's, and it stays at least 48 dp wide.
+                TextButton(
+                    onClick = actions::tryPanel,
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    modifier = Modifier
+                        .offset(x = 16.dp)
+                        .widthIn(min = 48.dp)
+                        .semantics { contentDescription = tryDescription },
+                ) {
                     Text(stringResource(R.string.settings_try))
                 }
             }
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            // The same connected group as in the centred card.
+            Row(
+                Modifier.fillMaxWidth().selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            ) {
+                val unchecked = tinted(CONTAINER_TINT, MaterialTheme.colorScheme.surfaceBright)
                 options.forEachIndexed { i, (option, label) ->
-                    SegmentedButton(
-                        selected = position == option,
-                        onClick = { actions.setPosition(option) },
-                        shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                        icon = { if (!largeText) SegmentedButtonDefaults.Icon(position == option) },
-                    ) { Text(stringResource(label), maxLines = 1) }
+                    ToggleButton(
+                        checked = position == option,
+                        onCheckedChange = { actions.setPosition(option) },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { role = Role.RadioButton },
+                        shapes = when (i) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
+                        colors = ToggleButtonDefaults.colors(
+                            containerColor = unchecked,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                    ) { FittingText(stringResource(label), MaterialTheme.typography.labelLarge) }
                 }
             }
         }

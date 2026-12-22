@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.activity.ComponentDialog
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import io.github.micheledg.openvolume.audio.PresetStore
@@ -19,14 +20,15 @@ import io.github.micheledg.openvolume.settings.PanelPosition
 import io.github.micheledg.openvolume.settings.SettingsStore
 
 /**
- * The volume panel window. The Quick Settings tile shows it over the shade with
- * TileService.showDialog; the activity host shows it over its own transparent window.
+ * The volume panel window, shown by the activity host over its own transparent window.
  * [actionsFor] builds the host's actions once the dialog exists, so they can dismiss it.
  * [onShown] runs once, when the window first has focus (the panel starts to enter then).
  */
 class VolumeDialog(
     context: Context,
     private val onShown: () -> Unit = {},
+    /** Whether the edge panel is expanded; the host keeps it across recreation. */
+    private val expanded: MutableState<Boolean> = mutableStateOf(false),
     actionsFor: (VolumeDialog) -> PanelActions,
 ) : ComponentDialog(context, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar) {
 
@@ -88,6 +90,6 @@ class VolumeDialog(
 
     @Composable
     private fun DialogContent() {
-        OpenVolumeTheme { VolumeDialogContent(model, controller, store, position, actions, focused) }
+        OpenVolumeTheme { VolumeDialogContent(model, controller, store, position, actions, focused, expanded) }
     }
 }

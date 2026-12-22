@@ -5,40 +5,98 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.service.quicksettings.TileService
+import android.view.ViewTreeObserver
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
 import androidx.mediarouter.app.SystemOutputSwitcherDialogController
 import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.audio.PresetStore
 import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.audio.apply
+import io.github.micheledg.openvolume.settings.SettingsStore
 import io.github.micheledg.openvolume.tile.requestAddVolumeTile
 
 /**
- * A transparent activity that shows the volume dialog. Opened from the launcher, by a
- * long-press on the tile (ACTION_QS_TILE_PREFERENCES), and by the tile when showDialog
- * is not possible (see adr/0002-quick-settings-volume-dialog.md, criteria 1–2). It also
- * opens the output switcher when the tile's dialog could not, because Android only
- * shows it for an app in the foreground.
+ * A transparent activity that shows the volume dialog. Opened from the launcher, by a tap on
+ * the tile and by a long-press on it (ACTION_QS_TILE_PREFERENCES), which opens the edge panel
+ * expanded (see adr/0002-quick-settings-volume-dialog.md, criteria 1–2). The widget also opens
+ * it for a preset and for the output switcher.
  */
 class VolumeDialogActivity : ComponentActivity() {
     private var dialog: VolumeDialog? = null
     private var pendingOutputSwitcher = false
     private var pendingPreset: String? = null
 
+    /** Creates the dialog once the empty window has drawn; null when nothing is waiting. */
+    private var pendingDialog: Runnable? = null
+    private val expanded = mutableStateOf(false)
+    private var tileAdded by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pendingOutputSwitcher = savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_OUTPUT_SWITCHER, false)
+        pendingOutputSwitcher = savedInstanceState?.getBoolean(STATE_OUTPUT_SWITCHER)
+            ?: intent.getBooleanExtra(EXTRA_OPEN_OUTPUT_SWITCHER, false)
+        // A long-press on the tile asks for the whole panel.
+        expanded.value = savedInstanceState?.getBoolean(STATE_EXPANDED) ?: intent.isTileLongPress()
         pendingPreset = intent.getStringExtra(EXTRA_PRESET).takeIf { savedInstanceState == null }
         // A preset from the widget or a shortcut is applied without showing the dialog.
-        if (pendingPreset == null) showDialog(offerAddTile = intent.action == Intent.ACTION_MAIN)
+        if (pendingPreset == null) showAfterFirstFrame(offerAddTile = intent.action == Intent.ACTION_MAIN)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_EXPANDED, expanded.value)
+        outState.putBoolean(STATE_OUTPUT_SWITCHER, pendingOutputSwitcher)
+    }
+
+    /**
+     * Quick Settings stays open until this window has drawn, so the empty window draws first and
+     * the panel is built after it (see adr/0009-dialog-opens-at-once.md). The delayed post covers
+     * a window that never draws.
+     */
+    private fun showAfterFirstFrame(offerAddTile: Boolean) {
+        val decor = window.decorView
+        val create = Runnable {
+            if (pendingDialog == null) return@Runnable
+            cancelPendingDialog()
+            if (!isFinishing && !isDestroyed) showDialog(offerAddTile)
+        }
+        pendingDialog = create
+        decor.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                decor.viewTreeObserver.removeOnPreDrawListener(this)
+                if (decor.isHardwareAccelerated) {
+                    decor.viewTreeObserver.registerFrameCommitCallback { decor.post(create) }
+                } else {
+                    decor.post(create)
+                }
+                return true
+            }
+        })
+        decor.postDelayed(create, FIRST_FRAME_FALLBACK_MS)
+    }
+
+    private fun cancelPendingDialog() {
+        pendingDialog?.let { window.decorView.removeCallbacks(it) }
+        pendingDialog = null
     }
 
     private fun showDialog(offerAddTile: Boolean) {
-        dialog = VolumeDialog(this, onShown = ::onDialogShown) { d -> ActivityActions(d, offerAddTile) }.apply {
+        dialog = VolumeDialog(this, onShown = ::onDialogShown, expanded = expanded) { d -> ActivityActions(d, offerAddTile) }.apply {
             setOnDismissListener { if (!isChangingConfigurations) finish() }
             show()
         }
+        if (pendingOutputSwitcher && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) openPendingOutputSwitcher()
+    }
+
+    private fun openPendingOutputSwitcher() {
+        pendingOutputSwitcher = false
+        window.decorView.post { openOutputSwitcher() }
     }
 
     /** The dialog has focus: report it, then publish the shortcuts off the main thread. */
@@ -54,20 +112,20 @@ class VolumeDialogActivity : ComponentActivity() {
         // A second tap while the dialog is open (singleTask) only needs the switcher request.
         if (intent.getBooleanExtra(EXTRA_OPEN_OUTPUT_SWITCHER, false)) pendingOutputSwitcher = true
         intent.getStringExtra(EXTRA_PRESET)?.let { pendingPreset = it }
+        if (intent.isTileLongPress()) expanded.value = true
     }
 
     override fun onResume() {
         super.onResume()
+        tileAdded = SettingsStore(this).tileAdded
         pendingPreset?.let { id ->
             pendingPreset = null
             applyPreset(id)
-            if (dialog == null) finish()
+            if (dialog == null && pendingDialog == null) finish()
             return
         }
-        if (pendingOutputSwitcher) {
-            pendingOutputSwitcher = false
-            window.decorView.post { openOutputSwitcher() }
-        }
+        // With no dialog yet, showDialog opens the switcher.
+        if (pendingOutputSwitcher && dialog != null) openPendingOutputSwitcher()
     }
 
     override fun onStop() {
@@ -77,6 +135,7 @@ class VolumeDialogActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        cancelPendingDialog()
         dialog?.setOnDismissListener(null)
         dialog?.dismiss()
         dialog = null
@@ -98,7 +157,7 @@ class VolumeDialogActivity : ComponentActivity() {
         }
     }
 
-    private inner class ActivityActions(private val dialog: VolumeDialog, offerAddTile: Boolean) : PanelActions {
+    private inner class ActivityActions(private val dialog: VolumeDialog, private val offerAddTile: Boolean) : PanelActions {
         override fun openOutputSwitcher() = this@VolumeDialogActivity.openOutputSwitcher()
 
         override fun openPolicyAccess() = leaveFor(VolumeController.policyAccessIntent())
@@ -107,8 +166,13 @@ class VolumeDialogActivity : ComponentActivity() {
 
         override fun openAppSettings() = leaveFor(SettingsActivity.intent(this@VolumeDialogActivity))
 
-        override val addTile: (() -> Unit)? =
-            if (offerAddTile && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ({ requestAddVolumeTile() }) else null
+        // Read on every composition: the button goes once the tile is there.
+        override val addTile: (() -> Unit)?
+            get() = if (offerAddTile && !tileAdded && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                { requestAddVolumeTile(onAdded = { tileAdded = true }) }
+            } else {
+                null
+            }
 
         private fun leaveFor(intent: Intent) {
             runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -116,7 +180,12 @@ class VolumeDialogActivity : ComponentActivity() {
         }
     }
 
+    private fun Intent.isTileLongPress() = action == TileService.ACTION_QS_TILE_PREFERENCES
+
     companion object {
+        private const val STATE_EXPANDED = "expanded"
+        private const val STATE_OUTPUT_SWITCHER = "outputSwitcher"
+        private const val FIRST_FRAME_FALLBACK_MS = 250L
         const val EXTRA_OPEN_OUTPUT_SWITCHER = "io.github.micheledg.openvolume.OPEN_OUTPUT_SWITCHER"
         const val EXTRA_PRESET = "io.github.micheledg.openvolume.PRESET"
         const val ACTION_APPLY_PRESET = "io.github.micheledg.openvolume.APPLY_PRESET"
