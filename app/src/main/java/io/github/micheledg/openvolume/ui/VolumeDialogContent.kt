@@ -25,6 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -226,21 +227,24 @@ fun VolumeDialogContent(
                 }
             }
             .pointerInput(position) { if (position.isEdge) detectTapGestures { closing = true } },
-        contentAlignment = when (position) {
-            PanelPosition.Right -> Alignment.CenterEnd
-            PanelPosition.Left -> Alignment.CenterStart
-            PanelPosition.Center -> Alignment.Center
-        },
+        contentAlignment = panelAlignment(position),
     ) {
         if (position == PanelPosition.Center) {
             VolumePanel(ui, panelActions, panelModifier, events, snackbar)
         } else {
             EdgeVolumePanel(
                 ui, panelActions, expanded, { expanded = it },
-                panelModifier.padding(horizontal = 12.dp, vertical = 8.dp), events, snackbar,
+                panelModifier.padding(horizontal = 12.dp, vertical = 8.dp), events, snackbar, position,
             )
         }
     }
+}
+
+/** The panel's place in its window: the physical edge, also on a right-to-left phone. */
+internal fun panelAlignment(position: PanelPosition): Alignment = when (position) {
+    PanelPosition.Right -> AbsoluteAlignment.CenterRight
+    PanelPosition.Left -> AbsoluteAlignment.CenterLeft
+    PanelPosition.Center -> Alignment.Center
 }
 
 /** Applies [preset] through the model so the shown volumes follow; true if Do Not Disturb kept a stream. */

@@ -5,8 +5,9 @@ dialogs. Swipe down, tap the **Volume** tile, and the volume panel opens:
 
 - at the right edge next to the volume keys (the default on phones), at the
   left edge for left-handed use, or as a card in the centre; expand an edge
-  panel for every stream as vertical sliders side by side. Touch and hold
-  *Sound settings* to choose the position; edge panels close by themselves;
+  panel for every stream as vertical sliders side by side. The gear opens
+  the settings, where the position is chosen; edge panels close by
+  themselves;
 - media volume by default, with ring, notification and alarm one tap away;
   the sliders move one step at a time and show the volume Android really has;
 - the volume keys move the stream on screen while the panel is open;

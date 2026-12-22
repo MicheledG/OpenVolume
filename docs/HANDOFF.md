@@ -23,8 +23,8 @@ public APIs only, no background work).
 - **Pending:** the owner's field check on a real Pixel (below), now covering the 0.2 sweep.
 - The 0.2 sweep (pull request on branch `feat/quality-sweep-edge-panels`,
   ADRs 0007-0009): the panel appears at the right edge (default on phones),
-  the left edge or the centre (setting in `SettingsActivity`, reached by a
-  long press on "Sound settings"); `ui/EdgePanel.kt` is the edge panel,
+  the left edge or the centre (setting in `SettingsActivity`, reached by
+  the gear in the expanded panel and the card); `ui/EdgePanel.kt` is the edge panel,
   `ui/VolumePanel.kt` the card, `ui/PanelParts.kt` the shared pieces,
   `ui/VolumeDialogContent.kt` binds them to `audio/VolumeModel.kt`, which
   reads every change back from AudioManager. The tile refreshes on start,

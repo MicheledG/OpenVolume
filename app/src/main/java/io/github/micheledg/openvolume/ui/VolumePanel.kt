@@ -37,6 +37,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import io.github.micheledg.openvolume.R
 
@@ -68,7 +69,12 @@ fun VolumePanel(
         Box {
             val primary: @Composable () -> Unit = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { events.onToggleMute(stream) }, enabled = ui.enabled(stream)) {
+                    val muteState = stringResource(if (muted) R.string.state_muted else R.string.state_sound_on)
+                    IconButton(
+                        onClick = { events.onToggleMute(stream) },
+                        enabled = ui.enabled(stream),
+                        modifier = Modifier.semantics { stateDescription = muteState },
+                    ) {
                         Icon(
                             painterResource(if (muted) R.drawable.ic_volume_off else stream.icon),
                             contentDescription = stringResource(if (muted) R.string.unmute else R.string.mute),
@@ -79,7 +85,7 @@ fun VolumePanel(
                     Crossfade(stream, Modifier.weight(1f), label = "stream") { s ->
                         Text(stringResource(R.string.stream_volume, stringResource(s.label)), style = MaterialTheme.typography.titleLarge)
                     }
-                    Text("${shown.percent}%", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                    Text("${shown.percent}%", style = MaterialTheme.typography.titleLarge.tabular(), color = MaterialTheme.colorScheme.primary)
                 }
 
                 StreamSlider(
@@ -123,8 +129,10 @@ fun VolumePanel(
                     FilledTonalButton(onClick = add, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.add_tile)) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    SoundSettingsButton(actions)
-                    Spacer(Modifier.weight(1f))
+                    // The weight lets the label wrap at large font sizes instead of pushing Done out.
+                    Box(Modifier.weight(1f)) { SoundSettingsButton(actions) }
+                    AppSettingsButton(actions)
+                    Spacer(Modifier.width(4.dp))
                     Button(onClick = actions::dismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.done)) }
                 }
             }

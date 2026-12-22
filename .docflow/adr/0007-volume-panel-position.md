@@ -47,17 +47,22 @@ by itself. The choice is made in a settings screen of the app.
 2. At Right and Left the panel window sits at that physical edge, vertically
    centred, with no dim; at Center it is the dimmed card.
 3. The collapsed edge panel shows the selected stream's vertical slider, its
-   percentage, a mute control and an expand control; expanded it shows one
-   vertical slider per stream, the presets, the output and the actions.
+   percentage, a mute control and an expand control drawn as sliders, since
+   the panel grows sideways; expanded it shows one vertical slider per stream,
+   the presets, the output and the actions, with a collapse chevron pointing
+   at the panel's edge.
 4. Edge panels close by themselves after 3 s (6 s expanded, longer when
    an accessibility service asks for more time) without interaction; the
    centre dialog never does.
 5. The edge panel enters from its edge on a spring and a predictive back
    gesture moves it toward that edge.
-6. A settings screen offers the three positions; the dialog's sound-settings
-   control opens it on a long press.
+6. A settings screen offers the three positions; a visible settings button
+   in the expanded panel and in the card opens it. No gesture is hidden
+   behind the sound-settings control.
 7. Screenshots cover the centre card, the right panel collapsed and expanded
-   and the left panel, in light, dark and font scale 1.3.
+   and the left panel, in light, dark and font scales 1.3 and 2.0.
+8. Right and Left are physical edges, also with a right-to-left system
+   language.
 
 ## Out of scope
 
@@ -80,9 +85,11 @@ by itself. The choice is made in a settings screen of the app.
 |------|----------|--------|--------|
 | 2026-12-21 | r1 | Claude (agent) | Initial draft from the owner's field report. |
 | 2026-12-21 | r2 | Claude (agent) | Status Proposed → Accepted: the owner asked for the feature in his report. |
+| 2026-12-22 | r3 | Claude (agent) | UI sweep: visible settings button instead of the long press, sliders and chevron icons, physical edges in right-to-left layouts. |
 
 ## Approvals
 
 | Role | Name | Date | Signature |
 |------|------|------|-----------|
 | Owner | Michele Di Girolamo | 2026-12-21 | Requested in the field report; accepted with the pull request |
+| Owner | Michele Di Girolamo | 2026-12-22 | r3 design decisions given with the task; accepted with the pull request |

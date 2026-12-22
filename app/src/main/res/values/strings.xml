@@ -26,6 +26,8 @@
     <string name="unmute">Unmute</string>
     <string name="mute_stream">Mute %1$s</string>
     <string name="unmute_stream">Unmute %1$s</string>
+    <string name="state_muted">Muted</string>
+    <string name="state_sound_on">Sound on</string>
     <string name="percent_value">%1$d percent</string>
     <string name="panel_expand">All volumes</string>
     <string name="panel_collapse">Fewer volumes</string>
@@ -46,11 +48,22 @@
 
     <string name="sound_settings">Sound settings</string>
     <string name="app_settings">OpenVolume settings</string>
-    <string name="settings_position">Volume panel position</string>
+    <string name="settings_position">Panel position</string>
     <string name="position_right">Right</string>
     <string name="position_left">Left</string>
     <string name="position_center">Center</string>
-    <string name="settings_try">Show the volume panel</string>
+    <string name="settings_try">Try</string>
+    <string name="settings_try_description">Show the volume panel</string>
+    <string name="settings_title">Settings</string>
+    <string name="back">Back</string>
+    <string name="settings_tile">Quick Settings tile</string>
+    <string name="settings_add">Add</string>
+    <string name="settings_dnd">Do Not Disturb access</string>
+    <string name="dnd_access_allowed">Allowed</string>
+    <string name="dnd_access_not_allowed">Not allowed</string>
+    <string name="settings_reset_presets">Reset presets</string>
+    <string name="presets_reset_done">Presets reset</string>
+    <string name="settings_version">Version</string>
     <string name="done">Done</string>
     <string name="add_tile">Add to Quick Settings</string>
     <string name="tile_description">Volume %1$d percent</string>
