@@ -8,11 +8,10 @@ public APIs only, no background work).
 
 ## Current state
 
-- **Released:** 0.1.0, the first signed release, tag `android-v0.1.0`,
-  published as "OpenVolume for Android 0.1.0" with `OpenVolume-0.1.0.apk`
-  and its `.sha256`:
-  https://github.com/MicheledG/OpenVolume/releases/tag/android-v0.1.0
-  (version code 100, signer `CN=OpenVolume`).
+- **Released:** 0.3.0, tag `android-v0.3.0`, with `OpenVolume-0.3.0.apk` and
+  its `.sha256`: https://github.com/MicheledG/OpenVolume/releases
+  (signer `CN=OpenVolume`). 0.2.0 brought the edge panels, 0.3.0 the visible
+  settings button and the settings screen.
 - **Built and shipped:** the Volume tile (subtitle with the media % and the
   active output), the volume dialog (media, ring, notification and alarm,
   haptic ticks, dynamic colours, mute), the Quiet/Normal/Loud presets that
@@ -20,7 +19,7 @@ public APIs only, no background work).
   output switcher through `MediaRouter2`, the Do Not Disturb access prompt,
   a static home-screen widget, launcher shortcuts, expressive motion with
   predictive back, and a two-column layout from 560 dp.
-- **Pending:** the owner's field check on a real Pixel (below), now covering the 0.2 sweep.
+- **Pending:** the owner's field check on a real Pixel (below), covering 0.2 and 0.3.
 - The 0.2 sweep (pull request on branch `feat/quality-sweep-edge-panels`,
   ADRs 0007-0009): the panel appears at the right edge (default on phones),
   the left edge or the centre (setting in `SettingsActivity`, reached by
