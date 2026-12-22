@@ -16,13 +16,13 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.AbsoluteAlignment
@@ -66,13 +66,14 @@ fun VolumeDialogContent(
     position: PanelPosition,
     actions: PanelActions,
     shown: State<Boolean>,
+    expandedState: MutableState<Boolean> = remember { mutableStateOf(false) },
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by expandedState
     var closing by remember { mutableStateOf(false) }
     var presets by remember { mutableStateOf(store.all()) }
     // Set when a preset could not change ring or notification because of Do Not Disturb.

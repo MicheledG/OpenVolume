@@ -1,7 +1,8 @@
 # OpenVolume
 
 A Quick Settings volume control for Android, in the style of Pixel's own
-dialogs. Swipe down, tap the **Volume** tile, and the volume panel opens:
+dialogs. Swipe down, tap the **Volume** tile, and the shade closes and the
+volume panel opens:
 
 - at the right edge next to the volume keys (the default on phones), at the
   left edge for left-handed use, or as a card in the centre; expand an edge
@@ -25,16 +26,15 @@ dialogs. Swipe down, tap the **Volume** tile, and the volume panel opens:
 - English and Italian, also as Android's per-app language;
 - the tile shows the volume and the active output (phone, headphones,
   Bluetooth) before you tap it;
-  long-press it to open the same dialog;
+  long-press it to open the panel already expanded;
 - a home-screen widget and app-icon shortcuts for the presets and the
   output switcher.
 
-On Android 16 and later the dialog opens over the app you are in rather
-than over the shade, because Android only lets the app in front change the
-volume.
+The panel opens over the app you are in rather than over the shade, because
+Android only lets the app in front change the volume.
 
 Nothing runs in the background: OpenVolume only works while Quick Settings
-or its dialog is on screen.
+or its panel is on screen.
 
 Made for a Pixel on Android 16 and later; it runs on Android 12 and later.
 

@@ -60,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -84,6 +85,22 @@ import io.github.micheledg.openvolume.audio.RingerMode
 import io.github.micheledg.openvolume.audio.streamsFor
 import io.github.micheledg.openvolume.audio.StreamVolume
 import kotlin.math.roundToInt
+
+/** How much primary the inactive slider track carries over the panel. */
+internal const val TRACK_TINT = 0.24f
+
+/** The same for buttons and rows that sit on the panel. */
+internal const val CONTAINER_TINT = 0.12f
+
+/**
+ * [primary] at [alpha] over [surface]. The wallpaper's secondary colours can be another hue
+ * altogether (navy on a brown panel); a tint of primary is visible on every palette.
+ */
+internal fun tint(primary: Color, alpha: Float, surface: Color): Color = primary.copy(alpha = alpha).compositeOver(surface)
+
+@Composable
+internal fun tinted(alpha: Float, surface: Color = MaterialTheme.colorScheme.surfaceContainerHigh): Color =
+    tint(MaterialTheme.colorScheme.primary, alpha, surface)
 
 /** What the panel asks its host to do; the host knows how to leave the shade. */
 interface PanelActions {
@@ -310,6 +327,7 @@ fun StreamSlider(
         drag.index = null
         slider.value = latestVolume.index.toFloat()
     }
+    val colors = SliderDefaults.colors(inactiveTrackColor = tinted(TRACK_TINT))
     val semantic = Modifier.semantics {
         contentDescription = label
         stateDescription = state
@@ -330,6 +348,7 @@ fun StreamSlider(
                 SliderDefaults.Track(
                     sliderState = s,
                     enabled = enabled,
+                    colors = colors,
                     modifier = Modifier.width(40.dp),
                     drawStopIndicator = null,
                     drawTick = { _, _ -> },
@@ -350,6 +369,7 @@ fun StreamSlider(
                 SliderDefaults.Track(
                     sliderState = s,
                     enabled = enabled,
+                    colors = colors,
                     modifier = Modifier.height(40.dp),
                     drawStopIndicator = null,
                     drawTick = { _, _ -> },
@@ -375,7 +395,7 @@ fun PresetRow(
         presets.forEach { preset ->
             val selected = preset.id == active
             val container by animateColorAsState(
-                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                if (selected) MaterialTheme.colorScheme.primary else tinted(CONTAINER_TINT),
                 label = "preset",
             )
             Surface(
@@ -498,7 +518,8 @@ fun OutputRow(output: Output?, actions: PanelActions, modifier: Modifier = Modif
                 onClick = actions::openOutputSwitcher,
             ),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        color = tinted(CONTAINER_TINT),
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Row(Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -546,7 +567,7 @@ fun PercentLabel(percent: Int) {
 
 /** One line that shrinks at large font sizes before it would be cut or wrap. */
 @Composable
-private fun FittingText(text: String, style: TextStyle, color: Color = Color.Unspecified) {
+internal fun FittingText(text: String, style: TextStyle, color: Color = Color.Unspecified) {
     Text(
         text,
         style = style,

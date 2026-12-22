@@ -8,10 +8,11 @@ public APIs only, no background work).
 
 ## Current state
 
-- **Released:** 0.3.0, tag `android-v0.3.0`, with `OpenVolume-0.3.0.apk` and
+- **Released:** 0.4.0, tag `android-v0.4.0`, with `OpenVolume-0.4.0.apk` and
   its `.sha256`: https://github.com/MicheledG/OpenVolume/releases
   (signer `CN=OpenVolume`). 0.2.0 brought the edge panels, 0.3.0 the visible
-  settings button and the settings screen.
+  settings button and the settings screen, 0.4.0 Italian, the ringer mode,
+  the call volume and a simpler panel.
 - **Built and shipped:** the Volume tile (subtitle with the media % and the
   active output), the volume dialog (media, ring, notification and alarm,
   haptic ticks, dynamic colours, mute), the Quiet/Normal/Loud presets that
@@ -19,11 +20,13 @@ public APIs only, no background work).
   output switcher through `MediaRouter2`, the Do Not Disturb access prompt,
   a static home-screen widget, launcher shortcuts, expressive motion with
   predictive back, and a two-column layout from 560 dp.
-- **On branch `round4`, not pushed:** Italian with per-app language, ringer
-  mode from the ring icon, call volume during calls, sound settings moved to
-  the settings screen, the output row as the switcher button (ADRs
-  0010-0012, plan item 0007).
-- **Pending:** the owner's field check on a real Pixel (below), covering 0.2 and 0.3.
+- **On branch `round5`, not pushed:** from the owner's field report on 0.4.0:
+  a tap on the tile closes the shade and a long press opens the panel
+  expanded, the dialog is built after the activity's first frame, the colours
+  no longer use the secondary container, the add-tile offer goes once the
+  tile is added (plan item 0008).
+- **Pending:** the owner's field check on a real Pixel (below) and the
+  real-phone checks of plan items 0007 and 0008.
 - The 0.2 sweep (pull request on branch `feat/quality-sweep-edge-panels`,
   ADRs 0007-0009): the panel appears at the right edge (default on phones),
   the left edge or the centre (setting in `SettingsActivity`, reached by
@@ -33,7 +36,8 @@ public APIs only, no background work).
   reads every change back from AudioManager. The tile refreshes on start,
   on system volume changes and once after 400 ms; the dialog consumes the
   volume keys itself. `ui/Startup.kt` prewarms while Quick Settings is
-  visible and logs "tile tap to dialog: N ms" (logcat tag OpenVolume);
+  visible and logs "tile tap to dialog: N ms" (logcat tag OpenVolume, before
+  Android 14 only: later the tap does not reach the service);
   `reportFullyDrawn` gives the system's own number.
 
 ### Versions
@@ -118,17 +122,7 @@ enough. Re-creating the secrets is described in
 
 ## Decisions (ADRs)
 
-All are in `.docflow/adr/`, indexed in `.docflow/INDEX.md`. All six are
-accepted by the owner and implemented; none is proposed or superseded.
-
-| ADR | Decision | Status |
-|---|---|---|
-| 0001 | Record architecture decisions as ADRs | Implemented |
-| 0002 | Quick Settings volume dialog with output switcher | Implemented |
-| 0003 | Signed releases from tags, without paid accounts | Implemented |
-| 0004 | Volume presets, mute, and the volume keys in the dialog | Implemented |
-| 0005 | Home-screen widget and launcher shortcuts without background updates | Implemented |
-| 0006 | Expressive motion and an adaptive two-column layout | Implemented |
+All are in `.docflow/adr/`, indexed with their status in `.docflow/INDEX.md`.
 
 ## Known limitations
 
@@ -138,11 +132,9 @@ Android platform limits found so far, and how the app deals with them:
   changes from an app that is not in the foreground (logcat shows
   `AS.HardeningEnforcer ... ignored`), and `MediaRouter2` refuses to show
   the output switcher for it. A dialog shown with `TileService.showDialog`
-  over the shade does not make the app foreground. So on Android 16 and
-  later the tile opens the dialog in a transparent activity over the
-  current app, not over the shade; on Android 12 to 15 it still uses
-  `showDialog` over the shade (ADR 0002 criterion 1). The widget and the
-  shortcuts always go through that activity (ADR 0005).
+  over the shade does not make the app foreground, so the tile opens a
+  transparent activity on every version (ADR 0002 criterion 1). The widget
+  and the shortcuts go through the same activity (ADR 0005).
 - **Do Not Disturb.** Changing the ring or notification volume while Do Not
   Disturb is on needs notification policy access; without it
   `AudioManager` throws a `SecurityException`. The dialog disables those
@@ -173,9 +165,8 @@ Android platform limits found so far, and how the app deals with them:
 Then check, and report each item as working or failed:
 
 - The tile subtitle shows the media % and the active output.
-- Tapping the tile opens the dialog; on Android 16 and later it opens over
-  the app you were in, not over the shade. Long-pressing the tile opens
-  the same dialog.
+- Tapping the tile closes the shade at once and opens the panel over the app
+  you were in. Long-pressing the tile opens the edge panel expanded.
 - Dragging the slider changes the volume and a haptic tick is felt at each
   step.
 - **Output** opens Android's output switcher; switching to Bluetooth

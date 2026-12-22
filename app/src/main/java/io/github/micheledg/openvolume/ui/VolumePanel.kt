@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -28,6 +29,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -84,7 +86,13 @@ fun VolumePanel(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // Only a control earns a place beside the title: the call volume has no mute.
                         if (stream != AudioStream.Call) {
-                            StreamIconButton(ui, stream, muted, events, IconButtonDefaults.filledTonalIconButtonColors())
+                            StreamIconButton(
+                                ui, stream, muted, events,
+                                IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                ),
+                            )
                             Spacer(Modifier.width(12.dp))
                         }
                         // At large font sizes the title takes its own line: beside the icon and the
@@ -121,6 +129,10 @@ fun VolumePanel(
                                 all.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                             },
+                            colors = ToggleButtonDefaults.colors(
+                                containerColor = tinted(CONTAINER_TINT),
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                            ),
                         ) {
                             Icon(painterResource(ui.icon(s)), contentDescription = null, modifier = Modifier.size(20.dp))
                         }
@@ -133,7 +145,14 @@ fun VolumePanel(
                 DndNotice(ui.dndNotice || ui.silentRefused && stream == AudioStream.Ring, actions, silent = !ui.dndNotice)
                 OutputRow(ui.output, actions)
                 actions.addTile?.let { add ->
-                    FilledTonalButton(onClick = add, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.add_tile)) }
+                    FilledTonalButton(
+                        onClick = add,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = tinted(CONTAINER_TINT),
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                    ) { Text(stringResource(R.string.add_tile)) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.weight(1f))

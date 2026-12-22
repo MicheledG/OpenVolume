@@ -62,6 +62,17 @@ by itself. The choice is made in a settings screen of the app.
    settings screen. No gesture is hidden behind a control.
 9. The card's header icon is shown only when it is a control, and looks like
    a button.
+10. A long press on the tile opens the edge panel expanded (see
+    adr/0002-quick-settings-volume-dialog.md, criterion 2).
+11. The inactive slider track, the preset buttons, the output row, the
+    unselected toggles and the add-tile button are tints of the primary
+    colour over their surface (24 % for the track, 12 % otherwise), never
+    the secondary container, which a wallpaper can give another hue. Text on
+    them has a contrast of at least 4.5:1 (tests, including an orange
+    wallpaper's scheme).
+12. The settings screen chooses the position with the same connected toggle
+    group as the card, and its "Try" label ends where the rows' trailing
+    labels end.
 7. Screenshots cover the centre card, the right panel collapsed and expanded
    and the left panel, in light, dark and font scales 1.3 and 2.0.
 8. Right and Left are physical edges, also with a right-to-left system
@@ -90,6 +101,7 @@ by itself. The choice is made in a settings screen of the app.
 | 2026-12-21 | r2 | Claude (agent) | Status Proposed → Accepted: the owner asked for the feature in his report. |
 | 2026-12-22 | r3 | Claude (agent) | UI sweep: visible settings button instead of the long press, sliders and chevron icons, physical edges in right-to-left layouts. |
 | 2026-12-22 | r4 | Claude (agent) | Sound settings moved from the panel footer to the settings screen; header icon is a button or absent. The owner asked for continued iteration and left the design to the agent; not reviewed by the owner. |
+| 2026-12-22 | r5 | Claude (agent) | Criteria 10 to 12. Long press opens expanded, as the owner asked in his field report of 2026-12-22; colours, toggle group and alignment fix what the report's recording showed. Design left to the agent; not reviewed by the owner. |
 
 ## Approvals
 

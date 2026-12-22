@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.micheledg.openvolume.ui
+
+import android.content.Intent
+import android.os.Looper
+import android.service.quicksettings.TileService
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.test.core.app.ApplicationProvider
+import io.github.micheledg.openvolume.R
+import io.github.micheledg.openvolume.settings.PanelPosition
+import io.github.micheledg.openvolume.settings.SettingsStore
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowToast
+import java.time.Duration
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w411dp-h891dp")
+class VolumeDialogActivityTest {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+    private val tap = VolumeDialogActivity.intent(context)
+    private val longPress = Intent(context, VolumeDialogActivity::class.java).setAction(TileService.ACTION_QS_TILE_PREFERENCES)
+
+    @Before
+    fun setUp() {
+        SettingsStore(context).setPosition(PanelPosition.Right)
+        ShadowDialog.reset()
+    }
+
+    private fun controller(intent: Intent) = Robolectric.buildActivity(VolumeDialogActivity::class.java, intent)
+
+    private fun settle() {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600))
+        compose.waitForIdle()
+    }
+
+    private fun assertExpanded(expanded: Boolean) {
+        val presets = compose.onNodeWithText("Quiet")
+        if (expanded) presets.assertExists() else presets.assertDoesNotExist()
+    }
+
+    @Test
+    fun theDialogWaitsForTheFirstFrameOfTheWindow() {
+        val activity = controller(tap).create()
+        assertNull(ShadowDialog.getLatestDialog())
+        activity.start().resume().visible()
+        assertNull(ShadowDialog.getLatestDialog())
+        settle()
+        assertTrue(ShadowDialog.getLatestDialog().isShowing)
+    }
+
+    @Test
+    fun leavingBeforeTheFirstFrameShowsNothing() {
+        controller(tap).create().destroy()
+        settle()
+        assertNull(ShadowDialog.getLatestDialog())
+    }
+
+    @Test
+    fun aTapOpensTheCompactPanel() {
+        controller(tap).setup()
+        settle()
+        compose.onNodeWithContentDescription("All volumes").assertExists()
+        assertExpanded(false)
+    }
+
+    @Test
+    fun aLongPressOnTheTileOpensThePanelExpanded() {
+        controller(longPress).setup()
+        settle()
+        assertExpanded(true)
+    }
+
+    @Test
+    fun aLongPressExpandsThePanelThatIsAlreadyOpen() {
+        val activity = controller(tap).setup()
+        settle()
+        activity.newIntent(longPress)
+        settle()
+        assertExpanded(true)
+    }
+
+    @Test
+    fun theExpandedPanelSurvivesRecreation() {
+        val activity = controller(longPress).setup()
+        settle()
+        activity.recreate()
+        settle()
+        assertExpanded(true)
+    }
+
+    @Test
+    fun aPresetIsStillAppliedWithoutADialog() {
+        val activity = controller(VolumeDialogActivity.presetIntent(context, "quiet")).setup()
+        settle()
+        assertNull(ShadowDialog.getLatestDialog())
+        assertTrue(activity.get().isFinishing)
+    }
+
+    @Test
+    fun theOutputSwitcherIsAskedForOnceTheDialogExists() {
+        controller(VolumeDialogActivity.intent(context, openOutputSwitcher = true)).setup()
+        assertNull(ShadowToast.getLatestToast())
+        settle()
+        // There is no system switcher here, so the request ends in the message that says so.
+        assertEquals(context.getString(R.string.output_unavailable), ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun recreationBeforeTheFirstFrameStillShowsTheDialog() {
+        val activity = controller(tap).create().start().resume().visible()
+        activity.recreate()
+        settle()
+        assertEquals(1, ShadowDialog.getShownDialogs().count { it.isShowing })
+    }
+}
