@@ -3,6 +3,8 @@ package io.github.micheledg.openvolume.tile
 
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.Service
+import android.content.pm.ServiceInfo
 import android.media.AudioManager
 import android.service.quicksettings.Tile
 import io.github.micheledg.openvolume.audio.AudioStream
@@ -45,6 +47,15 @@ class TileCycleTileTest {
         service = spyk(real)
         every { service.qsTile } returns tile
         every { service.startActivityAndCollapse(any<PendingIntent>()) } just runs
+        // Robolectric's shadow of TileService lacks these.
+        every { service.startForeground(any(), any(), any()) } just runs
+        every { service.stopForeground(any<Int>()) } just runs
+        every { service.stopSelf() } just runs
+        // Android delivers the start to the same service, which is bound already.
+        every { service.startForegroundService(any()) } answers {
+            service.onStartCommand(firstArg(), 0, 1)
+            null
+        }
         controller = VolumeController(real)
         settings = SettingsStore(real)
         audio = real.getSystemService(AudioManager::class.java)
@@ -69,6 +80,21 @@ class TileCycleTileTest {
         }
         verify(exactly = 0) { service.startActivityAndCollapse(any<PendingIntent>()) }
         verify { tile.activityLaunchForClick = null }
+    }
+
+    @Test
+    fun theServiceIsInTheForegroundOnlyWhileItAppliesThePreset() {
+        service.onClick()
+        verify(exactly = 1) { service.startForeground(any(), any(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) }
+        verify(exactly = 1) { service.stopForeground(Service.STOP_FOREGROUND_REMOVE) }
+        verify(exactly = 1) { service.stopSelf() }
+    }
+
+    @Test
+    fun aTapStillWorksWhenAndroidRefusesTheForegroundService() {
+        every { service.startForegroundService(any()) } throws IllegalStateException("not allowed")
+        service.onClick()
+        assertTrue(matches("quiet"))
     }
 
     @Test
