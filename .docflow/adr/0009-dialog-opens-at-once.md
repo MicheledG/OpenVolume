@@ -24,7 +24,8 @@ started before the window had focus.
 
 ## Capability statement
 
-Tapping the tile shows the dialog within about 300 ms on a warm process. The
+Opening the panel from the tile (a long press, or a tap with no preset on the
+tile, adr/0014-tile-tap-cycles-presets.md) shows the dialog within about 300 ms on a warm process. The
 first frame carries no binder calls that can wait: shortcuts are published
 after the dialog is visible, the output comes from `AudioManager` routing
 after the first frame, the entrance starts when the window has focus (after
@@ -79,6 +80,7 @@ the activity draws its empty window first and builds the dialog after it.
 | 2026-12-21 | r1 | Claude (agent) | Initial draft from the owner's field report. |
 | 2026-12-21 | r2 | Claude (agent) | Status Proposed → Accepted: the owner reported the defect. |
 | 2026-12-22 | r3 | Claude (agent) | Criteria 7 and 8. The owner asked in his field report of 2026-12-22 that the shade close at once on a tap. The cause (first frame held back by the dialog's construction) is the agent's reading, not proven on a device; not reviewed by the owner. |
+| 2026-12-23 | r4 | Claude (agent) | The tap that opens the panel is now the one with no preset on the tile (ADR 0014); a long press as before. |
 
 ## Approvals
 

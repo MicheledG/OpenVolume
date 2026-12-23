@@ -1,0 +1,82 @@
+---
+adr: 0014
+title: A tap on the tile goes through the presets
+status: Proposed
+date: 2026-12-23
+owner: Michele Di Girolamo
+supersedes:
+superseded-by:
+depends-on: [0002, 0004, 0008, 0009]
+tags: [android, quick-settings, audio]
+---
+
+# ADR 0014 — A tap on the tile goes through the presets
+
+## Context
+
+A tap on the tile closes Quick Settings and opens the panel. The owner asked
+for a tap that changes preset and leaves Quick Settings open; the long press
+already opens the panel expanded. From Android 16, audio hardening can ignore
+volume changes from an app that is not in the foreground, without an error,
+so a change made by the tile service cannot be taken for granted. A tile that
+carries an activity's `PendingIntent` never gets `onClick`.
+
+## Capability statement
+
+A tap on the tile applies the next preset that takes part, in the order
+Quiet, Normal, Loud, wrapping, and leaves Quick Settings open. The settings
+choose which presets take part; all three do by default, and with none a tap
+opens the panel.
+
+## User stories / scenarios
+
+- As an owner, I swipe down and tap once to go from Normal to Loud, and stay
+  in Quick Settings.
+- As an owner who only wants two of them, I leave the third out.
+- As an owner who wants the old tap, I leave all three out.
+
+## Acceptance criteria
+
+1. With at least one preset taking part, the tile carries no activity
+   `PendingIntent` and a tap reaches the tile service; with none it carries
+   the panel's, and a tap behaves as before.
+2. The preset applied is, in order: the one after the last tapped, while the
+   volumes are still what that tap left; else the one after the preset the
+   volumes match; else the one after the last tapped; else the first that
+   takes part. A preset Android cannot hold exactly never stops the cycle
+   (tests). With one preset every tap applies it.
+3. The service applies the preset and reads the volumes back. When a stream
+   that had to move did not, including when Do Not Disturb refuses it, the
+   transparent activity applies the preset in the foreground, which closes
+   Quick Settings.
+4. Taps are handled one after the other on the main thread.
+5. The tile subtitle and its spoken description name the preset the volumes
+   match, with the output; otherwise they give the media percentage.
+6. The settings show the three presets as independent toggles.
+
+## Out of scope
+
+- Choosing the order of the presets, or a tap that goes backwards.
+- Cycling from the widget or a shortcut.
+
+## Open questions
+
+- Whether Android 17 on the owner's phone takes the change from the tile
+  service or needs the activity each time.
+
+## References
+
+- adr/0002-quick-settings-volume-dialog.md
+- adr/0004-volume-presets.md
+- adr/0009-dialog-opens-at-once.md
+
+## Revision History
+
+| Date | Revision | Author | Change |
+|------|----------|--------|--------|
+| 2026-12-23 | r1 | Claude (agent) | Initial draft from the owner's request. |
+
+## Approvals
+
+| Role | Name | Date | Signature |
+|------|------|------|-----------|

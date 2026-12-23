@@ -1,8 +1,9 @@
 # OpenVolume
 
 A Quick Settings volume control for Android, in the style of Pixel's own
-dialogs. Swipe down, tap the **Volume** tile, and the shade closes and the
-volume panel opens:
+dialogs. Swipe down and tap the **Volume** tile to go to the next preset
+(Quiet, Normal, Loud) without leaving Quick Settings; long-press it to open the
+volume panel:
 
 - at the right edge next to the volume keys (the default on phones), at the
   left edge for left-handed use, or as a card in the centre; expand an edge
@@ -19,21 +20,26 @@ volume panel opens:
   your headphones or speaker;
 - presets — Quiet, Normal, Loud — for media, ring and notifications in one
   tap; touch and hold one to save your own volumes in it (with Undo);
-- tap a slider's icon to mute and again to restore the same level; the ring
+- in the settings, choose which presets a tap on the tile goes through (with
+  none, a tap opens the panel);
+- drag the volumes into your own order in the settings;
+- tap a slider's icon to mute (the icon shows crossed out) and again to
+  restore the same level; the ring
   icon goes from ring to vibrate to silent and back (silent needs Do Not
   Disturb access);
 - during a call, the call volume comes first;
 - English and Italian, also as Android's per-app language;
 - in the settings, check for a new version and install it, only when you ask
   (the app uses the internet for nothing else);
-- the tile shows the volume and the active output (phone, headphones,
-  Bluetooth) before you tap it;
-  long-press it to open the panel already expanded;
+- the tile shows the preset or the volume and the active output (phone,
+  headphones, Bluetooth) before you tap it;
 - a home-screen widget and app-icon shortcuts for the presets and the
   output switcher.
 
 The panel opens over the app you are in rather than over the shade, because
-Android only lets the app in front change the volume.
+Android only lets the app in front change the volume. For the same reason, if
+Android refuses a preset from the tile, Quick Settings closes and the app
+applies it.
 
 Nothing runs in the background: OpenVolume only works while Quick Settings
 or its panel is on screen.

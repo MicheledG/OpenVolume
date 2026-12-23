@@ -8,23 +8,24 @@ public APIs only, no background work).
 
 ## Current state
 
-- **Released:** 0.5.0, tag `android-v0.5.0`, with `OpenVolume-0.5.0.apk` and
+- **Released:** 0.6.0, tag `android-v0.6.0`, with `OpenVolume-0.6.0.apk` and
   its `.sha256`: https://github.com/MicheledG/OpenVolume/releases
   (signer `CN=OpenVolume`). 0.2.0 brought the edge panels, 0.3.0 the settings
   screen, 0.4.0 Italian, the ringer mode and the call volume, 0.5.0 the fast
   tap, the expanded long press and readable colours.
-- **Built and shipped:** the Volume tile (subtitle with the media % and the
-  active output), the volume dialog (media, ring, notification and alarm,
+- **Built and shipped:** the Volume tile (subtitle with the preset or the media %
+  and the active output), the volume dialog (media, ring, notification and alarm,
   haptic ticks, dynamic colours, mute), the Quiet/Normal/Loud presets that
   the user can overwrite, the volume keys driving the selected stream, the
   output switcher through `MediaRouter2`, the Do Not Disturb access prompt,
   a static home-screen widget, launcher shortcuts, expressive motion with
   predictive back, and a two-column layout from 560 dp.
-- **On branch `round6`, not pushed:** no percentages in the panel, a preset
-  message that does not widen it, and checking for and installing a new
-  version from the settings (`update/`, ADR 0013, plan item 0009).
+- **On branch `round7`, not pushed (meant as 0.7.0):** a tap on the tile goes
+  through the presets (`audio/TileCycle.kt`, ADR 0014), the volumes can be
+  reordered (`ui/StreamOrderRow.kt`, ADR 0015) and each muted stream has its
+  own crossed-out icon. Plan item 0010.
 - **Pending:** the owner's field check on a real Pixel (below) and the
-  real-phone checks of plan items 0007, 0008 and 0009.
+  real-phone checks of plan items 0007, 0008, 0009 and 0010.
 - The 0.2 sweep (pull request on branch `feat/quality-sweep-edge-panels`,
   ADRs 0007-0009): the panel appears at the right edge (default on phones),
   the left edge or the centre (setting in `SettingsActivity`, reached by
@@ -134,7 +135,10 @@ Android platform limits found so far, and how the app deals with them:
   the output switcher for it. A dialog shown with `TileService.showDialog`
   over the shade does not make the app foreground, so the tile opens a
   transparent activity on every version (ADR 0002 criterion 1). The widget
-  and the shortcuts go through the same activity (ADR 0005).
+  and the shortcuts go through the same activity (ADR 0005). A preset
+  from a tap on the tile is applied by the tile service first and read back;
+  only if a stream did not move does the activity apply it, closing the shade
+  (ADR 0014).
 - **Do Not Disturb.** Changing the ring or notification volume while Do Not
   Disturb is on needs notification policy access; without it
   `AudioManager` throws a `SecurityException`. The dialog disables those
@@ -175,9 +179,13 @@ Android platform limits found so far, and how the app deals with them:
 
 Then check, and report each item as working or failed:
 
-- The tile subtitle shows the media % and the active output.
-- Tapping the tile closes the shade at once and opens the panel over the app
-  you were in. Long-pressing the tile opens the edge panel expanded.
+- The tile subtitle shows the preset, or the media %, and the active output.
+- Tapping the tile applies Quiet, Normal and Loud in turn with Quick Settings
+  left open; say if the shade closes instead. Long-pressing the tile opens the
+  edge panel expanded.
+- With no preset chosen in the settings, a tap closes the shade and opens the
+  panel.
+- The order dragged in the settings is the order in the panel.
 - Dragging the slider changes the volume and a haptic tick is felt at each
   step.
 - **Output** opens Android's output switcher; switching to Bluetooth
