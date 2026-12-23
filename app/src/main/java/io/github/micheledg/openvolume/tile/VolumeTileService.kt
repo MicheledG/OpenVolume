@@ -35,7 +35,7 @@ import io.github.micheledg.openvolume.ui.Startup
 import io.github.micheledg.openvolume.ui.displayName
 import io.github.micheledg.openvolume.ui.label
 import io.github.micheledg.openvolume.ui.VolumeDialogActivity
-import io.github.micheledg.openvolume.ui.tileIcon
+import io.github.micheledg.openvolume.ui.icon
 import io.github.micheledg.openvolume.ui.volumeIcon
 
 /**
@@ -212,7 +212,7 @@ class VolumeTileService : TileService() {
         val cycles = settings.tilePresets().isNotEmpty()
         val lit = if (cycles) match != null else volume.percent > 0
         tile.state = if (lit) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.icon = Icon.createWithResource(this, match?.tileIcon(volume.percent) ?: volumeIcon(volume.percent))
+        tile.icon = Icon.createWithResource(this, match?.icon ?: volumeIcon(volume.percent))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             // A tile with a PendingIntent never calls onClick.
             tile.activityLaunchForClick =

@@ -1,10 +1,15 @@
-<!-- The glyph of ic_volume_quiet on an adaptive icon: white whatever the launcher's theme. -->
+<!-- The glyph of ic_shush on an adaptive icon: white whatever the launcher's theme. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <group android:scaleX="1.5" android:scaleY="1.5" android:translateX="36" android:translateY="36">
-        <path android:fillColor="#FFFFFFFF" android:pathData="M7,9v6h4l5,5V4l-5,5H7z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M8.6,21.4A10,10 0 1,1 15.4,21.4V19.2A8,8 0 1,0 8.6,19.2z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M7.25,9.3a1.35,1.35 0 1,0 2.7,0a1.35,1.35 0 1,0 -2.7,0z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M14.05,9.3a1.35,1.35 0 1,0 2.7,0a1.35,1.35 0 1,0 -2.7,0z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M12,11.8a1.25,1.25 0 0,1 1.25,1.25v8.7a1.25,1.25 0 0,1 -2.5,0v-8.7a1.25,1.25 0 0,1 1.25,-1.25z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M8,14.2h1.2a0.8,0.8 0 0,1 0,1.6h-1.2a0.8,0.8 0 0,1 0,-1.6z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M14.8,14.2h1.2a0.8,0.8 0 0,1 0,1.6h-1.2a0.8,0.8 0 0,1 0,-1.6z" />
     </group>
 </vector>

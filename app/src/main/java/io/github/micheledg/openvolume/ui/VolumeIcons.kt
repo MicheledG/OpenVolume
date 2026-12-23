@@ -14,10 +14,11 @@ internal fun volumeIcon(percent: Int): Int = when {
     else -> R.drawable.ic_volume
 }
 
-/** The icon of a preset, the same whatever levels were saved in it, except that a mute shows. */
-@DrawableRes
-internal fun Preset.tileIcon(mediaPercent: Int): Int = when (id) {
-    "quiet" -> if (mediaPercent <= 0) R.drawable.ic_volume_off else R.drawable.ic_volume_quiet
-    "normal" -> R.drawable.ic_volume_normal
-    else -> R.drawable.ic_volume
-}
+/** The icon of a preset, the same whatever levels were saved in it. */
+@get:DrawableRes
+internal val Preset.icon: Int
+    get() = when (id) {
+        "quiet" -> R.drawable.ic_shush
+        "normal" -> R.drawable.ic_volume_normal
+        else -> R.drawable.ic_volume
+    }
