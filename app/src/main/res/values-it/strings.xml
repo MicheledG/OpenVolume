@@ -95,4 +95,12 @@
     <string name="update_failed_mismatch">Il download non è firmato come OpenVolume</string>
     <string name="update_failed_install">Android non ha installato l\'aggiornamento</string>
     <string name="update_cancelled">Aggiornamento annullato</string>
+    <string name="stream_media_short">Media</string>
+    <string name="settings_order">Ordine dei volumi</string>
+    <string name="move_left">Sposta a sinistra</string>
+    <string name="move_right">Sposta a destra</string>
+    <string name="position_of">%1$d di %2$d</string>
+    <string name="settings_tile_presets">Preimpostazioni al tocco del riquadro</string>
+    <string name="tile_description_preset">%1$s, volume %2$d percento</string>
+    <string name="tile_description_preset_output">%1$s, volume %2$d percento, in riproduzione su %3$s</string>
 </resources>

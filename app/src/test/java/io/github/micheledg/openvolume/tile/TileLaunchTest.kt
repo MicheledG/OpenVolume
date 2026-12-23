@@ -69,6 +69,7 @@ class TileLaunchTest {
     @Test
     @Config(sdk = [34, 35, 36])
     fun theTileCarriesTheActivityFromAndroid14() {
+        SettingsStore(service).setTilePresets(emptySet())
         val tile = mockk<Tile>(relaxed = true)
         val spy = spyk(service)
         every { spy.qsTile } returns tile
@@ -88,6 +89,7 @@ class TileLaunchTest {
     @Test
     @Config(sdk = [31, 33, 34, 36])
     fun aClickThatReachesTheServiceOpensTheActivity() {
+        SettingsStore(service).setTilePresets(emptySet())
         val spy = spyk(service)
         // The PendingIntent overload does not exist before Android 14.
         val pending = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE

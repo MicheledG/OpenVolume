@@ -15,9 +15,12 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.mediarouter.app.SystemOutputSwitcherDialogController
 import io.github.micheledg.openvolume.R
+import io.github.micheledg.openvolume.audio.PRESET_STREAMS
 import io.github.micheledg.openvolume.audio.PresetStore
+import io.github.micheledg.openvolume.audio.TileApply
 import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.audio.apply
+import io.github.micheledg.openvolume.audio.presetIndexes
 import io.github.micheledg.openvolume.settings.SettingsStore
 import io.github.micheledg.openvolume.tile.requestAddVolumeTile
 
@@ -111,7 +114,10 @@ class VolumeDialogActivity : ComponentActivity() {
         super.onNewIntent(intent)
         // A second tap while the dialog is open (singleTask) only needs the switcher request.
         if (intent.getBooleanExtra(EXTRA_OPEN_OUTPUT_SWITCHER, false)) pendingOutputSwitcher = true
-        intent.getStringExtra(EXTRA_PRESET)?.let { pendingPreset = it }
+        intent.getStringExtra(EXTRA_PRESET)?.let {
+            setIntent(intent)
+            pendingPreset = it
+        }
         if (intent.isTileLongPress()) expanded.value = true
     }
 
@@ -146,7 +152,11 @@ class VolumeDialogActivity : ComponentActivity() {
     private fun applyPreset(id: String) {
         val preset = PresetStore(this).all().firstOrNull { it.id == id } ?: return
         val name = getString(preset.label)
-        val result = VolumeController(this).apply(preset)
+        val controller = VolumeController(this)
+        val result = controller.apply(preset)
+        if (intent.getBooleanExtra(EXTRA_FROM_TILE, false)) {
+            SettingsStore(this).lastTileApply = TileApply(id, presetIndexes(PRESET_STREAMS.associateWith(controller::volume)))
+        }
         val message = if (result.blocked.isEmpty()) getString(R.string.preset_applied, name) else getString(R.string.preset_applied_dnd, name)
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
@@ -187,6 +197,7 @@ class VolumeDialogActivity : ComponentActivity() {
         private const val STATE_OUTPUT_SWITCHER = "outputSwitcher"
         private const val FIRST_FRAME_FALLBACK_MS = 250L
         const val EXTRA_OPEN_OUTPUT_SWITCHER = "io.github.micheledg.openvolume.OPEN_OUTPUT_SWITCHER"
+        private const val EXTRA_FROM_TILE = "io.github.micheledg.openvolume.FROM_TILE"
         const val EXTRA_PRESET = "io.github.micheledg.openvolume.PRESET"
         const val ACTION_APPLY_PRESET = "io.github.micheledg.openvolume.APPLY_PRESET"
         const val ACTION_OPEN_OUTPUT = "io.github.micheledg.openvolume.OPEN_OUTPUT"
@@ -196,6 +207,10 @@ class VolumeDialogActivity : ComponentActivity() {
                 .setAction("$ACTION_APPLY_PRESET.$preset")
                 .putExtra(EXTRA_PRESET, preset)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+        /** [presetIntent] for a tap on the tile that the tile service could not apply itself. */
+        fun tilePresetIntent(context: Context, preset: String): Intent =
+            presetIntent(context, preset).putExtra(EXTRA_FROM_TILE, true)
 
         fun intent(context: Context, openOutputSwitcher: Boolean = false): Intent =
             Intent(context, VolumeDialogActivity::class.java)

@@ -220,7 +220,44 @@ class ScreenshotTest {
     @Test @Config(sdk = [36], qualifiers = IT) fun itUpdateFont20() =
         version("it_settings_update_font20", UpdateState.Failed(Failure.Mismatch), dark = true, fontScale = 2f)
 
+    // Every stream that can be muted, muted: each shows its own crossed-out icon.
+    private val allMuted = media.copy(
+        volumes = AudioStream.entries.associateWith { StreamVolume(0, 0, 7) },
+        ringer = RingerMode.Silent,
+    )
+    private val reordered = media.copy(streams = listOf(AudioStream.Alarm, AudioStream.Notification, AudioStream.Ring, AudioStream.Media))
+
+    private fun expanded(name: String, ui: PanelUi, dark: Boolean, fontScale: Float = 1f) =
+        shot(name, dark, fontScale, width = 411, height = if (fontScale > 1.3f) 891 else 620) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+                EdgeVolumePanel(ui, NoActions, true, {}, Modifier.padding(horizontal = 12.dp))
+            }
+        }
+
+    @Test fun mutedLight() = expanded("panel_muted_light", allMuted, dark = false)
+    @Test fun mutedDark() = expanded("panel_muted_dark", allMuted, dark = true)
+    @Test fun mutedFont20() = expanded("panel_muted_font20", allMuted, dark = false, fontScale = 2f)
+    @Test fun reorderedPanel() = expanded("panel_reordered", reordered, dark = false)
+    @Test fun reorderedCard() = shot("dialog_reordered", dark = true) { VolumePanel(reordered, NoActions) }
+
+    // The whole settings screen, on a window tall enough to hold it.
+    private fun tall(name: String, dark: Boolean, fontScale: Float = 1f, width: Int = 411) = shot(name, dark, fontScale, width = width, height = 1700) {
+        SettingsScreen(SettingsUi(PanelPosition.Right, false, true, true, "0.7.0"), object : SettingsActions {})
+    }
+
+    @Test @Config(sdk = [36], qualifiers = TALL) fun allSettingsLight() = tall("settings_all_light", dark = false)
+    @Test @Config(sdk = [36], qualifiers = TALL) fun allSettingsDark() = tall("settings_all_dark", dark = true)
+    @Test @Config(sdk = [36], qualifiers = TALL) fun allSettingsFont13() = tall("settings_all_font13", dark = false, fontScale = 1.3f)
+    @Test @Config(sdk = [36], qualifiers = TALL) fun allSettingsFont20() = tall("settings_all_font20", dark = false, fontScale = 2f)
+    @Test @Config(sdk = [36], qualifiers = "it-rIT-$TALL") fun itAllSettings() = tall("it_settings_all", dark = false)
+    @Test @Config(sdk = [36], qualifiers = "it-rIT-$TALL") fun itAllSettingsFont13() = tall("it_settings_all_font13", dark = true, fontScale = 1.3f)
+    @Test @Config(sdk = [36], qualifiers = "it-rIT-$TALL") fun itAllSettingsFont20() = tall("it_settings_all_font20", dark = true, fontScale = 2f)
+    @Test @Config(sdk = [36], qualifiers = "it-rIT-w360dp-h1700dp-xxhdpi") fun itAllSettingsNarrow() = tall("it_settings_all_360", dark = false, width = 360)
+    @Test @Config(sdk = [36], qualifiers = "it-rIT-w360dp-h1700dp-xxhdpi") fun itAllSettingsNarrowFont20() =
+        tall("it_settings_all_360_font20", dark = false, fontScale = 2f, width = 360)
+
     private companion object {
+        const val TALL = "w411dp-h1700dp-xxhdpi"
         const val IT = "it-rIT-w411dp-h891dp-xxhdpi"
     }
 }

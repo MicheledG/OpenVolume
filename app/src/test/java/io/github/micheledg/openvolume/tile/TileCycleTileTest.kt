@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.micheledg.openvolume.tile
+
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.media.AudioManager
+import android.service.quicksettings.Tile
+import io.github.micheledg.openvolume.audio.AudioStream
+import io.github.micheledg.openvolume.audio.DEFAULT_PRESETS
+import io.github.micheledg.openvolume.audio.VolumeController
+import io.github.micheledg.openvolume.audio.matches
+import io.github.micheledg.openvolume.settings.SettingsStore
+import io.github.micheledg.openvolume.ui.VolumeDialogActivity
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.runs
+import io.mockk.slot
+import io.mockk.spyk
+import io.mockk.verify
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/** A tap on the tile goes through the presets. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class TileCycleTileTest {
+    private lateinit var service: VolumeTileService
+    private val tile = mockk<Tile>(relaxed = true)
+    private lateinit var controller: VolumeController
+    private lateinit var settings: SettingsStore
+    private lateinit var audio: AudioManager
+
+    @Before
+    fun setUp() {
+        val real = Robolectric.setupService(VolumeTileService::class.java)
+        service = spyk(real)
+        every { service.qsTile } returns tile
+        every { service.startActivityAndCollapse(any<PendingIntent>()) } just runs
+        controller = VolumeController(real)
+        settings = SettingsStore(real)
+        audio = real.getSystemService(AudioManager::class.java)
+        listOf(AudioStream.Media, AudioStream.Ring, AudioStream.Notification).forEach {
+            audio.setStreamVolume(it.streamType, 0, 0)
+        }
+    }
+
+    private fun matches(id: String): Boolean = DEFAULT_PRESETS.first { it.id == id }.matches(
+        AudioStream.entries.associateWith(controller::volume),
+    )
+
+    @Test
+    fun eachTapAppliesTheNextPresetAndLeavesTheShadeOpen() {
+        listOf("quiet" to "Quiet", "normal" to "Normal", "loud" to "Loud", "quiet" to "Quiet").forEach { (id, name) ->
+            val subtitle = slot<CharSequence>()
+            every { tile.subtitle = capture(subtitle) } just runs
+            service.onClick()
+            assertTrue("$id applied", matches(id))
+            assertEquals(id, settings.lastTileApply?.preset)
+            assertTrue("${subtitle.captured}", subtitle.captured.startsWith(name))
+        }
+        verify(exactly = 0) { service.startActivityAndCollapse(any<PendingIntent>()) }
+        verify { tile.activityLaunchForClick = null }
+    }
+
+    @Test
+    fun onlyTheChosenPresetsTakePart() {
+        settings.setTilePresets(setOf("normal"))
+        service.onClick()
+        service.onClick()
+        assertTrue(matches("normal"))
+        assertEquals("normal", settings.lastTileApply?.preset)
+    }
+
+    @Test
+    fun withNoPresetATapOpensThePanel() {
+        settings.setTilePresets(emptySet())
+        val launch = slot<PendingIntent>()
+        service.onClick()
+        verify { service.startActivityAndCollapse(capture(launch)) }
+        assertEquals(null, shadowOf(launch.captured).savedIntent.getStringExtra(VolumeDialogActivity.EXTRA_PRESET))
+        assertTrue(AudioStream.entries.take(3).all { controller.volume(it).index == 0 })
+        service.updateTile()
+        verify { tile.activityLaunchForClick = match { it != null } }
+    }
+
+    @Test
+    fun aChangeAndroidRefusesIsLeftToTheActivity() {
+        // Do Not Disturb without policy access keeps ring and notifications.
+        shadowOf(service.getSystemService(NotificationManager::class.java)).apply {
+            setNotificationPolicyAccessGranted(true)
+            service.getSystemService(NotificationManager::class.java)
+                .setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+            setNotificationPolicyAccessGranted(false)
+        }
+        val launch = slot<PendingIntent>()
+        service.onClick()
+        verify { service.startActivityAndCollapse(capture(launch)) }
+        val intent = shadowOf(launch.captured).savedIntent
+        assertEquals("quiet", intent.getStringExtra(VolumeDialogActivity.EXTRA_PRESET))
+        assertEquals(VolumeDialogActivity::class.java.name, intent.component?.className)
+
+        // The activity applies it in front and records what Android then held.
+        Robolectric.buildActivity(VolumeDialogActivity::class.java, intent).setup()
+        assertNotNull(settings.lastTileApply?.left)
+        assertEquals("quiet", settings.lastTileApply?.preset)
+    }
+}

@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.micheledg.openvolume.ui
+
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import io.github.micheledg.openvolume.R
+import io.github.micheledg.openvolume.audio.AudioStream
+import kotlin.math.abs
+import kotlin.math.sign
+
+internal const val STREAM_ORDER_TAG = "streamOrder"
+
+/** [this] with the element at [from] moved to [to]; unchanged when [to] is outside the list. */
+internal fun <T> List<T>.moved(from: Int, to: Int): List<T> =
+    if (from !in indices || to !in indices) this else toMutableList().apply { add(to, removeAt(from)) }
+
+/** The name under an icon in the settings, where "Media" has no room to be spelled out. */
+private val AudioStream.shortLabel: Int
+    get() = if (this == AudioStream.Media) R.string.stream_media_short else label
+
+/**
+ * The volumes side by side as in the expanded panel, put in order by dragging one sideways, or
+ * with the accessibility actions "Move left" and "Move right" (see adr/0015-order-of-the-volumes.md).
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun StreamOrderRow(
+    order: List<AudioStream>,
+    onOrder: (List<AudioStream>) -> Unit,
+    shapes: ListItemShapes,
+    colors: ListItemColors,
+) {
+    // The order while a finger drags; null otherwise.
+    var preview by remember { mutableStateOf<List<AudioStream>?>(null) }
+    var dragged by remember { mutableStateOf<AudioStream?>(null) }
+    var offset by remember { mutableFloatStateOf(0f) }
+    val saved by rememberUpdatedState(order)
+    val save by rememberUpdatedState(onOrder)
+    val shown = preview ?: order
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    val left = stringResource(R.string.move_left)
+    val right = stringResource(R.string.move_right)
+
+    SegmentedListItem(shapes = shapes, colors = colors) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.settings_order))
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                // One size for every name: the largest, up to the font setting, at which the longest fits.
+                val style = MaterialTheme.typography.labelMedium
+                val measurer = rememberTextMeasurer()
+                val names = shown.map { stringResource(it.shortLabel) }
+                val room = with(LocalDensity.current) { (maxWidth / shown.size - 8.dp).toPx() }
+                val widest = names.maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width }
+                val fitted = style.copy(fontSize = style.fontSize * (room / widest).coerceAtMost(1f) * 0.98f)
+                Row(
+                    Modifier.fillMaxWidth().testTag(STREAM_ORDER_TAG).pointerInput(direction) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val width = size.width.toFloat() / saved.size
+                            val column = (down.position.x / width).toInt().coerceIn(0, saved.lastIndex)
+                            val stream = saved[if (direction > 0) column else saved.lastIndex - column]
+                            fun follow(delta: Float) {
+                                offset += delta
+                                val now = preview ?: saved
+                                val from = now.indexOf(stream)
+                                val step = offset.sign.toInt() * direction
+                                if (abs(offset) > width / 2 && from + step in now.indices) {
+                                    preview = now.moved(from, from + step)
+                                    offset -= offset.sign * width
+                                }
+                            }
+                            // Only a sideways movement starts a drag, so the screen still scrolls.
+                            val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                                change.consume()
+                                dragged = stream
+                                follow(over)
+                            } ?: return@awaitEachGesture
+                            val completed = horizontalDrag(start.id) {
+                                follow(it.positionChange().x)
+                                it.consume()
+                            }
+                            if (completed) preview?.let(save)
+                            preview = null
+                            dragged = null
+                            offset = 0f
+                        }
+                    },
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    shown.forEachIndexed { i, stream ->
+                        key(stream) {
+                            val moving = stream == dragged
+                            val position = stringResource(R.string.position_of, i + 1, shown.size)
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = if (moving) MaterialTheme.colorScheme.primaryContainer else tinted(CONTAINER_TINT, MaterialTheme.colorScheme.surfaceBright),
+                                contentColor = if (moving) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                shadowElevation = if (moving) 4.dp else 0.dp,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .zIndex(if (moving) 1f else 0f)
+                                    .graphicsLayer { translationX = if (moving) offset else 0f }
+                                    .semantics(mergeDescendants = true) {
+                                        stateDescription = position
+                                        customActions = listOfNotNull(
+                                            CustomAccessibilityAction(left) { save(saved.moved(i, i - direction)); true }
+                                                .takeIf { i - direction in shown.indices },
+                                            CustomAccessibilityAction(right) { save(saved.moved(i, i + direction)); true }
+                                                .takeIf { i + direction in shown.indices },
+                                        )
+                                    },
+                            ) {
+                                Column(
+                                    Modifier.heightIn(min = 64.dp).padding(horizontal = 2.dp, vertical = 8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                                ) {
+                                    Icon(painterResource(stream.icon), contentDescription = null)
+                                    Text(names[i], style = fitted, maxLines = 1, softWrap = false)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -23,6 +23,13 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import io.github.micheledg.openvolume.R
+import io.github.micheledg.openvolume.audio.DEFAULT_STREAM_ORDER
 import io.github.micheledg.openvolume.audio.AudioStream
 import io.github.micheledg.openvolume.audio.RingerMode
 import io.github.micheledg.openvolume.audio.StreamVolume
@@ -270,6 +277,86 @@ class SettingsAndAccessibilityTest {
             compose.onNodeWithContentDescription(it).assertExists()
         }
         assertTargetsAreLargeEnough()
+    }
+
+    private fun settingsWith(actions: SettingsActions, ui: () -> SettingsUi) = show { SettingsScreen(ui(), actions) }
+
+    @Test
+    fun thePresetsOfTheTileAreChosenOneByOne() {
+        var chosen by mutableStateOf(setOf("quiet", "normal", "loud"))
+        settingsWith(object : SettingsActions {
+            override fun setTilePresets(presets: Set<String>) { chosen = presets }
+        }) { SettingsUi(PanelPosition.Right, false, false, false, "1", tilePresets = chosen) }
+        compose.onNodeWithText("Quiet").performScrollTo().assertIsOn().performClick()
+        assertEquals(setOf("normal", "loud"), chosen)
+        compose.onNodeWithText("Quiet").assertIsOff()
+        compose.onNodeWithText("Normal").performClick()
+        compose.onNodeWithText("Loud").performClick()
+        assertEquals(emptySet<String>(), chosen)
+        compose.onNodeWithText("Quiet").performClick()
+        assertEquals(setOf("quiet"), chosen)
+    }
+
+    private var order by mutableStateOf(DEFAULT_STREAM_ORDER)
+
+    private fun orderSettings() = settingsWith(object : SettingsActions {
+        override fun setStreamOrder(order: List<AudioStream>) { this@SettingsAndAccessibilityTest.order = order }
+    }) { SettingsUi(PanelPosition.Right, false, false, false, "1", streamOrder = order) }
+
+    private fun move(name: String, action: String) {
+        val node = compose.onNodeWithText(name).fetchSemanticsNode()
+        compose.runOnUiThread { node.config[SemanticsActions.CustomActions].first { it.label == action }.action() }
+        compose.waitForIdle()
+    }
+
+    private fun actionsOf(name: String) =
+        compose.onNodeWithText(name).fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+
+    @Test
+    fun theOrderCanBeChangedWithoutDragging() {
+        orderSettings()
+        assertEquals(listOf("Move right"), actionsOf("Media"))
+        assertEquals(listOf("Move left"), actionsOf("Alarm"))
+        compose.onNodeWithText("Media").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "1 of 4"))
+        move("Media", "Move right")
+        assertEquals(listOf(AudioStream.Ring, AudioStream.Media, AudioStream.Notification, AudioStream.Alarm), order)
+        move("Alarm", "Move left")
+        assertEquals(listOf(AudioStream.Ring, AudioStream.Media, AudioStream.Alarm, AudioStream.Notification), order)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun draggingSidewaysMovesAVolume() {
+        orderSettings()
+        // Media from the first column to the last.
+        compose.onNodeWithTag(STREAM_ORDER_TAG, useUnmergedTree = true).performScrollTo().performTouchInput {
+            swipe(Offset(width * 0.125f, centerY), Offset(width * 0.875f, centerY), durationMillis = 400)
+        }
+        compose.waitForIdle()
+        assertEquals("after the first drag", listOf(AudioStream.Ring, AudioStream.Notification, AudioStream.Alarm, AudioStream.Media), order)
+        // And back by one.
+        compose.onNodeWithTag(STREAM_ORDER_TAG, useUnmergedTree = true).performTouchInput {
+            swipe(Offset(width * 0.875f, centerY), Offset(width * 0.625f, centerY), durationMillis = 400)
+        }
+        compose.waitForIdle()
+        assertEquals(listOf(AudioStream.Ring, AudioStream.Notification, AudioStream.Media, AudioStream.Alarm), order)
+    }
+
+    @Test
+    fun theExpandedPanelFollowsTheChosenOrder() {
+        val streams = DEFAULT_STREAM_ORDER.reversed()
+        show { EdgeVolumePanel(media.copy(streams = streams), actions, expanded = true, onExpandedChange = {}) }
+        val lefts = listOf("Alarm volume", "Notification volume", "Ring volume", "Media volume")
+            .map { compose.onNodeWithContentDescription(it).fetchSemanticsNode().boundsInRoot.left }
+        assertEquals(lefts.sorted(), lefts)
+    }
+
+    @Test
+    fun eachMutedStreamHasItsOwnIcon() {
+        assertEquals(R.drawable.ic_volume_off, AudioStream.Media.mutedIcon)
+        assertEquals(R.drawable.ic_notifications_off, AudioStream.Notification.mutedIcon)
+        assertEquals(R.drawable.ic_alarm_off, AudioStream.Alarm.mutedIcon)
+        assertEquals(AudioStream.Ring.icon, AudioStream.Ring.mutedIcon)
     }
 
     @Test

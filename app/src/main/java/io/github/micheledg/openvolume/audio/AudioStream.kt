@@ -33,12 +33,21 @@ enum class AudioStream(val streamType: Int) {
     }
 }
 
-/** The streams to offer: the call volume comes first, and only during a call. */
-fun streamsFor(inCall: Boolean): List<AudioStream> = if (inCall) {
-    listOf(AudioStream.Call) + AudioStream.entries.filter { it != AudioStream.Call }
-} else {
-    AudioStream.entries.filter { it != AudioStream.Call }
+/** The streams the user can put in order, in the default order. */
+val DEFAULT_STREAM_ORDER: List<AudioStream> = AudioStream.entries.filter { it != AudioStream.Call }
+
+/**
+ * The order saved as comma-separated names (see adr/0015-order-of-the-volumes.md). Unknown
+ * names, repeats and the call volume are dropped; streams not named follow in the default order.
+ */
+fun parseStreamOrder(saved: String?): List<AudioStream> {
+    val named = saved.orEmpty().split(',').mapNotNull { name -> DEFAULT_STREAM_ORDER.firstOrNull { it.name == name } }
+    return (named + DEFAULT_STREAM_ORDER).distinct()
 }
+
+/** The streams to offer, in [order]; the call volume comes first, and only during a call. */
+fun streamsFor(inCall: Boolean, order: List<AudioStream> = DEFAULT_STREAM_ORDER): List<AudioStream> =
+    if (inCall) listOf(AudioStream.Call) + order else order
 
 /** What the phone does with a call: rings, only vibrates, or neither. */
 enum class RingerMode {
@@ -71,6 +80,11 @@ fun dndBlocks(stream: AudioStream, interruptionFilter: Int, policyAccessGranted:
         interruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL &&
         interruptionFilter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
 
-/** Tile subtitle: "40% · Pixel speaker", or just the percentage when the output is unknown. */
-fun tileSubtitle(percent: Int, output: String?): String =
-    if (output.isNullOrBlank()) "$percent%" else "$percent% · $output"
+/**
+ * Tile subtitle: "Quiet · Pixel speaker" when the volumes are a preset's, else "40% · Pixel
+ * speaker"; without the output when it is unknown.
+ */
+fun tileSubtitle(percent: Int, output: String?, preset: String? = null): String {
+    val level = preset ?: "$percent%"
+    return if (output.isNullOrBlank()) level else "$level · $output"
+}
