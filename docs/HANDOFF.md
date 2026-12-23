@@ -8,7 +8,7 @@ public APIs only, no background work).
 
 ## Current state
 
-- **Released:** 0.7.0, tag `android-v0.7.0`, with `OpenVolume-0.7.0.apk` and
+- **Released:** 0.8.0, tag `android-v0.8.0`, with `OpenVolume-0.8.0.apk` and
   its `.sha256`: https://github.com/MicheledG/OpenVolume/releases
   (signer `CN=OpenVolume`). 0.2.0 brought the edge panels, 0.3.0 the settings
   screen, 0.4.0 Italian, the ringer mode and the call volume, 0.5.0 the fast
