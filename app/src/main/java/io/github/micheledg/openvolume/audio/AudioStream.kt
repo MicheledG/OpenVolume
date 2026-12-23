@@ -40,14 +40,20 @@ val DEFAULT_STREAM_ORDER: List<AudioStream> = AudioStream.entries.filter { it !=
  * The order saved as comma-separated names (see adr/0015-order-of-the-volumes.md). Unknown
  * names, repeats and the call volume are dropped; streams not named follow in the default order.
  */
-fun parseStreamOrder(saved: String?): List<AudioStream> {
+fun parseStreamOrder(saved: String?, default: List<AudioStream> = DEFAULT_STREAM_ORDER): List<AudioStream> {
     val named = saved.orEmpty().split(',').mapNotNull { name -> DEFAULT_STREAM_ORDER.firstOrNull { it.name == name } }
-    return (named + DEFAULT_STREAM_ORDER).distinct()
+    return (named + default).distinct()
 }
 
-/** The streams to offer, in [order]; the call volume comes first, and only during a call. */
-fun streamsFor(inCall: Boolean, order: List<AudioStream> = DEFAULT_STREAM_ORDER): List<AudioStream> =
-    if (inCall) listOf(AudioStream.Call) + order else order
+/**
+ * The streams to offer, in [order]; the call volume, only during a call, comes first, or last
+ * when the panel is at the right edge, so that it is where the thumb is.
+ */
+fun streamsFor(inCall: Boolean, order: List<AudioStream> = DEFAULT_STREAM_ORDER, callLast: Boolean = false): List<AudioStream> = when {
+    !inCall -> order
+    callLast -> order + AudioStream.Call
+    else -> listOf(AudioStream.Call) + order
+}
 
 /** What the phone does with a call: rings, only vibrates, or neither. */
 enum class RingerMode {

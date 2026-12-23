@@ -1,0 +1,11 @@
+<!-- After the Material Symbols "volume_mute" icon (Apache-2.0), enlarged to the weight of "volume_up". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?android:attr/colorControlNormal">
+    <group android:pivotX="11.5" android:pivotY="12" android:scaleX="1.2" android:scaleY="1.2" android:translateX="0.5">
+        <path android:fillColor="@android:color/white" android:pathData="M7,9v6h4l5,5V4l-5,5H7z" />
+    </group>
+</vector>

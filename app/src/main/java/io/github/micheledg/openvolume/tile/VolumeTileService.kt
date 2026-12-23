@@ -18,12 +18,14 @@ import android.util.Log
 import androidx.annotation.VisibleForTesting
 import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.audio.AudioStream
+import io.github.micheledg.openvolume.audio.Output
 import io.github.micheledg.openvolume.audio.PRESET_STREAMS
 import io.github.micheledg.openvolume.audio.Preset
 import io.github.micheledg.openvolume.audio.PresetStore
 import io.github.micheledg.openvolume.audio.TileApply
 import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.audio.applyAndCheck
+import io.github.micheledg.openvolume.audio.isHeadphones
 import io.github.micheledg.openvolume.audio.matchingPreset
 import io.github.micheledg.openvolume.audio.nextPreset
 import io.github.micheledg.openvolume.audio.presetIndexes
@@ -33,6 +35,8 @@ import io.github.micheledg.openvolume.ui.Startup
 import io.github.micheledg.openvolume.ui.displayName
 import io.github.micheledg.openvolume.ui.label
 import io.github.micheledg.openvolume.ui.VolumeDialogActivity
+import io.github.micheledg.openvolume.ui.tileIcon
+import io.github.micheledg.openvolume.ui.volumeIcon
 
 /**
  * The Volume tile (see adr/0002-quick-settings-volume-dialog.md). Its subtitle shows the
@@ -145,10 +149,11 @@ class VolumeTileService : TileService() {
     private fun applyNext(attempts: Int) {
         if (applying) return
         val preset = nextPreset(
-            PresetStore(this).all(),
+            presets(controller.output()),
             SettingsStore(this).tilePresets(),
             presetVolumes(),
             SettingsStore(this).lastTileApply,
+            controller.ringerMode(),
         ) ?: return finishApply()
         applying = true
         attempt(preset, attempts)
@@ -181,6 +186,8 @@ class VolumeTileService : TileService() {
         stopSelf()
     }
 
+    private fun presets(output: Output?) = PresetStore(this).all(output.isHeadphones)
+
     private fun presetVolumes() = PRESET_STREAMS.associateWith(controller::volume)
 
     @VisibleForTesting
@@ -189,12 +196,10 @@ class VolumeTileService : TileService() {
         val settings = SettingsStore(this)
         val volume = controller.volume(AudioStream.Media)
         tile.label = getString(R.string.tile_label)
-        val output = controller.output()?.displayName(this)
-        val preset = matchingPreset(
-            PresetStore(this).all(),
-            presetVolumes(),
-            settings.lastTileApply?.preset,
-        )?.let { getString(it.label) }
+        val playingOn = controller.output()
+        val output = playingOn?.displayName(this)
+        val match = matchingPreset(presets(playingOn), presetVolumes(), controller.ringerMode(), settings.lastTileApply?.preset)
+        val preset = match?.let { getString(it.label) }
         tile.subtitle = tileSubtitle(volume.percent, output, preset)
         tile.contentDescription = when {
             preset != null && output != null -> getString(R.string.tile_description_preset_output, preset, volume.percent, output)
@@ -202,12 +207,16 @@ class VolumeTileService : TileService() {
             output != null -> getString(R.string.tile_description_output, volume.percent, output)
             else -> getString(R.string.tile_description, volume.percent)
         }
-        tile.state = if (volume.percent > 0) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.icon = Icon.createWithResource(this, if (volume.percent > 0) R.drawable.ic_volume else R.drawable.ic_volume_off)
+        // A small tile shows nothing but its icon and colour, so these two tell where the phone
+        // is: a preset by its own icon, lit; a level set by hand, dim.
+        val cycles = settings.tilePresets().isNotEmpty()
+        val lit = if (cycles) match != null else volume.percent > 0
+        tile.state = if (lit) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+        tile.icon = Icon.createWithResource(this, match?.tileIcon(volume.percent) ?: volumeIcon(volume.percent))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             // A tile with a PendingIntent never calls onClick.
             tile.activityLaunchForClick =
-                if (settings.tilePresets().isEmpty()) activityPendingIntent(VolumeDialogActivity.intent(this)) else null
+                if (!cycles) activityPendingIntent(VolumeDialogActivity.intent(this)) else null
         }
         tile.updateTile()
     }

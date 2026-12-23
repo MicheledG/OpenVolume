@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import io.github.micheledg.openvolume.audio.AudioStream
 import io.github.micheledg.openvolume.audio.DEFAULT_PRESETS
+import io.github.micheledg.openvolume.audio.DEFAULT_STREAM_ORDER
 import io.github.micheledg.openvolume.audio.MuteMemory
 import io.github.micheledg.openvolume.audio.PRESET_STREAMS
 import io.github.micheledg.openvolume.audio.TileApply
@@ -42,8 +43,14 @@ class SettingsStore(private val context: Context) : MuteMemory {
             if (added != tileAdded) prefs.edit().putBoolean(KEY_TILE_ADDED, added).apply()
         }
 
-    /** The order of the volumes in the panel, without the call volume. */
-    fun streamOrder(): List<AudioStream> = parseStreamOrder(prefs.getString(KEY_ORDER, null))
+    /**
+     * The order of the volumes in the panel, without the call volume. Until one is chosen, media
+     * is next to the edge the panel is at, where the collapsed panel shows it.
+     */
+    fun streamOrder(): List<AudioStream> = parseStreamOrder(
+        prefs.getString(KEY_ORDER, null),
+        if (position() == PanelPosition.Right) DEFAULT_STREAM_ORDER.reversed() else DEFAULT_STREAM_ORDER,
+    )
 
     fun setStreamOrder(order: List<AudioStream>) {
         prefs.edit().putString(KEY_ORDER, order.joinToString(",") { it.name }).apply()
@@ -58,6 +65,11 @@ class SettingsStore(private val context: Context) : MuteMemory {
     fun setTilePresets(presets: Set<String>) {
         prefs.edit().putStringSet(KEY_TILE_PRESETS, presets.toSet()).apply()
     }
+
+    /** The look of the launcher shortcuts last published. */
+    var shortcutsVersion: Int
+        get() = prefs.getInt(KEY_SHORTCUTS, 0)
+        set(version) = prefs.edit().putInt(KEY_SHORTCUTS, version).apply()
 
     var lastTileApply: TileApply?
         get() {
@@ -87,6 +99,7 @@ class SettingsStore(private val context: Context) : MuteMemory {
         const val KEY_POSITION = "position"
         const val KEY_UNMUTE = "unmute"
         const val KEY_TILE_ADDED = "tileAdded"
+        const val KEY_SHORTCUTS = "shortcutsVersion"
         const val KEY_ORDER = "streamOrder"
         const val KEY_TILE_PRESETS = "tilePresets"
         const val KEY_LAST_PRESET = "lastTilePreset"

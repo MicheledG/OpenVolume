@@ -46,11 +46,24 @@ class TileCycleTest {
     }
 
     @Test
-    fun goesOnFromTheLastTappedWhenNothingMatches() {
-        assertEquals("loud", next(none, last = TileApply("normal")))
-        assertEquals("quiet", next(none, last = TileApply("loud")))
+    fun goesBackToTheLastTappedWhenAVolumeWasChangedByHand() {
+        assertEquals("normal", next(none, last = applied("normal", normal)))
+        assertEquals("loud", next(none, last = applied("loud", loud)))
         // The last one tapped was since taken off the tile.
-        assertEquals("loud", next(none, setOf("quiet", "loud"), TileApply("normal")))
+        assertEquals("quiet", next(none, setOf("quiet", "loud"), TileApply("normal")))
+    }
+
+    @Test
+    fun aPresetThatIsOffTheTileStillTellsWhereToGoOn() {
+        assertEquals("loud", next(normal, setOf("quiet", "loud")))
+    }
+
+    @Test
+    fun silentAndVibrateAreDifferentPresets() {
+        val vibrate = Preset("quiet", PRESET_STREAMS.associateWith { 0 })
+        val silent = Preset("normal", vibrate.levels, silent = true)
+        assertEquals("quiet", matchingPreset(listOf(vibrate, silent), at(0), RingerMode.Vibrate)?.id)
+        assertEquals("normal", matchingPreset(listOf(vibrate, silent), at(0), RingerMode.Silent)?.id)
     }
 
     @Test
@@ -98,10 +111,11 @@ class TileCycleTest {
     }
 
     @Test
-    fun theCallVolumeStaysFirstWhateverTheOrder() {
+    fun theCallVolumeIsAtOneEndWhateverTheOrder() {
         val order = DEFAULT_STREAM_ORDER.reversed()
         assertEquals(order, streamsFor(inCall = false, order))
         assertEquals(listOf(AudioStream.Call) + order, streamsFor(inCall = true, order))
+        assertEquals(order + AudioStream.Call, streamsFor(inCall = true, order, callLast = true))
     }
 
     @Test

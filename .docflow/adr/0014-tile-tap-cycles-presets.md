@@ -45,8 +45,8 @@ opens the panel.
    the panel's, and a tap behaves as before.
 2. The preset applied is, in order: the one after the last tapped, while the
    volumes are still what that tap left; else the one after the preset the
-   volumes match; else the one after the last tapped; else the first that
-   takes part. A preset Android cannot hold exactly never stops the cycle
+   volumes match; else, away from every preset, the last tapped itself; else
+   the first that takes part. A preset Android cannot hold exactly never stops the cycle
    (tests). With one preset every tap applies it.
 3. From Android 16 the service is in the foreground (special use) for the
    moment it applies the preset, and leaves it at once; no notification is
@@ -57,7 +57,11 @@ opens the panel.
 4. Taps are handled one after the other on the main thread.
 5. The tile subtitle and its spoken description name the preset the volumes
    match, with the output; otherwise they give the media percentage.
-6. The settings show the three presets as independent toggles.
+6. The icon and the colour alone, which is all a small tile shows, tell the
+   preset: a speaker with no wave for Quiet (crossed out when media is at
+   zero), one for Normal, two for Loud, lit. Away from every preset the tile
+   is dim and the waves follow the media level.
+7. The settings show the three presets as independent toggles.
 
 ## Out of scope
 
@@ -83,6 +87,8 @@ opens the panel.
 | Date | Revision | Author | Change |
 |------|----------|--------|--------|
 | 2026-12-23 | r1 | Claude (agent) | Initial draft from the owner's request. |
+
+| 2026-12-23 | r2 | Claude (agent) | Criterion 2: a tap after a change by hand goes back to the last preset. New criterion 6: each preset has its icon; the owner could not tell Normal from Loud. |
 
 ## Approvals
 

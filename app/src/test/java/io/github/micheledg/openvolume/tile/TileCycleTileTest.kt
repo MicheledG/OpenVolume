@@ -5,8 +5,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
 import android.media.AudioManager
 import android.service.quicksettings.Tile
+import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.audio.AudioStream
 import io.github.micheledg.openvolume.audio.DEFAULT_PRESETS
 import io.github.micheledg.openvolume.audio.VolumeController
@@ -80,6 +82,29 @@ class TileCycleTileTest {
         }
         verify(exactly = 0) { service.startActivityAndCollapse(any<PendingIntent>()) }
         verify { tile.activityLaunchForClick = null }
+    }
+
+    /** A small tile shows only its icon and its colour. */
+    @Test
+    fun theIconAloneTellsThePresets() {
+        fun shown(): Pair<Int, Int> {
+            val icon = slot<Icon>()
+            val state = slot<Int>()
+            every { tile.icon = capture(icon) } just runs
+            every { tile.state = capture(state) } just runs
+            service.updateTile()
+            return icon.captured.resId to state.captured
+        }
+        val presets = List(3) { service.onClick(); shown() }
+        assertEquals(
+            listOf(R.drawable.ic_volume_quiet, R.drawable.ic_volume_normal, R.drawable.ic_volume).map { it to Tile.STATE_ACTIVE },
+            presets,
+        )
+        // Away from every preset the tile is dim, and a tap goes back to the last one.
+        audio.setStreamVolume(AudioStream.Media.streamType, 1, 0)
+        assertEquals(R.drawable.ic_volume_quiet to Tile.STATE_INACTIVE, shown())
+        service.onClick()
+        assertTrue(matches("loud"))
     }
 
     @Test

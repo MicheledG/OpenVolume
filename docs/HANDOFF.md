@@ -8,7 +8,7 @@ public APIs only, no background work).
 
 ## Current state
 
-- **Released:** 0.6.0, tag `android-v0.6.0`, with `OpenVolume-0.6.0.apk` and
+- **Released:** 0.7.0, tag `android-v0.7.0`, with `OpenVolume-0.7.0.apk` and
   its `.sha256`: https://github.com/MicheledG/OpenVolume/releases
   (signer `CN=OpenVolume`). 0.2.0 brought the edge panels, 0.3.0 the settings
   screen, 0.4.0 Italian, the ringer mode and the call volume, 0.5.0 the fast
@@ -24,8 +24,11 @@ public APIs only, no background work).
   through the presets (`audio/TileCycle.kt`, ADR 0014), the volumes can be
   reordered (`ui/StreamOrderRow.kt`, ADR 0015) and each muted stream has its
   own crossed-out icon. Plan item 0010.
+- **0.8.0:** an icon for each preset on the tile (`ui/VolumeIcons.kt`), dim away
+  from them; presets keep a separate media level for headphones (ADR 0016) and
+  silent; media next to the panel's edge by default. Plan item 0011.
 - **Pending:** the owner's field check on a real Pixel (below) and the
-  real-phone checks of plan items 0007, 0008, 0009 and 0010.
+  real-phone checks of plan items 0007, 0008, 0009, 0010 and 0011.
 - The 0.2 sweep (pull request on branch `feat/quality-sweep-edge-panels`,
   ADRs 0007-0009): the panel appears at the right edge (default on phones),
   the left edge or the centre (setting in `SettingsActivity`, reached by

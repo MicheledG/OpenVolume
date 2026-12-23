@@ -20,6 +20,7 @@ import io.github.micheledg.openvolume.audio.PresetStore
 import io.github.micheledg.openvolume.audio.TileApply
 import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.audio.apply
+import io.github.micheledg.openvolume.audio.isHeadphones
 import io.github.micheledg.openvolume.audio.presetIndexes
 import io.github.micheledg.openvolume.settings.SettingsStore
 import io.github.micheledg.openvolume.tile.requestAddVolumeTile
@@ -150,9 +151,9 @@ class VolumeDialogActivity : ComponentActivity() {
 
     /** Applies a preset while this activity is in front, so Android accepts the change. */
     private fun applyPreset(id: String) {
-        val preset = PresetStore(this).all().firstOrNull { it.id == id } ?: return
-        val name = getString(preset.label)
         val controller = VolumeController(this)
+        val preset = PresetStore(this).all(controller.output().isHeadphones).firstOrNull { it.id == id } ?: return
+        val name = getString(preset.label)
         val result = controller.apply(preset)
         if (intent.getBooleanExtra(EXTRA_FROM_TILE, false)) {
             SettingsStore(this).lastTileApply = TileApply(id, presetIndexes(PRESET_STREAMS.associateWith(controller::volume)))
