@@ -27,13 +27,15 @@ public APIs only, no background work).
 - **0.8.0:** an icon for each preset on the tile (`ui/VolumeIcons.kt`), dim away
   from them; presets keep a separate media level for headphones (ADR 0016) and
   silent; media next to the panel's edge by default. Plan item 0011.
+- **0.9.0 (not released yet):** right and left edge only (the centred card is
+  gone), a chosen order mirrors with the edge, regrouped settings, a face icon
+  for Quiet. Plan item 0012.
 - **Pending:** the owner's field check on a real Pixel (below) and the
-  real-phone checks of plan items 0007, 0008, 0009, 0010 and 0011.
+  real-phone checks of plan items 0007, 0008, 0009, 0010, 0011 and 0012.
 - The 0.2 sweep (pull request on branch `feat/quality-sweep-edge-panels`,
-  ADRs 0007-0009): the panel appears at the right edge (default on phones),
-  the left edge or the centre (setting in `SettingsActivity`, reached by
-  the gear in the expanded panel and the card); `ui/EdgePanel.kt` is the edge panel,
-  `ui/VolumePanel.kt` the card, `ui/PanelParts.kt` the shared pieces,
+  ADRs 0007-0009): the panel appears at the right edge (default) or the left
+  edge (setting in `SettingsActivity`, reached by the gear in the expanded
+  panel); `ui/EdgePanel.kt` is the panel, `ui/PanelParts.kt` its pieces,
   `ui/VolumeDialogContent.kt` binds them to `audio/VolumeModel.kt`, which
   reads every change back from AudioManager. The tile refreshes on start,
   on system volume changes and once after 400 ms; the dialog consumes the
@@ -195,9 +197,8 @@ Then check, and report each item as working or failed:
 - **Output** opens Android's output switcher; switching to Bluetooth
   headphones moves the sound, and the tile subtitle then names them.
 - With Do Not Disturb on and OpenVolume not yet granted Do Not Disturb
-  access, switching to Ring or Notification disables the slider and offers
-  a button to the access setting; once access is granted, the slider
-  works.
+  access, the expanded panel disables the ring and notification sliders and
+  offers a button to the access setting; once access is granted, they work.
 - Presets, the speaker-icon mute, the volume keys while the dialog is open,
   the widget and the app-icon shortcuts behave as `README.md` describes.
 
@@ -207,7 +208,7 @@ shows no personal device name (`.docflow/CONVENTIONS.md` §Public
 Repository Rule).
 - Field check on a Pixel (plan item 0003, owner only): tap-to-dialog time
   (logcat `OpenVolume: tile tap to dialog`), the tile subtitle after changing
-  volume elsewhere, ring and notification on Android 17, the three positions,
+  volume elsewhere, ring and notification on Android 17, the two positions,
   gesture-navigation conflicts at the screen edges.
 - A recorded baseline profile (`app/src/main/baseline-prof.txt` holds
   hand-written wildcard rules) once a device or emulator is at hand.

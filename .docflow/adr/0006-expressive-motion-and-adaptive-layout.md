@@ -23,35 +23,34 @@ the width empty and ran past the bottom of a phone held sideways.
 
 ## Capability statement
 
-The volume dialog moves with the expressive motion scheme of the theme: it
-grows in on a spring when it opens, follows a predictive back gesture by
-shrinking with the finger, springs the slider to levels set elsewhere,
-cross-fades the title when the stream changes, and expands or collapses the
-Do Not Disturb card. When the dialog is at least 560 dp wide (landscape,
-tablets, unfolded foldables) it lays out in two columns: level, streams and
-presets on the left; notice, output and actions on the right.
+The volume panel moves with the expressive motion scheme of the theme: it
+slides in from its edge on a spring, follows a predictive back gesture toward
+the edge, springs the sliders to levels set elsewhere, and expands or
+collapses the Do Not Disturb card. Where the screen is too short for the
+sliders above the rest (a phone held sideways), the expanded panel lays out in
+two columns: sliders on one side; presets, notice, output and actions on the
+other.
 
 ## User stories / scenarios
 
-- As a Pixel owner, I tap Loud and watch the slider glide to the new level.
-- As a Pixel owner, I start a back swipe, see the dialog shrink, and change
-  my mind without it closing.
-- As a tablet owner, I open the dialog in landscape and every control is
-  visible without scrolling.
+- As a Pixel owner, I tap Loud and watch the sliders glide to the new levels.
+- As a Pixel owner, I start a back swipe, see the panel move, and change my
+  mind without it closing.
+- As a Pixel owner with the phone sideways, I expand the panel and reach every
+  control.
 
 ## Acceptance criteria
 
-1. Opening the dialog animates scale and alpha with the theme's default
-   spatial spring.
-2. A predictive back gesture scales the dialog down with its progress; a
-   completed gesture dismisses it, a cancelled one restores it.
+1. Opening the panel slides it in with the theme's default spatial spring.
+2. A predictive back gesture moves the panel toward its edge with its
+   progress; a completed gesture dismisses it, a cancelled one restores it.
 3. A level change that does not come from the user's finger moves the
    slider with a spring; a drag still sets every step on the way and
    reaches both ends (the drag tests keep passing).
 4. The Do Not Disturb card enters and leaves with expand and fade, and the
-   title cross-fades between streams.
-5. At a width of 560 dp or more the dialog shows two columns; the dialog is
-   at most 720 dp wide in landscape and 420 dp in portrait.
+   panel cross-fades between its collapsed and expanded forms.
+5. Below 560 dp of screen height and from 600 dp of width the expanded panel
+   shows two columns; the column without sliders scrolls when it must.
 
 ## Out of scope
 
@@ -76,6 +75,7 @@ presets on the left; notice, output and actions on the right.
 | 2026-12-08 | r1 | Claude (agent) | Initial draft from the owner's full-version request. |
 | 2026-12-08 | r2 | Claude (agent) | Status Proposed → Accepted on the owner's acceptance. |
 | 2026-12-09 | r3 | Claude (agent) | Status Accepted → Implemented: its work item shipped to main. |
+| 2026-12-23 | r4 | Claude (agent) | The centred card is gone, at the owner's request of 2026-12-23 (adr/0007-volume-panel-position.md): motion and the two columns now describe the edge panel. |
 
 ## Approvals
 
