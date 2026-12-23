@@ -7,6 +7,16 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.viewModels
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.micheledg.openvolume.update.Failure
+import io.github.micheledg.openvolume.update.InstallStatusReceiver
+import io.github.micheledg.openvolume.update.SystemUpdates
+import io.github.micheledg.openvolume.update.UpdateState
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
@@ -71,6 +81,7 @@ data class SettingsUi(
     val presetsChanged: Boolean,
     val canAddTile: Boolean,
     val version: String,
+    val update: UpdateState = UpdateState.Idle,
 )
 
 interface SettingsActions {
@@ -80,6 +91,10 @@ interface SettingsActions {
     fun addTile() {}
     fun openDndAccess() {}
     fun openSoundSettings() {}
+    fun checkForUpdates() {}
+    fun installUpdate() {}
+    fun retryUpdate() {}
+    fun allowInstalls() {}
 
     /** Resets every preset and returns how to undo it. */
     fun resetPresets(): () -> Unit = {}
@@ -90,14 +105,23 @@ class SettingsActivity : ComponentActivity() {
     private val settings by lazy { SettingsStore(this) }
     private val presets by lazy { PresetStore(this) }
     private var ui by mutableStateOf<SettingsUi?>(null)
+    private val updates: UpdatesViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         ui = read()
         setContent {
+            val update by updates.updater.state.collectAsStateWithLifecycle()
+            val failure by InstallStatusReceiver.failure.collectAsStateWithLifecycle()
+            LaunchedEffect(failure) {
+                failure?.let {
+                    updates.updater.installFailed(it)
+                    InstallStatusReceiver.failure.value = null
+                }
+            }
             OpenVolumeTheme {
-                ui?.let { SettingsScreen(it, actions) }
+                ui?.let { SettingsScreen(it.copy(update = update), actions) }
             }
         }
     }
@@ -106,6 +130,7 @@ class SettingsActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         ui = read()
+        updates.updater.resume()
     }
 
     private fun read() = SettingsUi(
@@ -134,6 +159,24 @@ class SettingsActivity : ComponentActivity() {
 
         override fun openSoundSettings() {
             runCatching { startActivity(VolumeController.soundSettingsIntent()) }
+        }
+
+        override fun checkForUpdates() {
+            updates.updater.check()
+        }
+
+        override fun installUpdate() {
+            updates.updater.install()
+            if (updates.updater.state.value == UpdateState.NeedsPermission) allowInstalls()
+        }
+
+        override fun retryUpdate() {
+            updates.updater.retry()
+            if (updates.updater.state.value == UpdateState.NeedsPermission) allowInstalls()
+        }
+
+        override fun allowInstalls() {
+            runCatching { startActivity(SystemUpdates.permissionIntent(this@SettingsActivity)) }
         }
 
         override fun resetPresets(): () -> Unit {
@@ -214,11 +257,7 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions) {
                     shapes = shapes,
                     colors = rowColors(),
                 ) { Text(stringResource(R.string.settings_reset_presets)) }
-                SegmentedListItem(
-                    shapes = ListItemDefaults.segmentedShapes(1, 2),
-                    colors = rowColors(),
-                    supportingContent = { Text(ui.version) },
-                ) { Text(stringResource(R.string.settings_version)) }
+                VersionRow(ui.version, ui.update, actions, ListItemDefaults.segmentedShapes(1, 2))
             }
         }
     }
@@ -250,18 +289,11 @@ private fun PositionRow(position: PanelPosition, actions: SettingsActions, shape
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.settings_position), Modifier.weight(1f))
                 val tryDescription = stringResource(R.string.settings_try_description)
-                // Its label ends where the trailing labels of the rows below end ("Add"): the
-                // button's own padding hangs into the row's, and it stays at least 48 dp wide.
-                TextButton(
-                    onClick = actions::tryPanel,
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    modifier = Modifier
-                        .offset(x = 16.dp)
-                        .widthIn(min = 48.dp)
-                        .semantics { contentDescription = tryDescription },
-                ) {
-                    Text(stringResource(R.string.settings_try))
-                }
+                EndButton(
+                    stringResource(R.string.settings_try),
+                    actions::tryPanel,
+                    Modifier.semantics { contentDescription = tryDescription },
+                )
             }
             // The same connected group as in the centred card.
             Row(
@@ -290,3 +322,75 @@ private fun PositionRow(position: PanelPosition, actions: SettingsActions, shape
         }
     }
 }
+
+/**
+ * A text button whose label ends where the trailing labels of the rows end ("Add"): its own
+ * padding hangs into the row's, and it stays at least 48 dp wide.
+ */
+@Composable
+private fun EndButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    TextButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        modifier = Modifier.offset(x = 16.dp).widthIn(min = 48.dp).then(modifier),
+    ) { Text(label) }
+}
+
+/** The version, and checking for a newer one and installing it (see adr/0013-update-by-hand.md). */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun VersionRow(version: String, update: UpdateState, actions: SettingsActions, shapes: androidx.compose.material3.ListItemShapes) {
+    val status = when (update) {
+        UpdateState.Idle -> null
+        UpdateState.Checking -> stringResource(R.string.update_checking)
+        UpdateState.UpToDate -> stringResource(R.string.update_up_to_date)
+        is UpdateState.Available -> stringResource(R.string.update_available, update.version)
+        is UpdateState.Downloading ->
+            update.percent?.let { stringResource(R.string.update_downloading_percent, it) } ?: stringResource(R.string.update_downloading)
+        UpdateState.Verifying -> stringResource(R.string.update_verifying)
+        UpdateState.Installing -> stringResource(R.string.update_installing)
+        UpdateState.NeedsPermission -> stringResource(R.string.update_needs_permission)
+        is UpdateState.Failed -> stringResource(update.reason.message)
+    }
+    val action: Pair<Int, () -> Unit>? = when (update) {
+        UpdateState.Idle, UpdateState.UpToDate -> R.string.update_check to actions::checkForUpdates
+        is UpdateState.Available -> null
+        UpdateState.NeedsPermission -> R.string.update_allow to actions::allowInstalls
+        is UpdateState.Failed -> R.string.update_retry to actions::retryUpdate
+        else -> null
+    }
+    SegmentedListItem(shapes = shapes, colors = rowColors()) {
+        Column {
+            Text(stringResource(R.string.settings_version))
+            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+                Text(version, style = MaterialTheme.typography.bodyMedium, color = quiet)
+                if (status != null) Text(status, style = MaterialTheme.typography.bodyMedium, color = quiet)
+            }
+            if (update is UpdateState.Downloading) {
+                val bar = Modifier.fillMaxWidth().padding(top = 8.dp)
+                val percent = update.percent
+                if (percent == null) LinearProgressIndicator(bar) else LinearProgressIndicator({ percent / 100f }, bar)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                if (update is UpdateState.Available) {
+                    EndButton(stringResource(R.string.update_to, update.version), actions::installUpdate)
+                } else if (action != null) {
+                    EndButton(stringResource(action.first), action.second)
+                }
+            }
+        }
+    }
+}
+
+private val Failure.message: Int
+    get() = when (this) {
+        Failure.Offline -> R.string.update_offline
+        Failure.RateLimited -> R.string.update_rate_limited
+        Failure.Download -> R.string.update_failed_download
+        Failure.Checksum -> R.string.update_failed_checksum
+        Failure.Unavailable -> R.string.update_failed_unavailable
+        Failure.Mismatch -> R.string.update_failed_mismatch
+        Failure.Install -> R.string.update_failed_install
+        Failure.Cancelled -> R.string.update_cancelled
+    }

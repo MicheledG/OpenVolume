@@ -24,6 +24,8 @@ volume panel opens:
   Disturb access);
 - during a call, the call volume comes first;
 - English and Italian, also as Android's per-app language;
+- in the settings, check for a new version and install it, only when you ask
+  (the app uses the internet for nothing else);
 - the tile shows the volume and the active output (phone, headphones,
   Bluetooth) before you tap it;
   long-press it to open the panel already expanded;

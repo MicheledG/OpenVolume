@@ -24,7 +24,8 @@ it on the other edge. The owner asked for right, left and centre.
 The volume panel can be shown at the right edge, the left edge or the centre
 of the screen. The right edge is the default on phones; the centre is the
 default on tablets. At an edge the panel is a compact vertical slider for
-the selected stream with a mute control and an expand control; expanded it
+the selected stream with a mute control and an expand control, and no number
+for the level anywhere; expanded it
 shows every stream as a vertical slider side by side, the presets, the
 output and the settings. It slides in from its edge on a spring, follows a
 predictive back gesture toward the edge, and closes by itself a few seconds
@@ -46,11 +47,11 @@ by itself. The choice is made in a settings screen of the app.
    and Center otherwise.
 2. At Right and Left the panel window sits at that physical edge, vertically
    centred, with no dim; at Center it is the dimmed card.
-3. The collapsed edge panel shows the selected stream's vertical slider, its
-   percentage, a mute control and an expand control drawn as sliders, since
-   the panel grows sideways; expanded it shows one vertical slider per stream,
-   the presets, the output and the actions, with a collapse chevron pointing
-   at the panel's edge.
+3. The collapsed edge panel shows the selected stream's vertical slider, a
+   mute control and an expand control drawn as sliders, since the panel grows
+   sideways; expanded it shows one vertical slider per stream, the presets,
+   the output and the actions, with a collapse chevron pointing at the panel's
+   edge.
 4. Edge panels close by themselves after 3 s (6 s expanded, longer when
    an accessibility service asks for more time) without interaction; the
    centre dialog never does.
@@ -73,6 +74,10 @@ by itself. The choice is made in a settings screen of the app.
 12. The settings screen chooses the position with the same connected toggle
     group as the card, and its "Try" label ends where the rows' trailing
     labels end.
+13. Neither the edge panel nor the card shows a number, tick or mark for the
+    level; TalkBack reads it from the slider.
+14. A message over the panel does not change the panel's size, in any
+    position or font size (tests). Collapsing the edge panel drops it.
 7. Screenshots cover the centre card, the right panel collapsed and expanded
    and the left panel, in light, dark and font scales 1.3 and 2.0.
 8. Right and Left are physical edges, also with a right-to-left system
@@ -102,6 +107,7 @@ by itself. The choice is made in a settings screen of the app.
 | 2026-12-22 | r3 | Claude (agent) | UI sweep: visible settings button instead of the long press, sliders and chevron icons, physical edges in right-to-left layouts. |
 | 2026-12-22 | r4 | Claude (agent) | Sound settings moved from the panel footer to the settings screen; header icon is a button or absent. The owner asked for continued iteration and left the design to the agent; not reviewed by the owner. |
 | 2026-12-22 | r5 | Claude (agent) | Criteria 10 to 12. Long press opens expanded, as the owner asked in his field report of 2026-12-22; colours, toggle group and alignment fix what the report's recording showed. Design left to the agent; not reviewed by the owner. |
+| 2026-12-23 | r6 | Claude (agent) | Criteria 3, 13 and 14: the owner asked on 2026-12-23 to remove the percentages and to keep the panel's size when a preset is saved. A slider whose step depended on the finger's speed was considered and dropped by the owner. |
 
 ## Approvals
 

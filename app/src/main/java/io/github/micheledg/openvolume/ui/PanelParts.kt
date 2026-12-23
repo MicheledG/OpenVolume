@@ -22,6 +22,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,6 +45,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -70,7 +73,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -380,6 +382,18 @@ fun StreamSlider(
     }
 }
 
+/**
+ * The panel's message, over its bottom edge. It takes the panel's size and never gives it
+ * one: a panel must not grow when a message appears.
+ */
+@Composable
+internal fun BoxScope.PanelSnackbar(state: SnackbarHostState?) {
+    if (state == null) return
+    Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomCenter) {
+        SnackbarHost(state, Modifier.padding(8.dp))
+    }
+}
+
 /** One tap applies a preset; a long press saves the current volumes into it. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -551,20 +565,6 @@ fun AppSettingsButton(actions: PanelActions) {
     }
 }
 
-/** A percentage above a vertical slider: fixed width and tabular figures, so it never shifts. */
-@Composable
-fun PercentLabel(percent: Int) {
-    Text(
-        "$percent",
-        style = MaterialTheme.typography.titleMedium.tabular(),
-        color = MaterialTheme.colorScheme.primary,
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-        softWrap = false,
-        modifier = Modifier.width(56.dp),
-    )
-}
-
 /** One line that shrinks at large font sizes before it would be cut or wrap. */
 @Composable
 internal fun FittingText(text: String, style: TextStyle, color: Color = Color.Unspecified) {
@@ -577,5 +577,3 @@ internal fun FittingText(text: String, style: TextStyle, color: Color = Color.Un
         autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
     )
 }
-
-internal fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")

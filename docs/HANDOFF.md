@@ -8,11 +8,11 @@ public APIs only, no background work).
 
 ## Current state
 
-- **Released:** 0.4.0, tag `android-v0.4.0`, with `OpenVolume-0.4.0.apk` and
+- **Released:** 0.5.0, tag `android-v0.5.0`, with `OpenVolume-0.5.0.apk` and
   its `.sha256`: https://github.com/MicheledG/OpenVolume/releases
-  (signer `CN=OpenVolume`). 0.2.0 brought the edge panels, 0.3.0 the visible
-  settings button and the settings screen, 0.4.0 Italian, the ringer mode,
-  the call volume and a simpler panel.
+  (signer `CN=OpenVolume`). 0.2.0 brought the edge panels, 0.3.0 the settings
+  screen, 0.4.0 Italian, the ringer mode and the call volume, 0.5.0 the fast
+  tap, the expanded long press and readable colours.
 - **Built and shipped:** the Volume tile (subtitle with the media % and the
   active output), the volume dialog (media, ring, notification and alarm,
   haptic ticks, dynamic colours, mute), the Quiet/Normal/Loud presets that
@@ -20,13 +20,11 @@ public APIs only, no background work).
   output switcher through `MediaRouter2`, the Do Not Disturb access prompt,
   a static home-screen widget, launcher shortcuts, expressive motion with
   predictive back, and a two-column layout from 560 dp.
-- **On branch `round5`, not pushed:** from the owner's field report on 0.4.0:
-  a tap on the tile closes the shade and a long press opens the panel
-  expanded, the dialog is built after the activity's first frame, the colours
-  no longer use the secondary container, the add-tile offer goes once the
-  tile is added (plan item 0008).
+- **On branch `round6`, not pushed:** no percentages in the panel, a preset
+  message that does not widen it, and checking for and installing a new
+  version from the settings (`update/`, ADR 0013, plan item 0009).
 - **Pending:** the owner's field check on a real Pixel (below) and the
-  real-phone checks of plan items 0007 and 0008.
+  real-phone checks of plan items 0007, 0008 and 0009.
 - The 0.2 sweep (pull request on branch `feat/quality-sweep-edge-panels`,
   ADRs 0007-0009): the panel appears at the right edge (default on phones),
   the left edge or the centre (setting in `SettingsActivity`, reached by
@@ -60,6 +58,8 @@ Under `app/src/main/java/io/github/micheledg/openvolume/`:
 - `tile/` — the `TileService` and the helper that launches the dialog.
 - `ui/` — the Compose dialog, its window, the transparent activity, theme
   and launcher shortcuts.
+- `update/` — the update check and installer, the only code that uses the
+  network.
 - `widget/` — the `RemoteViews` widget.
 
 ## Build and check
@@ -150,6 +150,17 @@ Android platform limits found so far, and how the app deals with them:
 - **The system volume panel** opened by the hardware keys is not
   replaced; the keys follow the dialog's stream only while the dialog's
   activity is in front (ADR 0004).
+
+- **The tile after an upgrade.** After 0.4.0 to 0.5.0 the tap stayed slow
+  until the tile was removed and added again. A reading of AOSP's SystemUI
+  (not proven, and not necessarily what Android 17 does): the tile's
+  `PendingIntent` is kept only in SystemUI's memory and arrives with the first
+  `updateTile` of the new version, when Quick Settings opens;
+  `requestListeningState` works only for active tiles, so there is no public
+  refresh to add. Before Android 14's direct launch is in place the tap
+  reaches the service and logs "tile tap to dialog": if that line appears
+  after an upgrade, the `PendingIntent` was missing; if not, the slowness was
+  elsewhere (a new APK runs uncompiled for a while).
 
 ## Testing on the Pixel
 

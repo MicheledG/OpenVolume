@@ -9,6 +9,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,11 +27,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -69,6 +70,10 @@ fun EdgeVolumePanel(
     val shortScreen = config.screenHeightDp < 560
     val scrolls = config.fontScale > 1.3f
     val scroll = if (scrolls) Modifier.heightIn(max = (config.screenHeightDp - 32).dp).verticalScroll(rememberScrollState()) else Modifier
+    // Presets are saved in the expanded panel only; its message does not fit the narrow one.
+    LaunchedEffect(expanded) {
+        if (!expanded) snackbar?.currentSnackbarData?.dismiss()
+    }
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(28.dp),
@@ -88,12 +93,13 @@ fun EdgeVolumePanel(
                     CompactContent(ui, events, onExpandedChange, (config.screenHeightDp * 0.34f).coerceIn(120f, 260f).dp)
                 }
             }
-            if (snackbar != null) {
-                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(8.dp))
-            }
+            PanelSnackbar(snackbar)
         }
     }
 }
+
+/** A little more above than around, so the sliders do not crowd the top edge. */
+private val EXPANDED_PADDING = PaddingValues(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 20.dp)
 
 @Composable
 private fun CompactContent(ui: PanelUi, events: PanelEvents, onExpandedChange: (Boolean) -> Unit, sliderHeight: Dp) {
@@ -102,11 +108,11 @@ private fun CompactContent(ui: PanelUi, events: PanelEvents, onExpandedChange: (
     val volume = ui.volume
     val shown = volume.copy(index = drag.index ?: volume.index)
     Column(
-        Modifier.width(72.dp).padding(vertical = 12.dp),
+        // More room above: the slider has no padding of its own, the buttons below do.
+        Modifier.width(72.dp).padding(top = 20.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        PercentLabel(stream.percentOf(shown))
         StreamSlider(
             stream = stream,
             volume = volume,
@@ -162,7 +168,6 @@ private fun ExpandedContent(
                 val volume = ui.volume(stream)
                 val shown = volume.copy(index = drag.index ?: volume.index)
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    PercentLabel(stream.percentOf(shown))
                     StreamSlider(
                         stream = stream,
                         volume = volume,
@@ -195,13 +200,13 @@ private fun ExpandedContent(
         }
     }
     if (wide) {
-        Row(modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        Row(modifier.padding(EXPANDED_PADDING), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             sliders(Modifier.width((ui.streams.size * 58).coerceAtLeast(248).dp))
             rest(Modifier.width(300.dp))
         }
     } else {
         val screenWidth = LocalConfiguration.current.screenWidthDp
-        Column(modifier.width((screenWidth - 40).coerceAtMost(340).dp).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier.width((screenWidth - 40).coerceAtMost(340).dp).padding(EXPANDED_PADDING), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             sliders(Modifier.fillMaxWidth())
             rest(Modifier.fillMaxWidth())
         }

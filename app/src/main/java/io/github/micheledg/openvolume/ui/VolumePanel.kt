@@ -24,7 +24,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -95,10 +94,9 @@ fun VolumePanel(
                             )
                             Spacer(Modifier.width(12.dp))
                         }
-                        // At large font sizes the title takes its own line: beside the icon and the
-                        // percentage a long word is broken in two.
-                        if (scrolls) Spacer(Modifier.weight(1f)) else title(Modifier.weight(1f))
-                        Text("${stream.percentOf(shown)}%", style = MaterialTheme.typography.titleLarge.tabular(), color = MaterialTheme.colorScheme.primary)
+                        // At large font sizes the title takes its own line: beside the icon a long
+                        // word is broken in two.
+                        if (!scrolls) title(Modifier.weight(1f))
                     }
                     if (scrolls) title(Modifier.fillMaxWidth())
                 }
@@ -176,9 +174,7 @@ fun VolumePanel(
                     }
                 }
             }
-            if (snackbar != null) {
-                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(8.dp))
-            }
+            PanelSnackbar(snackbar)
         }
     }
 }
