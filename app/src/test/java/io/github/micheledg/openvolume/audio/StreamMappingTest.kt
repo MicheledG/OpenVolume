@@ -2,7 +2,6 @@
 package io.github.micheledg.openvolume.audio
 
 import android.media.AudioDeviceInfo
-import io.github.micheledg.openvolume.settings.PanelPosition
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -52,12 +51,5 @@ class StreamMappingTest {
         assertEquals(OutputKind.Bluetooth, outputKindFor(AudioDeviceInfo.TYPE_BLE_HEADSET))
         assertEquals(OutputKind.Usb, outputKindFor(AudioDeviceInfo.TYPE_USB_HEADSET))
         assertEquals(OutputKind.Other, outputKindFor(AudioDeviceInfo.TYPE_HDMI))
-    }
-
-    @Test
-    fun theDefaultPositionDependsOnTheScreenSize() {
-        assertEquals(PanelPosition.Right, PanelPosition.defaultFor(411))
-        assertEquals(PanelPosition.Right, PanelPosition.defaultFor(599))
-        assertEquals(PanelPosition.Center, PanelPosition.defaultFor(600))
     }
 }

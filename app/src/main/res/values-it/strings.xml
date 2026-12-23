@@ -27,7 +27,7 @@
     <string name="output_other">Uscita esterna</string>
     <string name="output_unavailable">Il selettore dell\'uscita non è disponibile su questo telefono</string>
 
-    <string name="dnd_blocked">Non disturbare è attivo. Consenti a OpenVolume di cambiare questo volume.</string>
+    <string name="dnd_blocked">Non disturbare è attivo. Consenti a OpenVolume di cambiare suoneria e notifiche.</string>
     <string name="dnd_allow">Consenti</string>
 
     <string name="mute_stream">Disattiva audio: %1$s</string>
@@ -57,7 +57,6 @@
     <string name="settings_position">Posizione del pannello</string>
     <string name="position_right">Destra</string>
     <string name="position_left">Sinistra</string>
-    <string name="position_center">Centro</string>
     <string name="settings_try">Prova</string>
     <string name="settings_try_description">Mostra il pannello del volume</string>
     <string name="settings_title">Impostazioni</string>
@@ -70,7 +69,6 @@
     <string name="settings_reset_presets">Ripristina preimpostazioni</string>
     <string name="presets_reset_done">Preimpostazioni ripristinate</string>
     <string name="settings_version">Versione</string>
-    <string name="done">Fine</string>
     <string name="add_tile">Aggiungi a Impostazioni rapide</string>
     <string name="tile_description">Volume %1$d percento</string>
     <string name="tile_description_output">Volume %1$d percento, in riproduzione su %2$s</string>

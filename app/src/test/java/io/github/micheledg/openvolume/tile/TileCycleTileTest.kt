@@ -11,6 +11,9 @@ import android.service.quicksettings.Tile
 import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.audio.AudioStream
 import io.github.micheledg.openvolume.audio.DEFAULT_PRESETS
+import io.github.micheledg.openvolume.audio.PRESET_STREAMS
+import io.github.micheledg.openvolume.audio.Preset
+import io.github.micheledg.openvolume.audio.PresetStore
 import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.audio.matches
 import io.github.micheledg.openvolume.settings.SettingsStore
@@ -120,6 +123,16 @@ class TileCycleTileTest {
         every { service.startForegroundService(any()) } throws IllegalStateException("not allowed")
         service.onClick()
         assertTrue(matches("quiet"))
+    }
+
+    @Test
+    fun resettingThePresetsDoesNotStopTheCycle() {
+        val store = PresetStore(service)
+        store.save(Preset("quiet", PRESET_STREAMS.associateWith { 40 }))
+        service.onClick()
+        store.resetAll()
+        service.onClick()
+        assertTrue(matches("normal"))
     }
 
     @Test

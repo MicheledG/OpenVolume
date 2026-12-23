@@ -39,6 +39,8 @@ import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.audio.AudioStream
 import io.github.micheledg.openvolume.audio.PRESET_STREAMS
 import io.github.micheledg.openvolume.audio.PresetStore
+import io.github.micheledg.openvolume.audio.TileApply
+import io.github.micheledg.openvolume.audio.presetIndexes
 import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.audio.VolumeModel
 import io.github.micheledg.openvolume.audio.Preset
@@ -46,6 +48,7 @@ import io.github.micheledg.openvolume.audio.isHeadphones
 import io.github.micheledg.openvolume.audio.matchingPreset
 import io.github.micheledg.openvolume.audio.presetFromCurrent
 import io.github.micheledg.openvolume.settings.PanelPosition
+import io.github.micheledg.openvolume.settings.SettingsStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -53,7 +56,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * The panel bound to the real audio state: it reads back every change, follows changes made
- * elsewhere while it is on screen, and closes by itself at an edge (see
+ * elsewhere while it is on screen, and closes by itself (see
  * adr/0007-volume-panel-position.md and adr/0008-real-volume-and-fresh-tile.md).
  * [shown] turns true once the window has focus, which is when the entrance starts.
  */
@@ -78,8 +81,10 @@ fun VolumeDialogContent(
     // Unknown until the output is: the first lookup waits for the first frame.
     val headphones = model.output.isHeadphones
     var presets by remember(headphones) { mutableStateOf(store.all(headphones)) }
-    // Set when a preset could not change ring or notification because of Do Not Disturb.
-    var presetBlocked by remember { mutableStateOf(false) }
+    // The last preset picked anywhere: the tile names it, and the panel highlights the same one
+    // when two presets hold the same volumes.
+    val settings = remember { SettingsStore(context) }
+    var picked by remember { mutableStateOf(settings.lastTileApply?.preset) }
 
     DisposableEffect(controller) {
         val handle = controller.observe {
@@ -124,17 +129,17 @@ fun VolumeDialogContent(
         }
     }
 
-    // Edge panels close when nothing happens for a few seconds; the card never does.
+    // The panel closes when nothing happens for a few seconds. While it offers to add the tile
+    // it waits: that is a first launch, and Android's own question may be on top of it.
     val holding = snackbar.currentSnackbarData != null
-    if (position.isEdge) {
-        LaunchedEffect(expanded, holding, closing) {
-            if (holding || closing) return@LaunchedEffect
-            val timeout = autoDismissMillis(context, expanded)
-            while (true) {
-                if (withTimeoutOrNull(timeout) { model.activity.receive() } == null) {
-                    closing = true
-                    break
-                }
+    val offering = expanded && actions.addTile != null
+    LaunchedEffect(expanded, holding, closing, offering) {
+        if (holding || closing || offering) return@LaunchedEffect
+        val timeout = autoDismissMillis(context, expanded)
+        while (true) {
+            if (withTimeoutOrNull(timeout) { model.activity.receive() } == null) {
+                closing = true
+                break
             }
         }
     }
@@ -145,9 +150,8 @@ fun VolumeDialogContent(
         volumes = model.volumes,
         output = model.output,
         blocked = model.blocked,
-        dndNotice = model.selected in model.blocked || (presetBlocked && AudioStream.Ring in model.blocked),
         presets = presets,
-        activePreset = matchingPreset(presets, model.volumes, model.ringer)?.id,
+        activePreset = matchingPreset(presets, model.volumes, model.ringer, picked)?.id,
         fixed = model.volumeFixed,
         streams = model.streams,
         ringer = model.ringer,
@@ -171,13 +175,21 @@ fun VolumeDialogContent(
             }
 
             override fun onPreset(preset: Preset) {
-                presetBlocked = model.applyPreset(preset)
+                model.applyPreset(preset)
+                remember(preset)
+            }
+
+            private fun remember(preset: Preset) {
+                picked = preset.id
+                val held = PRESET_STREAMS.associateWith { model.volume(it) }
+                settings.lastTileApply = TileApply(preset.id, presetIndexes(held))
             }
 
             override fun onSavePreset(preset: Preset) {
                 val previous = store.snapshot()
                 store.save(presetFromCurrent(preset.id, presetVolumes, model.ringer), headphones)
                 presets = store.all(headphones)
+                remember(preset)
                 view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 model.touch()
                 val name = resources.getString(preset.label)
@@ -208,16 +220,9 @@ fun VolumeDialogContent(
     val panelModifier = Modifier
         .graphicsLayer {
             val a = appear.value
-            if (position == PanelPosition.Center) {
-                val scale = (0.9f + 0.1f * a) * (1f - 0.1f * backProgress)
-                scaleX = scale
-                scaleY = scale
-                alpha = a.coerceIn(0f, 1f)
-            } else {
-                val dir = if (position == PanelPosition.Right) 1f else -1f
-                translationX = dir * ((1f - a) * (size.width + 24.dp.toPx()) + backProgress * 48.dp.toPx())
-                alpha = (a * 2f).coerceIn(0f, 1f)
-            }
+            val dir = if (position == PanelPosition.Right) 1f else -1f
+            translationX = dir * ((1f - a) * (size.width + 24.dp.toPx()) + backProgress * 48.dp.toPx())
+            alpha = (a * 2f).coerceIn(0f, 1f)
         }
         // A tap on the panel itself is not a tap outside it.
         .pointerInput(Unit) { detectTapGestures { } }
@@ -226,7 +231,7 @@ fun VolumeDialogContent(
         Modifier
             .fillMaxWidth()
             .pointerInput(Unit) {
-                // Any touch counts as interaction; a tap on the empty window closes an edge panel.
+                // Any touch counts as interaction; a tap on the empty window closes the panel.
                 awaitPointerEventScope {
                     while (true) {
                         awaitPointerEvent(PointerEventPass.Initial)
@@ -234,17 +239,13 @@ fun VolumeDialogContent(
                     }
                 }
             }
-            .pointerInput(position) { if (position.isEdge) detectTapGestures { closing = true } },
+            .pointerInput(Unit) { detectTapGestures { closing = true } },
         contentAlignment = panelAlignment(position),
     ) {
-        if (position == PanelPosition.Center) {
-            VolumePanel(ui, panelActions, panelModifier, events, snackbar)
-        } else {
-            EdgeVolumePanel(
-                ui, panelActions, expanded, { expanded = it },
-                panelModifier.padding(horizontal = 12.dp, vertical = 8.dp), events, snackbar, position,
-            )
-        }
+        EdgeVolumePanel(
+            ui, panelActions, expanded, { expanded = it },
+            panelModifier.padding(horizontal = 12.dp, vertical = 8.dp), events, snackbar, position,
+        )
     }
 }
 
@@ -252,5 +253,4 @@ fun VolumeDialogContent(
 internal fun panelAlignment(position: PanelPosition): Alignment = when (position) {
     PanelPosition.Right -> AbsoluteAlignment.CenterRight
     PanelPosition.Left -> AbsoluteAlignment.CenterLeft
-    PanelPosition.Center -> Alignment.Center
 }

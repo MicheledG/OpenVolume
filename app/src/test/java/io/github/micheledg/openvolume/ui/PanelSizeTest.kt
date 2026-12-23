@@ -51,11 +51,7 @@ class PanelSizeTest(private val position: PanelPosition, private val expanded: B
             CompositionLocalProvider(LocalConfiguration provides config, LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 OpenVolumeTheme(dynamic = false) {
                     val tag = Modifier.testTag("panel")
-                    if (position == PanelPosition.Center) {
-                        VolumePanel(ui, NoActions, tag, snackbar = snackbar)
-                    } else {
-                        EdgeVolumePanel(ui, NoActions, expanded, {}, tag, snackbar = snackbar, position = position)
-                    }
+                    EdgeVolumePanel(ui, NoActions, expanded, {}, tag, snackbar = snackbar, position = position)
                 }
             }
         }
@@ -65,7 +61,7 @@ class PanelSizeTest(private val position: PanelPosition, private val expanded: B
         }
         compose.waitForIdle()
         // The narrow panel has no presets to save and drops the message at once.
-        if (position == PanelPosition.Center || expanded) compose.onNodeWithText("Saved to Quiet").assertExists()
+        if (expanded) compose.onNodeWithText("Saved to Quiet").assertExists()
         assertEquals(before, compose.onNodeWithTag("panel").fetchSemanticsNode().size)
     }
 
@@ -74,7 +70,6 @@ class PanelSizeTest(private val position: PanelPosition, private val expanded: B
         @Parameters(name = "{0} expanded={1} font={2}")
         fun cases(): List<Array<Any>> = listOf(1f, 1.3f, 2f).flatMap { font ->
             listOf(
-                arrayOf<Any>(PanelPosition.Center, false, font),
                 arrayOf<Any>(PanelPosition.Right, false, font),
                 arrayOf<Any>(PanelPosition.Right, true, font),
                 arrayOf<Any>(PanelPosition.Left, false, font),

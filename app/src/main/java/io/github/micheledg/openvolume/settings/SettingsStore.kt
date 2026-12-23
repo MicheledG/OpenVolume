@@ -11,29 +11,29 @@ import io.github.micheledg.openvolume.audio.PRESET_STREAMS
 import io.github.micheledg.openvolume.audio.TileApply
 import io.github.micheledg.openvolume.audio.parseStreamOrder
 
-/** Where the volume panel appears (see adr/0007-volume-panel-position.md). */
-enum class PanelPosition {
-    Right, Left, Center;
-
-    val isEdge: Boolean get() = this != Center
-
-    companion object {
-        /** Phones get the edge panel next to the volume keys; tablets the card. */
-        fun defaultFor(smallestWidthDp: Int): PanelPosition = if (smallestWidthDp < 600) Right else Center
-    }
-}
+/** The edge the volume panel appears at (see adr/0007-volume-panel-position.md). */
+enum class PanelPosition { Right, Left }
 
 /** The app's few settings, plain SharedPreferences read on demand. */
 class SettingsStore(private val context: Context) : MuteMemory {
     private val prefs: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    /** The chosen position, or the default for this screen while none was chosen. */
+    /**
+     * The chosen edge; the right one, next to the volume keys, while none was chosen. A value
+     * this version does not know, as the centre of 0.8.0, reads as none.
+     */
     fun position(): PanelPosition =
         prefs.getString(KEY_POSITION, null)?.let { saved -> PanelPosition.entries.firstOrNull { it.name == saved } }
-            ?: PanelPosition.defaultFor(context.resources.configuration.smallestScreenWidthDp)
+            ?: PanelPosition.Right
 
+    /**
+     * The panel mirrors when it changes edge, so a chosen order of the volumes mirrors with it:
+     * what was next to the edge stays next to it (see adr/0015-order-of-the-volumes.md).
+     */
     fun setPosition(position: PanelPosition) {
+        val mirrored = if (position != position() && prefs.contains(KEY_ORDER)) streamOrder().reversed() else null
         prefs.edit().putString(KEY_POSITION, position.name).apply()
+        mirrored?.let(::setStreamOrder)
     }
 
     /** Whether the Volume tile is in Quick Settings, as far as its service has been told. */

@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.micheledg.openvolume.settings.PanelPosition
 import io.github.micheledg.openvolume.settings.SettingsStore
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,8 +28,48 @@ class SettingsStoreTest {
 
     @Test
     @Config(qualifiers = "w800dp-h1280dp")
-    fun aTabletStartsOnTheCenterCard() {
-        assertEquals(PanelPosition.Center, SettingsStore(context).position())
+    fun aTabletStartsOnTheRightEdgeToo() {
+        assertEquals(PanelPosition.Right, SettingsStore(context).position())
+    }
+
+    private fun prefs() = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    private val chosen = listOf(AudioStream.Ring, AudioStream.Media, AudioStream.Alarm, AudioStream.Notification)
+
+    @Test
+    fun theChosenOrderMirrorsWithTheEdge() {
+        val store = SettingsStore(context)
+        store.setStreamOrder(chosen)
+        store.setPosition(PanelPosition.Right)
+        assertEquals("the same edge again", chosen, store.streamOrder())
+        store.setPosition(PanelPosition.Left)
+        assertEquals(chosen.reversed(), store.streamOrder())
+        store.setPosition(PanelPosition.Left)
+        assertEquals(chosen.reversed(), store.streamOrder())
+        store.setPosition(PanelPosition.Right)
+        assertEquals(chosen, store.streamOrder())
+    }
+
+    @Test
+    fun withoutAChosenOrderChangingEdgeStoresNone() {
+        val store = SettingsStore(context)
+        store.setPosition(PanelPosition.Left)
+        store.setPosition(PanelPosition.Right)
+        assertFalse(prefs().contains("streamOrder"))
+        assertEquals(DEFAULT_STREAM_ORDER.reversed(), store.streamOrder())
+    }
+
+    /** An update from 0.8.0, which had a centre position. */
+    @Test
+    fun aStoredCentreReadsAsTheRightEdgeAndKeepsTheOrder() {
+        prefs().edit().putString("position", "Center").putString("streamOrder", chosen.joinToString(",") { it.name }).commit()
+        val store = SettingsStore(context)
+        assertEquals(PanelPosition.Right, store.position())
+        assertEquals(chosen, store.streamOrder())
+        store.setPosition(PanelPosition.Right)
+        assertEquals(chosen, store.streamOrder())
+        store.setPosition(PanelPosition.Left)
+        assertEquals(chosen.reversed(), store.streamOrder())
     }
 
     @Test

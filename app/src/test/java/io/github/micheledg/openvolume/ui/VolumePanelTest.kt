@@ -12,8 +12,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.click
 import io.github.micheledg.openvolume.audio.AudioStream
@@ -41,7 +40,7 @@ class VolumePanelTest {
     private val applied = mutableListOf<Int>()
 
     /** [accept] decides what Android holds after a request: the default follows it like AudioManager. */
-    private fun panel(start: Int, edge: Boolean = false, accept: (Int) -> Int = { it }) {
+    private fun panel(start: Int, accept: (Int) -> Int = { it }) {
         compose.setContent {
             var index by remember { mutableStateOf(start) }
             val events = object : PanelEvents {
@@ -53,8 +52,7 @@ class VolumePanelTest {
             }
             val ui = PanelUi.of(AudioStream.Media, StreamVolume(index, 0, 15))
             OpenVolumeTheme(dynamic = false) {
-                if (edge) EdgeVolumePanel(ui, NoActions, expanded = false, onExpandedChange = {}, events = events)
-                else VolumePanel(ui, NoActions, events = events)
+                EdgeVolumePanel(ui, NoActions, expanded = false, onExpandedChange = {}, events = events)
             }
         }
     }
@@ -65,7 +63,7 @@ class VolumePanelTest {
     @Test
     fun draggingSetsEveryStepOnTheWay() {
         panel(start = 5)
-        compose.onNodeWithContentDescription("Media volume").performTouchInput { swipeRight(startX = centerX, endX = right) }
+        compose.onNodeWithContentDescription("Media volume").performTouchInput { swipeUp(startY = centerY, endY = top) }
         compose.waitForIdle()
         assertTrue("no volume set: $applied", applied.isNotEmpty())
         assertEquals(15, applied.last())
@@ -75,7 +73,7 @@ class VolumePanelTest {
     @Test
     fun draggingDownReachesZero() {
         panel(start = 5)
-        compose.onNodeWithContentDescription("Media volume").performTouchInput { swipeLeft(startX = centerX, endX = left) }
+        compose.onNodeWithContentDescription("Media volume").performTouchInput { swipeDown(startY = centerY, endY = bottom) }
         compose.waitForIdle()
         assertEquals(0, applied.last())
     }
@@ -83,25 +81,24 @@ class VolumePanelTest {
     @Test
     fun tappingTheTrackSetsThatStep() {
         panel(start = 0)
-        compose.onNodeWithContentDescription("Media volume").performTouchInput { click(percentOffset(0.75f, 0.5f)) }
+        compose.onNodeWithContentDescription("Media volume").performTouchInput { click(percentOffset(0.5f, 0.25f)) }
         compose.waitForIdle()
         assertTrue("no volume set: $applied", applied.isNotEmpty())
         assertTrue("tap at 75 %: ${applied.last()}", applied.last() in 10..12)
     }
 
     @Test
-    fun theVerticalSliderDragsUpToTheMaximum() {
-        panel(start = 3, edge = true)
+    fun aDragToTheTopReachesTheMaximum() {
+        panel(start = 3)
         compose.onNodeWithContentDescription("Media volume").performTouchInput { swipeUp(startY = height * 0.9f, endY = 0f) }
         compose.waitForIdle()
         assertEquals("applied $applied", 15, applied.last())
         stateOfSlider("100 percent")
     }
-
     @Test
     fun theSliderShowsTheVolumeAndroidKeptWhenItIgnoresTheRequest() {
         panel(start = 5, accept = { 5 })
-        compose.onNodeWithContentDescription("Media volume").performTouchInput { swipeRight(startX = centerX, endX = right) }
+        compose.onNodeWithContentDescription("Media volume").performTouchInput { swipeUp(startY = centerY, endY = top) }
         compose.waitForIdle()
         assertTrue(applied.isNotEmpty())
         stateOfSlider("33 percent")
@@ -118,8 +115,8 @@ class VolumePanelTest {
         var toggled = 0
         compose.setContent {
             OpenVolumeTheme(dynamic = false) {
-                VolumePanel(
-                    PanelUi.of(AudioStream.Media, StreamVolume(4, 0, 15)), NoActions,
+                EdgeVolumePanel(
+                    PanelUi.of(AudioStream.Media, StreamVolume(4, 0, 15)), NoActions, expanded = false, onExpandedChange = {},
                     events = object : PanelEvents { override fun onToggleMute(stream: AudioStream) { toggled++ } },
                 )
             }

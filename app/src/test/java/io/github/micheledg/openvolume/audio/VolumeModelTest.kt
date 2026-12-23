@@ -202,6 +202,15 @@ class VolumeModelTest {
     }
 
     @Test
+    fun aSilentPresetRefusedSaysSoWithoutDisablingTheRing() {
+        backend.policyAccess = false
+        val silent = Preset("quiet", PRESET_STREAMS.associateWith { 0 }, silent = true)
+        assertTrue(model.applyPreset(silent))
+        assertTrue(model.silentRefused)
+        assertFalse(AudioStream.Ring in model.blocked)
+    }
+
+    @Test
     fun doNotDisturbWithoutAccessKeepsTheRingerMode() {
         backend.blocked += AudioStream.Ring
         model.cycleRinger()

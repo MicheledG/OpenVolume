@@ -7,6 +7,7 @@ import android.service.quicksettings.TileService
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.settings.PanelPosition
@@ -79,6 +80,28 @@ class VolumeDialogActivityTest {
         assertExpanded(false)
     }
 
+    private val launch = Intent(context, VolumeDialogActivity::class.java).setAction(Intent.ACTION_MAIN)
+
+    @Test
+    fun aLaunchOffersTheTileAndWaitsForTheAnswer() {
+        controller(launch).setup()
+        settle()
+        compose.onNodeWithText("Add to Quick Settings").assertExists()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(30))
+        compose.mainClock.advanceTimeBy(30_000)
+        compose.waitForIdle()
+        assertTrue(ShadowDialog.getLatestDialog().isShowing)
+    }
+
+    @Test
+    fun aLaunchWithTheTileThereIsTheCompactPanel() {
+        SettingsStore(context).tileAdded = true
+        controller(launch).setup()
+        settle()
+        assertExpanded(false)
+        compose.onNodeWithText("Add to Quick Settings").assertDoesNotExist()
+    }
+
     @Test
     fun aLongPressOnTheTileOpensThePanelExpanded() {
         controller(longPress).setup()
@@ -96,6 +119,15 @@ class VolumeDialogActivityTest {
     }
 
     @Test
+    fun aPresetPickedInThePanelIsTheTilesLast() {
+        controller(longPress).setup()
+        settle()
+        compose.onNodeWithText("Loud").performClick()
+        compose.waitForIdle()
+        assertEquals("loud", SettingsStore(context).lastTileApply?.preset)
+    }
+
+    @Test
     fun theExpandedPanelSurvivesRecreation() {
         val activity = controller(longPress).setup()
         settle()
@@ -110,6 +142,8 @@ class VolumeDialogActivityTest {
         settle()
         assertNull(ShadowDialog.getLatestDialog())
         assertTrue(activity.get().isFinishing)
+        // The tile goes on from here.
+        assertEquals("quiet", SettingsStore(context).lastTileApply?.preset)
     }
 
     @Test

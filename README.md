@@ -5,17 +5,17 @@ dialogs. Swipe down and tap the **Volume** tile to go to the next preset
 (Quiet, Normal, Loud) without leaving Quick Settings; long-press it to open the
 volume panel:
 
-- at the right edge next to the volume keys (the default on phones), at the
-  left edge for left-handed use, or as a card in the centre; expand an edge
-  panel for every stream as vertical sliders side by side. The gear opens
-  the settings, where the position is chosen; edge panels close by
-  themselves;
-- media volume by default, with ring, notification and alarm one tap away;
+- at the right edge next to the volume keys, or at the left edge for
+  left-handed use; expand it for every stream as vertical sliders side by
+  side. The gear opens the settings, where the edge is chosen; the panel
+  closes by itself;
+- media volume by default, with ring, notification and alarm one tap away
+  in the expanded panel;
   the sliders move one step at a time and show the volume Android really has;
 - the volume keys move the stream on screen while the panel is open;
 - a haptic tick at every step, the wallpaper's colours, Material 3
   Expressive motion, and predictive back;
-- two columns in landscape and on tablets;
+- two columns when the phone is held sideways;
 - the output row opens Android's own output switcher, to move sound to
   your headphones or speaker;
 - presets — Quiet, Normal, Loud — for media, ring and notifications in one
@@ -23,7 +23,8 @@ volume panel:
 - presets have a lower media level on headphones, saved apart from the speaker's;
 - in the settings, choose which presets a tap on the tile goes through (with
   none, a tap opens the panel);
-- drag the volumes into your own order in the settings;
+- drag the volumes into your own order in the settings; the order mirrors
+  when the panel changes edge;
 - tap a slider's icon to mute (the icon shows crossed out) and again to
   restore the same level; the ring
   icon goes from ring to vibrate to silent and back (silent needs Do Not
@@ -51,8 +52,7 @@ Made for a Pixel on Android 16 and later; it runs on Android 12 and later.
   <img src="docs/screenshots/panel-right.png" width="120" alt="The volume panel at the right edge, collapsed">
   <img src="docs/screenshots/panel-right-expanded.png" width="240" alt="The right-edge panel expanded: every stream, presets and output">
   <img src="docs/screenshots/panel-left.png" width="120" alt="The volume panel at the left edge, in dark mode">
-  <img src="docs/screenshots/dialog.png" width="240" alt="The centred volume card: media volume slider, stream toggles, output and Done">
-  <img src="docs/screenshots/output-switcher.png" width="240" alt="Android's output switcher opened from the dialog">
+  <img src="docs/screenshots/output-switcher.png" width="240" alt="Android's output switcher opened from the panel">
   <img src="docs/screenshots/do-not-disturb.png" width="240" alt="Ring volume during Do Not Disturb, asking for access">
 </p>
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.micheledg.openvolume.ui
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.platform.LocalConfiguration
 import android.content.Context
 import android.os.Build
@@ -42,7 +43,6 @@ import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.SnackbarHost
@@ -137,7 +137,6 @@ data class PanelUi(
     val volumes: Map<AudioStream, StreamVolume>,
     val output: Output? = null,
     val blocked: Set<AudioStream> = emptySet(),
-    val dndNotice: Boolean = false,
     val presets: List<Preset> = DEFAULT_PRESETS,
     val activePreset: String? = null,
     val fixed: Boolean = false,
@@ -149,7 +148,7 @@ data class PanelUi(
 
     fun volume(stream: AudioStream): StreamVolume = volumes.getValue(stream)
 
-    /** The icon of a stream's button or segment: for ring it shows the ringer mode. */
+    /** The icon of a stream's button: for ring it shows the ringer mode. */
     @DrawableRes
     fun icon(stream: AudioStream): Int = when {
         stream != AudioStream.Ring -> stream.icon
@@ -173,7 +172,6 @@ data class PanelUi(
             },
             output = output,
             blocked = if (blocked) setOf(selected) else emptySet(),
-            dndNotice = blocked,
             activePreset = activePreset,
         )
     }
@@ -285,7 +283,7 @@ class DragState {
 }
 
 /**
- * A slider with one position per volume step, horizontal or vertical. A drag or a tap sets the
+ * A vertical slider with one position per volume step. A drag or a tap sets the
  * stream through [onChange], which returns the index Android holds afterwards; the thumb shows
  * that index, so a request Android clamps or ignores is visible at once. One haptic tick per step.
  */
@@ -296,7 +294,6 @@ fun StreamSlider(
     volume: StreamVolume,
     drag: DragState,
     enabled: Boolean,
-    vertical: Boolean,
     onChange: (Int) -> Int,
     modifier: Modifier = Modifier,
 ) {
@@ -344,52 +341,28 @@ fun StreamSlider(
         contentDescription = label
         stateDescription = state
     }
-    if (vertical) {
-        VerticalSlider(
-            state = slider,
-            onValueChange = onValueChange,
-            onValueChangeFinished = onFinished,
-            enabled = enabled,
-            // Louder at the top, as on every volume panel (the default puts the minimum there).
-            // Louder at the top, as on every volume panel.
-            topToBottom = false,
-            interactionSource = interaction,
-            modifier = modifier.then(semantic),
-            thumb = { SliderDefaults.Thumb(interactionSource = interaction, enabled = enabled, thumbSize = DpSize(52.dp, 4.dp)) },
-            track = { s ->
-                SliderDefaults.Track(
-                    sliderState = s,
-                    enabled = enabled,
-                    colors = colors,
-                    modifier = Modifier.width(40.dp),
-                    drawStopIndicator = null,
-                    drawTick = { _, _ -> },
-                    trackInsideCornerSize = 4.dp,
-                )
-            },
-        )
-    } else {
-        Slider(
-            state = slider,
-            onValueChange = onValueChange,
-            onValueChangeFinished = onFinished,
-            enabled = enabled,
-            interactionSource = interaction,
-            modifier = modifier.then(semantic),
-            thumb = { SliderDefaults.Thumb(interactionSource = interaction, enabled = enabled, thumbSize = DpSize(4.dp, 52.dp)) },
-            track = { s ->
-                SliderDefaults.Track(
-                    sliderState = s,
-                    enabled = enabled,
-                    colors = colors,
-                    modifier = Modifier.height(40.dp),
-                    drawStopIndicator = null,
-                    drawTick = { _, _ -> },
-                    trackInsideCornerSize = 4.dp,
-                )
-            },
-        )
-    }
+    VerticalSlider(
+        state = slider,
+        onValueChange = onValueChange,
+        onValueChangeFinished = onFinished,
+        enabled = enabled,
+        // Louder at the top, as on every volume panel (the default puts the minimum there).
+        topToBottom = false,
+        interactionSource = interaction,
+        modifier = modifier.then(semantic),
+        thumb = { SliderDefaults.Thumb(interactionSource = interaction, enabled = enabled, thumbSize = DpSize(52.dp, 4.dp)) },
+        track = { s ->
+            SliderDefaults.Track(
+                sliderState = s,
+                enabled = enabled,
+                colors = colors,
+                modifier = Modifier.width(40.dp),
+                drawStopIndicator = null,
+                drawTick = { _, _ -> },
+                trackInsideCornerSize = 4.dp,
+            )
+        },
+    )
 }
 
 /**
@@ -415,8 +388,12 @@ fun PresetRow(
     modifier: Modifier = Modifier,
 ) {
     val saveLabel = stringResource(R.string.preset_save_action)
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        presets.forEach { preset ->
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+    // One size for the three names, so that the buttons stay alike.
+    val names = presets.map { stringResource(it.label) }
+    val style = sharedStyle(names, (maxWidth - 16.dp) / presets.size - 12.dp, MaterialTheme.typography.labelLarge)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        presets.forEachIndexed { i, preset ->
             val selected = preset.id == active
             val container by animateColorAsState(
                 if (selected) MaterialTheme.colorScheme.primary else tinted(CONTAINER_TINT),
@@ -439,10 +416,11 @@ fun PresetRow(
                     .semantics { this.selected = selected },
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp)) {
-                    FittingText(stringResource(preset.label), MaterialTheme.typography.labelLarge)
+                    Text(names[i], style = style, maxLines = 1, softWrap = false)
                 }
             }
         }
+    }
     }
 }
 
