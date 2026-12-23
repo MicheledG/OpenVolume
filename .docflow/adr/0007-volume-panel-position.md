@@ -51,7 +51,8 @@ by itself. The choice is made in a settings screen of the app.
    mute control and an expand control drawn as sliders, since the panel grows
    sideways; expanded it shows one vertical slider per stream, the presets,
    the output and the actions, with a collapse chevron pointing at the panel's
-   edge.
+   edge. The expanded sliders are in the
+   order chosen in adr/0015-order-of-the-volumes.md.
 4. Edge panels close by themselves after 3 s (6 s expanded, longer when
    an accessibility service asks for more time) without interaction; the
    centre dialog never does.
@@ -108,6 +109,7 @@ by itself. The choice is made in a settings screen of the app.
 | 2026-12-22 | r4 | Claude (agent) | Sound settings moved from the panel footer to the settings screen; header icon is a button or absent. The owner asked for continued iteration and left the design to the agent; not reviewed by the owner. |
 | 2026-12-22 | r5 | Claude (agent) | Criteria 10 to 12. Long press opens expanded, as the owner asked in his field report of 2026-12-22; colours, toggle group and alignment fix what the report's recording showed. Design left to the agent; not reviewed by the owner. |
 | 2026-12-23 | r6 | Claude (agent) | Criteria 3, 13 and 14: the owner asked on 2026-12-23 to remove the percentages and to keep the panel's size when a preset is saved. A slider whose step depended on the finger's speed was considered and dropped by the owner. |
+| 2026-12-23 | r7 | Claude (agent) | Criterion 3: the expanded panel follows the order of ADR 0015. |
 
 ## Approvals
 

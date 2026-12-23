@@ -68,7 +68,8 @@ closed.
 
 ## Acceptance criteria
 
-1. Tapping the tile closes Quick Settings and opens the volume dialog in a
+1. With no preset on the tile (adr/0014-tile-tap-cycles-presets.md), tapping
+   the tile closes Quick Settings and opens the volume dialog in a
    translucent activity, on every supported version. On Android 14 and later
    the tile carries the activity's `PendingIntent`
    (`Tile.setActivityLaunchForClick`), so Quick Settings starts it without
@@ -89,9 +90,9 @@ closed.
 6. The whole output row opens the system output switcher through
    `MediaRouter2` / `SystemOutputSwitcherDialogController`; no
    SystemUI-private intent or broadcast is sent by OpenVolume's code.
-7. The tile's subtitle shows the media volume as a percentage and the name
-   of the active output, refreshed whenever the shade is opened and while it
-   stays open.
+7. The tile's subtitle shows the preset the volumes match, else the media
+   volume as a percentage, and the name of the active output, refreshed
+   whenever the shade is opened and while it stays open.
 8. With Do Not Disturb on and no notification policy access, the ring and
    notification sliders are disabled and the dialog offers a button to the
    access setting; no `SecurityException` reaches the user.
@@ -134,6 +135,7 @@ closed.
 | 2026-12-09 | r4 | Claude (agent) | Status Accepted → Implemented: its work item shipped to main. |
 | 2026-12-22 | r5 | Claude (agent) | Criterion 6: the output row is the button. The owner asked for continued iteration and left the design to the agent; not reviewed by the owner. |
 | 2026-12-22 | r6 | Claude (agent) | Criteria 1, 2 and 10. The owner asked in his field report of 2026-12-22 that a tap close the shade at once and open the volume control, and a long press open it expanded. The dialog over the shade on Android 12 to 15 (`showDialog`) is gone, so those versions behave like 16 and a locked phone needs unlocking. Design left to the agent; not reviewed by the owner. |
+| 2026-12-23 | r7 | Claude (agent) | Criteria 1 and 7: with presets on the tile a tap changes preset and the subtitle names it (ADR 0014), as the owner asked on 2026-12-23. |
 
 ## Approvals
 

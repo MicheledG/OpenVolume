@@ -1,0 +1,71 @@
+---
+adr: 0015
+title: The user orders the volumes
+status: Proposed
+date: 2026-12-23
+owner: Michele Di Girolamo
+supersedes:
+superseded-by:
+depends-on: [0007, 0012]
+tags: [android, ui, accessibility]
+---
+
+# ADR 0015 — The user orders the volumes
+
+## Context
+
+The panel shows media, ring, notification and alarm in that order. Which one
+sits under the thumb depends on the hand and the edge the panel is on; the
+owner asked to choose the order, for example media rightmost.
+
+## Capability statement
+
+The settings show the four volumes side by side, each with icon and name, and
+let the user drag them into the order the panel then uses.
+
+## User stories / scenarios
+
+- As an owner with the panel on the right, I drag media to the right end.
+- As a TalkBack or switch user, I move a volume left or right without
+  dragging.
+
+## Acceptance criteria
+
+1. Dragging a volume sideways in the settings reorders the row; the order is
+   stored on the phone. A vertical drag still scrolls the screen.
+2. Each volume in the row offers the accessibility actions "Move left" and
+   "Move right" where they apply, and says its position.
+3. The expanded edge panel shows the streams left to right in that order; the
+   centre card's stream toggles follow it too. The collapsed panel still
+   opens on media.
+4. The call volume is not in the setting and stays first during a call.
+5. A stored order with unknown, repeated or missing names still gives each
+   of the four volumes once; without a stored order the default is unchanged
+   (tests).
+6. The names fit on one line at any font size: they share one size, the
+   largest up to the user's setting at which the longest fits.
+
+## Out of scope
+
+- Hiding volumes.
+- Ordering the presets.
+
+## Open questions
+
+- None.
+
+## References
+
+- adr/0007-volume-panel-position.md
+- adr/0012-call-volume-during-calls.md
+
+## Revision History
+
+| Date | Revision | Author | Change |
+|------|----------|--------|--------|
+| 2026-12-23 | r1 | Claude (agent) | Initial draft from the owner's request. |
+
+## Approvals
+
+| Role | Name | Date | Signature |
+|------|------|------|-----------|

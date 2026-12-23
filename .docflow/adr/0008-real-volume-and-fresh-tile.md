@@ -52,7 +52,8 @@ panel was closed.
    volume is fixed shows a disabled slider.
 4. The panel re-reads the volumes when a system volume broadcast or a system
    settings change arrives, and unregisters both when it closes.
-5. The tile subtitle is refreshed on tile added, on start of listening, on
+5. The tile subtitle (which names a preset instead of the percentage when one
+   matches, adr/0014-tile-tap-cycles-presets.md) is refreshed on tile added, on start of listening, on
    every system change while listening and once shortly after listening starts.
 6. The volume keys change the selected stream by one step and the system
    panel does not appear.
@@ -78,6 +79,7 @@ panel was closed.
 |------|----------|--------|--------|
 | 2026-12-21 | r1 | Claude (agent) | Initial draft from the owner's field report. |
 | 2026-12-21 | r2 | Claude (agent) | Status Proposed → Accepted: the owner reported the defect. |
+| 2026-12-23 | r3 | Claude (agent) | Criterion 5: the subtitle names the matching preset instead of the percentage (ADR 0014). |
 
 ## Approvals
 
