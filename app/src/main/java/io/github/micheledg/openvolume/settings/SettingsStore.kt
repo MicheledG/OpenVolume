@@ -4,7 +4,11 @@ package io.github.micheledg.openvolume.settings
 import android.content.Context
 import android.content.SharedPreferences
 import io.github.micheledg.openvolume.audio.AudioStream
+import io.github.micheledg.openvolume.audio.DEFAULT_PRESETS
 import io.github.micheledg.openvolume.audio.MuteMemory
+import io.github.micheledg.openvolume.audio.PRESET_STREAMS
+import io.github.micheledg.openvolume.audio.TileApply
+import io.github.micheledg.openvolume.audio.parseStreamOrder
 
 /** Where the volume panel appears (see adr/0007-volume-panel-position.md). */
 enum class PanelPosition {
@@ -38,6 +42,36 @@ class SettingsStore(private val context: Context) : MuteMemory {
             if (added != tileAdded) prefs.edit().putBoolean(KEY_TILE_ADDED, added).apply()
         }
 
+    /** The order of the volumes in the panel, without the call volume. */
+    fun streamOrder(): List<AudioStream> = parseStreamOrder(prefs.getString(KEY_ORDER, null))
+
+    fun setStreamOrder(order: List<AudioStream>) {
+        prefs.edit().putString(KEY_ORDER, order.joinToString(",") { it.name }).apply()
+    }
+
+    /** The presets a tap on the tile goes through; none means a tap opens the panel. */
+    fun tilePresets(): Set<String> {
+        val known = DEFAULT_PRESETS.map { it.id }.toSet()
+        return prefs.getStringSet(KEY_TILE_PRESETS, null)?.intersect(known) ?: known
+    }
+
+    fun setTilePresets(presets: Set<String>) {
+        prefs.edit().putStringSet(KEY_TILE_PRESETS, presets.toSet()).apply()
+    }
+
+    var lastTileApply: TileApply?
+        get() {
+            val preset = prefs.getString(KEY_LAST_PRESET, null) ?: return null
+            val indexes = prefs.getString(KEY_LAST_INDEXES, null)?.split(',')?.mapNotNull(String::toIntOrNull)
+            return TileApply(preset, indexes?.takeIf { it.size == PRESET_STREAMS.size }?.let { PRESET_STREAMS.zip(it).toMap() })
+        }
+        set(apply) {
+            prefs.edit()
+                .putString(KEY_LAST_PRESET, apply?.preset)
+                .putString(KEY_LAST_INDEXES, apply?.left?.let { left -> PRESET_STREAMS.joinToString(",") { "${left[it]}" } })
+                .apply()
+        }
+
     override fun recall(stream: AudioStream): Int? =
         prefs.getInt("$KEY_UNMUTE.${stream.name}", -1).takeIf { it > 0 }
 
@@ -53,5 +87,9 @@ class SettingsStore(private val context: Context) : MuteMemory {
         const val KEY_POSITION = "position"
         const val KEY_UNMUTE = "unmute"
         const val KEY_TILE_ADDED = "tileAdded"
+        const val KEY_ORDER = "streamOrder"
+        const val KEY_TILE_PRESETS = "tilePresets"
+        const val KEY_LAST_PRESET = "lastTilePreset"
+        const val KEY_LAST_INDEXES = "lastTileIndexes"
     }
 }

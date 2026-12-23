@@ -32,6 +32,28 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun theOrderTheTilePresetsAndTheLastTapAreKept() {
+        val store = SettingsStore(context)
+        assertEquals(DEFAULT_STREAM_ORDER, store.streamOrder())
+        assertEquals(setOf("quiet", "normal", "loud"), store.tilePresets())
+        assertNull(store.lastTileApply)
+
+        store.setStreamOrder(DEFAULT_STREAM_ORDER.reversed())
+        store.setTilePresets(emptySet())
+        val apply = TileApply("loud", mapOf(AudioStream.Media to 25, AudioStream.Ring to 7, AudioStream.Notification to 0))
+        store.lastTileApply = apply
+        val again = SettingsStore(context)
+        assertEquals(DEFAULT_STREAM_ORDER.reversed(), again.streamOrder())
+        assertEquals(emptySet<String>(), again.tilePresets())
+        assertEquals(apply, again.lastTileApply)
+
+        store.setTilePresets(setOf("loud", "gone"))
+        store.lastTileApply = TileApply("quiet")
+        assertEquals(setOf("loud"), store.tilePresets())
+        assertEquals(TileApply("quiet"), store.lastTileApply)
+    }
+
+    @Test
     fun theUnmuteLevelIsKeptPerStream() {
         val store = SettingsStore(context)
         assertNull(store.recall(AudioStream.Ring))

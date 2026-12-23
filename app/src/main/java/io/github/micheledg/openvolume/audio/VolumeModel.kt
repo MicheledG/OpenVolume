@@ -19,12 +19,16 @@ interface MuteMemory {
  * change, so a slider never shows a value Android did not accept (see
  * adr/0008-real-volume-and-fresh-tile.md).
  */
-class VolumeModel(private val backend: VolumeBackend, private val memory: MuteMemory) {
+class VolumeModel(
+    private val backend: VolumeBackend,
+    private val memory: MuteMemory,
+    private val order: List<AudioStream> = DEFAULT_STREAM_ORDER,
+) {
     var inCall by mutableStateOf(backend.inCall())
         private set
 
     /** The streams on offer; the call volume is one only during a call. */
-    val streams: List<AudioStream> get() = streamsFor(inCall)
+    val streams: List<AudioStream> get() = streamsFor(inCall, order)
     var selected by mutableStateOf(streams.let { if (inCall) it.first() else AudioStream.Media })
     var volumes by mutableStateOf(readVolumes())
         private set

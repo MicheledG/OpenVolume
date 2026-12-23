@@ -67,10 +67,14 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.micheledg.openvolume.R
+import io.github.micheledg.openvolume.audio.AudioStream
+import io.github.micheledg.openvolume.audio.DEFAULT_PRESETS
+import io.github.micheledg.openvolume.audio.DEFAULT_STREAM_ORDER
 import io.github.micheledg.openvolume.audio.PresetStore
 import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.settings.PanelPosition
 import io.github.micheledg.openvolume.settings.SettingsStore
+import io.github.micheledg.openvolume.tile.VolumeTileService
 import io.github.micheledg.openvolume.tile.requestAddVolumeTile
 import kotlinx.coroutines.launch
 
@@ -82,11 +86,15 @@ data class SettingsUi(
     val canAddTile: Boolean,
     val version: String,
     val update: UpdateState = UpdateState.Idle,
+    val streamOrder: List<AudioStream> = DEFAULT_STREAM_ORDER,
+    val tilePresets: Set<String> = DEFAULT_PRESETS.map { it.id }.toSet(),
 )
 
 interface SettingsActions {
     fun back() {}
     fun setPosition(position: PanelPosition) {}
+    fun setStreamOrder(order: List<AudioStream>) {}
+    fun setTilePresets(presets: Set<String>) {}
     fun tryPanel() {}
     fun addTile() {}
     fun openDndAccess() {}
@@ -139,6 +147,8 @@ class SettingsActivity : ComponentActivity() {
         presetsChanged = presets.changed(),
         canAddTile = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !settings.tileAdded,
         version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(),
+        streamOrder = settings.streamOrder(),
+        tilePresets = settings.tilePresets(),
     )
 
     private val actions = object : SettingsActions {
@@ -147,6 +157,17 @@ class SettingsActivity : ComponentActivity() {
         override fun setPosition(position: PanelPosition) {
             settings.setPosition(position)
             ui = read()
+        }
+
+        override fun setStreamOrder(order: List<AudioStream>) {
+            settings.setStreamOrder(order)
+            ui = read()
+        }
+
+        override fun setTilePresets(presets: Set<String>) {
+            settings.setTilePresets(presets)
+            ui = read()
+            VolumeTileService.requestUpdate(this@SettingsActivity)
         }
 
         override fun tryPanel() = startActivity(VolumeDialogActivity.intent(this@SettingsActivity))
@@ -222,7 +243,11 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions) {
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Group(1) { PositionRow(ui.position, actions, it) }
+            Group(2) {
+                PositionRow(ui.position, actions, it)
+                StreamOrderRow(ui.streamOrder, actions::setStreamOrder, ListItemDefaults.segmentedShapes(1, 2), rowColors())
+            }
+            Group(1) { TilePresetsRow(ui.tilePresets, actions, it) }
             Group(if (ui.canAddTile) 3 else 2) { shapes ->
                 if (ui.canAddTile) {
                     SegmentedListItem(
@@ -317,6 +342,34 @@ private fun PositionRow(position: PanelPosition, actions: SettingsActions, shape
                         ),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                     ) { FittingText(stringResource(label), MaterialTheme.typography.labelLarge) }
+                }
+            }
+        }
+    }
+}
+
+/** The presets a tap on the tile goes through (see adr/0014-tile-tap-cycles-presets.md). */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TilePresetsRow(chosen: Set<String>, actions: SettingsActions, shapes: androidx.compose.material3.ListItemShapes) {
+    SegmentedListItem(shapes = shapes, colors = rowColors()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.settings_tile_presets))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+                val unchecked = tinted(CONTAINER_TINT, MaterialTheme.colorScheme.surfaceBright)
+                DEFAULT_PRESETS.forEachIndexed { i, preset ->
+                    ToggleButton(
+                        checked = preset.id in chosen,
+                        onCheckedChange = { on -> actions.setTilePresets(if (on) chosen + preset.id else chosen - preset.id) },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        shapes = when (i) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            DEFAULT_PRESETS.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
+                        colors = ToggleButtonDefaults.colors(containerColor = unchecked, contentColor = MaterialTheme.colorScheme.onSurface),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                    ) { FittingText(stringResource(preset.label), MaterialTheme.typography.labelLarge) }
                 }
             }
         }

@@ -96,4 +96,12 @@
     <string name="update_failed_mismatch">The download is not signed as OpenVolume</string>
     <string name="update_failed_install">Android did not install the update</string>
     <string name="update_cancelled">Update cancelled</string>
+    <string name="stream_media_short">Media</string>
+    <string name="settings_order">Order of the volumes</string>
+    <string name="move_left">Move left</string>
+    <string name="move_right">Move right</string>
+    <string name="position_of">%1$d of %2$d</string>
+    <string name="settings_tile_presets">Presets on tile tap</string>
+    <string name="tile_description_preset">%1$s, volume %2$d percent</string>
+    <string name="tile_description_preset_output">%1$s, volume %2$d percent, playing on %3$s</string>
 </resources>
