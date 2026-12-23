@@ -174,7 +174,7 @@ class VolumeTileService : TileService() {
         } else {
             // The activity records what Android held once it has applied the preset.
             settings.lastTileApply = TileApply(preset.id)
-            tryStartActivity(VolumeDialogActivity.tilePresetIntent(this, preset.id))
+            tryStartActivity(VolumeDialogActivity.presetIntent(this, preset.id))
         }
         finishApply()
         updateTile()

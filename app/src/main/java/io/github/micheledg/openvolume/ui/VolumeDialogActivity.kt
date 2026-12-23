@@ -45,11 +45,15 @@ class VolumeDialogActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         pendingOutputSwitcher = savedInstanceState?.getBoolean(STATE_OUTPUT_SWITCHER)
             ?: intent.getBooleanExtra(EXTRA_OPEN_OUTPUT_SWITCHER, false)
-        // A long-press on the tile asks for the whole panel.
-        expanded.value = savedInstanceState?.getBoolean(STATE_EXPANDED) ?: intent.isTileLongPress()
+        tileAdded = SettingsStore(this).tileAdded
+        val offerAddTile = intent.action == Intent.ACTION_MAIN
+        // A long-press on the tile asks for the whole panel. So does a launch while the tile can
+        // be added: the button for it is in the expanded panel.
+        expanded.value = savedInstanceState?.getBoolean(STATE_EXPANDED)
+            ?: (intent.isTileLongPress() || offerAddTile && canAddTile())
         pendingPreset = intent.getStringExtra(EXTRA_PRESET).takeIf { savedInstanceState == null }
         // A preset from the widget or a shortcut is applied without showing the dialog.
-        if (pendingPreset == null) showAfterFirstFrame(offerAddTile = intent.action == Intent.ACTION_MAIN)
+        if (pendingPreset == null) showAfterFirstFrame(offerAddTile)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -155,9 +159,8 @@ class VolumeDialogActivity : ComponentActivity() {
         val preset = PresetStore(this).all(controller.output().isHeadphones).firstOrNull { it.id == id } ?: return
         val name = getString(preset.label)
         val result = controller.apply(preset)
-        if (intent.getBooleanExtra(EXTRA_FROM_TILE, false)) {
-            SettingsStore(this).lastTileApply = TileApply(id, presetIndexes(PRESET_STREAMS.associateWith(controller::volume)))
-        }
+        // Whoever asked, the tile goes on from here.
+        SettingsStore(this).lastTileApply = TileApply(id, presetIndexes(PRESET_STREAMS.associateWith(controller::volume)))
         val message = if (result.blocked.isEmpty()) getString(R.string.preset_applied, name) else getString(R.string.preset_applied_dnd, name)
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
@@ -179,7 +182,7 @@ class VolumeDialogActivity : ComponentActivity() {
 
         // Read on every composition: the button goes once the tile is there.
         override val addTile: (() -> Unit)?
-            get() = if (offerAddTile && !tileAdded && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            get() = if (offerAddTile && canAddTile() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 { requestAddVolumeTile(onAdded = { tileAdded = true }) }
             } else {
                 null
@@ -191,6 +194,8 @@ class VolumeDialogActivity : ComponentActivity() {
         }
     }
 
+    private fun canAddTile() = !tileAdded && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
     private fun Intent.isTileLongPress() = action == TileService.ACTION_QS_TILE_PREFERENCES
 
     companion object {
@@ -198,7 +203,6 @@ class VolumeDialogActivity : ComponentActivity() {
         private const val STATE_OUTPUT_SWITCHER = "outputSwitcher"
         private const val FIRST_FRAME_FALLBACK_MS = 250L
         const val EXTRA_OPEN_OUTPUT_SWITCHER = "io.github.micheledg.openvolume.OPEN_OUTPUT_SWITCHER"
-        private const val EXTRA_FROM_TILE = "io.github.micheledg.openvolume.FROM_TILE"
         const val EXTRA_PRESET = "io.github.micheledg.openvolume.PRESET"
         const val ACTION_APPLY_PRESET = "io.github.micheledg.openvolume.APPLY_PRESET"
         const val ACTION_OPEN_OUTPUT = "io.github.micheledg.openvolume.OPEN_OUTPUT"
@@ -208,10 +212,6 @@ class VolumeDialogActivity : ComponentActivity() {
                 .setAction("$ACTION_APPLY_PRESET.$preset")
                 .putExtra(EXTRA_PRESET, preset)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-
-        /** [presetIntent] for a tap on the tile that the tile service could not apply itself. */
-        fun tilePresetIntent(context: Context, preset: String): Intent =
-            presetIntent(context, preset).putExtra(EXTRA_FROM_TILE, true)
 
         fun intent(context: Context, openOutputSwitcher: Boolean = false): Intent =
             Intent(context, VolumeDialogActivity::class.java)

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.micheledg.openvolume.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextAlign
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -20,6 +22,8 @@ import io.github.micheledg.openvolume.update.UpdateState
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
@@ -48,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -134,6 +139,12 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
+    // The tile can be added or removed from Quick Settings pulled over this screen.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) ui = read()
+    }
+
     // Access granted on the system page, or a preset saved from the panel, shows on return.
     override fun onResume() {
         super.onResume()
@@ -202,12 +213,18 @@ class SettingsActivity : ComponentActivity() {
 
         override fun resetPresets(): () -> Unit {
             val before = presets.resetAll()
-            ui = read()
+            presetsReplaced()
             return {
                 presets.restore(before)
-                ui = read()
+                presetsReplaced()
             }
         }
+    }
+
+    // The tile may name another preset now.
+    private fun presetsReplaced() {
+        ui = read()
+        VolumeTileService.requestUpdate(this)
     }
 
     companion object {
@@ -242,13 +259,16 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions) {
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Group(2) {
+            // Rows as wide as a tablet would put a label a hand's width from its value.
+            val width = Modifier.widthIn(max = 600.dp)
+            Group(2, width) {
                 PositionRow(ui.position, actions, it)
                 StreamOrderRow(ui.streamOrder, actions::setStreamOrder, ListItemDefaults.segmentedShapes(1, 2), rowColors())
             }
-            Group(1) { TilePresetsRow(ui.tilePresets, actions, it) }
-            Group(if (ui.canAddTile) 3 else 2) { shapes ->
+            // The tile: adding it, or once it is there what a tap on it does.
+            Group(2, width) { shapes ->
                 if (ui.canAddTile) {
                     SegmentedListItem(
                         onClick = actions::addTile,
@@ -256,20 +276,9 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions) {
                         colors = rowColors(),
                         trailingContent = { Text(stringResource(R.string.settings_add), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) },
                     ) { Text(stringResource(R.string.settings_tile)) }
+                } else {
+                    TilePresetsRow(ui.tilePresets, actions, shapes)
                 }
-                SegmentedListItem(
-                    onClick = actions::openDndAccess,
-                    shapes = if (ui.canAddTile) ListItemDefaults.segmentedShapes(1, 3) else shapes,
-                    colors = rowColors(),
-                    supportingContent = { Text(stringResource(if (ui.dndAllowed) R.string.dnd_access_allowed else R.string.dnd_access_not_allowed)) },
-                ) { Text(stringResource(R.string.settings_dnd)) }
-                SegmentedListItem(
-                    onClick = actions::openSoundSettings,
-                    shapes = if (ui.canAddTile) ListItemDefaults.segmentedShapes(2, 3) else ListItemDefaults.segmentedShapes(1, 2),
-                    colors = rowColors(),
-                ) { Text(stringResource(R.string.sound_settings)) }
-            }
-            Group(2) { shapes ->
                 SegmentedListItem(
                     onClick = {
                         val undo = actions.resetPresets()
@@ -279,11 +288,24 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions) {
                         }
                     },
                     enabled = ui.presetsChanged,
-                    shapes = shapes,
+                    shapes = ListItemDefaults.segmentedShapes(1, 2),
                     colors = rowColors(),
                 ) { Text(stringResource(R.string.settings_reset_presets)) }
-                VersionRow(ui.version, ui.update, actions, ListItemDefaults.segmentedShapes(1, 2))
             }
+            Group(2, width) { shapes ->
+                SegmentedListItem(
+                    onClick = actions::openDndAccess,
+                    shapes = shapes,
+                    colors = rowColors(),
+                    supportingContent = { Text(stringResource(if (ui.dndAllowed) R.string.dnd_access_allowed else R.string.dnd_access_not_allowed)) },
+                ) { Text(stringResource(R.string.settings_dnd)) }
+                SegmentedListItem(
+                    onClick = actions::openSoundSettings,
+                    shapes = ListItemDefaults.segmentedShapes(1, 2),
+                    colors = rowColors(),
+                ) { Text(stringResource(R.string.sound_settings)) }
+            }
+            Group(1, width) { VersionRow(ui.version, ui.update, actions, it) }
         }
     }
 }
@@ -291,8 +313,8 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions) {
 /** One group of segmented rows; [content] gets the shapes of the first of [count] rows. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Group(count: Int, content: @Composable (androidx.compose.material3.ListItemShapes) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+private fun Group(count: Int, modifier: Modifier, content: @Composable (androidx.compose.material3.ListItemShapes) -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         content(ListItemDefaults.segmentedShapes(0, count))
     }
 }
@@ -306,7 +328,6 @@ private fun rowColors() = ListItemDefaults.segmentedColors(containerColor = Mate
 private fun PositionRow(position: PanelPosition, actions: SettingsActions, shapes: androidx.compose.material3.ListItemShapes) {
     val options = listOf(
         PanelPosition.Left to R.string.position_left,
-        PanelPosition.Center to R.string.position_center,
         PanelPosition.Right to R.string.position_right,
     )
     SegmentedListItem(shapes = shapes, colors = rowColors()) {
@@ -320,7 +341,6 @@ private fun PositionRow(position: PanelPosition, actions: SettingsActions, shape
                     Modifier.semantics { contentDescription = tryDescription },
                 )
             }
-            // The same connected group as in the centred card.
             Row(
                 Modifier.fillMaxWidth().selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -355,21 +375,31 @@ private fun TilePresetsRow(chosen: Set<String>, actions: SettingsActions, shapes
     SegmentedListItem(shapes = shapes, colors = rowColors()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.settings_tile_presets))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-                val unchecked = tinted(CONTAINER_TINT, MaterialTheme.colorScheme.surfaceBright)
-                DEFAULT_PRESETS.forEachIndexed { i, preset ->
-                    ToggleButton(
-                        checked = preset.id in chosen,
-                        onCheckedChange = { on -> actions.setTilePresets(if (on) chosen + preset.id else chosen - preset.id) },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        shapes = when (i) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            DEFAULT_PRESETS.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
-                        colors = ToggleButtonDefaults.colors(containerColor = unchecked, contentColor = MaterialTheme.colorScheme.onSurface),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                    ) { FittingText(stringResource(preset.label), MaterialTheme.typography.labelLarge) }
+            // Each preset with the icon the tile shows for it. The corners are the order row's: in
+            // a fully round button a long name at a large font runs into the curve.
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val names = DEFAULT_PRESETS.map { stringResource(it.label) }
+                // What a button leaves its label, which is less than its padding alone takes.
+                val room = (maxWidth - ButtonGroupDefaults.ConnectedSpaceBetween * 2) / DEFAULT_PRESETS.size - 18.dp
+                val style = sharedStyle(names, room, MaterialTheme.typography.labelLarge)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+                    val unchecked = tinted(CONTAINER_TINT, MaterialTheme.colorScheme.surfaceBright)
+                    val corners = RoundedCornerShape(16.dp)
+                    DEFAULT_PRESETS.forEachIndexed { i, preset ->
+                        ToggleButton(
+                            checked = preset.id in chosen,
+                            onCheckedChange = { on -> actions.setTilePresets(if (on) chosen + preset.id else chosen - preset.id) },
+                            modifier = Modifier.weight(1f).heightIn(min = 64.dp),
+                            shapes = ToggleButtonShapes(corners, corners, corners),
+                            colors = ToggleButtonDefaults.colors(containerColor = unchecked, contentColor = MaterialTheme.colorScheme.onSurface),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Icon(painterResource(preset.icon), contentDescription = null, modifier = Modifier.size(24.dp))
+                                Text(names[i], style = style, maxLines = 1, softWrap = false)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -386,7 +416,7 @@ private fun EndButton(label: String, onClick: () -> Unit, modifier: Modifier = M
         onClick = onClick,
         contentPadding = PaddingValues(horizontal = 16.dp),
         modifier = Modifier.offset(x = 16.dp).widthIn(min = 48.dp).then(modifier),
-    ) { Text(label) }
+    ) { Text(label, textAlign = TextAlign.End) }
 }
 
 /** The version, and checking for a newer one and installing it (see adr/0013-update-by-hand.md). */

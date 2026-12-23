@@ -94,7 +94,11 @@ class VolumeModel(
     fun applyPreset(preset: Preset): Boolean {
         val result = backend.apply(preset)
         refresh()
-        blocked = blocked + result.blocked
+        // With Do Not Disturb off, only silent can be refused: that is a ringer mode out of
+        // reach, not a volume.
+        val (dnd, other) = result.blocked.partition { backend.isDndBlocking(it) }
+        blocked = blocked + dnd
+        if (preset.silent && AudioStream.Ring in other) silentRefused = true
         touch()
         return result.blocked.isNotEmpty()
     }

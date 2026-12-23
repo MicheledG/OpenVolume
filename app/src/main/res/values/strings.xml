@@ -28,7 +28,7 @@
     <string name="output_other">External output</string>
     <string name="output_unavailable">The output switcher is not available on this phone</string>
 
-    <string name="dnd_blocked">Do Not Disturb is on. Allow OpenVolume to change this volume.</string>
+    <string name="dnd_blocked">Do Not Disturb is on. Allow OpenVolume to change ring and notifications.</string>
     <string name="dnd_allow">Allow</string>
 
     <string name="mute_stream">Mute %1$s</string>
@@ -47,10 +47,10 @@
     <string name="preset_undo">Undo</string>
 
     <string name="widget_description">Presets and the output switcher, one tap from the home screen</string>
-    <string name="widget_open">Open the volume dialog</string>
+    <string name="widget_open">Open the volume panel</string>
     <string name="output_switch_description">Switch the audio output</string>
     <string name="preset_applied">%1$s volumes set</string>
-    <string name="preset_applied_dnd">%1$s: media set. Do Not Disturb kept ring and notifications; allow access in the volume dialog.</string>
+    <string name="preset_applied_dnd">%1$s: media set. Do Not Disturb kept ring and notifications; allow access in the volume panel.</string>
     <string name="shortcut_output">Output</string>
 
     <string name="sound_settings">Sound settings</string>
@@ -58,7 +58,6 @@
     <string name="settings_position">Panel position</string>
     <string name="position_right">Right</string>
     <string name="position_left">Left</string>
-    <string name="position_center">Center</string>
     <string name="settings_try">Try</string>
     <string name="settings_try_description">Show the volume panel</string>
     <string name="settings_title">Settings</string>
@@ -71,7 +70,6 @@
     <string name="settings_reset_presets">Reset presets</string>
     <string name="presets_reset_done">Presets reset</string>
     <string name="settings_version">Version</string>
-    <string name="done">Done</string>
     <string name="add_tile">Add to Quick Settings</string>
     <string name="tile_description">Volume %1$d percent</string>
     <string name="tile_description_output">Volume %1$d percent, playing on %2$s</string>

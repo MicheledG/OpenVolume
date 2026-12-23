@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.micheledg.openvolume.ui
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -21,8 +22,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -53,6 +56,10 @@ import io.github.micheledg.openvolume.settings.PanelPosition
  * The panel at the right or left edge (see adr/0007-volume-panel-position.md): a vertical slider
  * for the selected stream, a mute button and an expand button; expanded, one vertical slider per
  * stream beside each other, the presets, the output and the actions.
+ *
+ * Do Not Disturb disables the ring and notification sliders, so the expanded panel says why as
+ * soon as one is out of reach. The narrow panel has no room to say it: it expands when the
+ * stream it shows is out of reach, or Android refused silent.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -68,8 +75,17 @@ fun EdgeVolumePanel(
 ) {
     val config = LocalConfiguration.current
     val shortScreen = config.screenHeightDp < 560
-    val scrolls = config.fontScale > 1.3f
+    // Sliders beside the rest, where there is no height for one above the other.
+    val wide = shortScreen && config.screenWidthDp >= 600
+    // Only when it may not fit: inside a scroll container a slider waits for touch slop and lags
+    // the finger. Side by side only the column without sliders scrolls.
+    val extras = ui.blocked.isNotEmpty() || ui.silentRefused || actions.addTile != null
+    val scrolls = !wide && (config.fontScale > 1.3f || shortScreen || config.screenHeightDp < 700 && extras)
     val scroll = if (scrolls) Modifier.heightIn(max = (config.screenHeightDp - 32).dp).verticalScroll(rememberScrollState()) else Modifier
+    val attention = ui.selected in ui.blocked || ui.silentRefused && ui.selected == AudioStream.Ring
+    LaunchedEffect(attention) {
+        if (attention && !expanded) onExpandedChange(true)
+    }
     // Presets are saved in the expanded panel only; its message does not fit the narrow one.
     LaunchedEffect(expanded) {
         if (!expanded) snackbar?.currentSnackbarData?.dismiss()
@@ -87,8 +103,13 @@ fun EdgeVolumePanel(
                 label = "expanded",
             ) { isExpanded ->
                 if (isExpanded) {
-                    val sliderHeight = if (shortScreen) 96.dp else (config.screenHeightDp * 0.26f).coerceIn(120f, 200f).dp
-                    ExpandedContent(ui, actions, events, onExpandedChange, sliderHeight, wide = shortScreen, position = position, modifier = scroll)
+                    // Shorter where the notice or the tile's button need the height.
+                    val sliderHeight = when {
+                        shortScreen -> (config.screenHeightDp * 0.35f).coerceIn(96f, 160f)
+                        config.screenHeightDp < 700 && extras -> 120f
+                        else -> (config.screenHeightDp * 0.26f).coerceIn(120f, 200f)
+                    }.dp
+                    ExpandedContent(ui, actions, events, onExpandedChange, sliderHeight, wide = wide, position = position, modifier = scroll)
                 } else {
                     CompactContent(ui, events, onExpandedChange, (config.screenHeightDp * 0.34f).coerceIn(120f, 260f).dp)
                 }
@@ -118,7 +139,6 @@ private fun CompactContent(ui: PanelUi, events: PanelEvents, onExpandedChange: (
             volume = volume,
             drag = drag,
             enabled = ui.enabled(stream),
-            vertical = true,
             onChange = { events.onVolumeChange(stream, it) },
             modifier = Modifier.height(sliderHeight).width(56.dp),
         )
@@ -173,7 +193,6 @@ private fun ExpandedContent(
                         volume = volume,
                         drag = drag,
                         enabled = ui.enabled(stream),
-                        vertical = true,
                         onChange = { events.onVolumeChange(stream, it) },
                         modifier = Modifier.height(sliderHeight).width(56.dp),
                     )
@@ -186,8 +205,18 @@ private fun ExpandedContent(
     val rest: @Composable (Modifier) -> Unit = { m ->
         Column(m, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             PresetRow(ui.presets, ui.activePreset, events::onPreset, events::onSavePreset)
-            DndNotice(ui.dndNotice || ui.silentRefused && ui.selected == AudioStream.Ring, actions, silent = !ui.dndNotice)
+            DndNotice(ui.blocked.isNotEmpty() || ui.silentRefused, actions, silent = ui.blocked.isEmpty())
             OutputRow(ui.output, actions)
+            actions.addTile?.let { add ->
+                FilledTonalButton(
+                    onClick = add,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = tinted(CONTAINER_TINT),
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                ) { Text(stringResource(R.string.add_tile), textAlign = TextAlign.Center) }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
                 AppSettingsButton(actions)
@@ -202,7 +231,8 @@ private fun ExpandedContent(
     if (wide) {
         Row(modifier.padding(EXPANDED_PADDING), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             sliders(Modifier.width((ui.streams.size * 58).coerceAtLeast(248).dp))
-            rest(Modifier.width(300.dp))
+            val room = (LocalConfiguration.current.screenHeightDp - 76).dp
+            rest(Modifier.width(300.dp).heightIn(max = room).verticalScroll(rememberScrollState()))
         }
     } else {
         val screenWidth = LocalConfiguration.current.screenWidthDp

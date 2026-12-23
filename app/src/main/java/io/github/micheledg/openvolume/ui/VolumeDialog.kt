@@ -44,24 +44,11 @@ class VolumeDialog(
         setContentView(ComposeView(context).apply { setContent { DialogContent() } })
         window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            val metrics = context.resources.displayMetrics
-            val density = metrics.density
-            if (position == PanelPosition.Center) {
-                setGravity(Gravity.CENTER)
-                addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-                setDimAmount(0.32f)
-                // A 16 dp gutter on phones; at most 420 dp wide in portrait, 720 dp in landscape,
-                // where the content switches to two columns.
-                val cap = if (metrics.widthPixels > metrics.heightPixels) 720 else 420
-                val width = minOf(metrics.widthPixels - (32 * density).toInt(), (cap * density).toInt())
-                setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
-            } else {
-                // The window spans the width so the panel can slide in from the edge inside it;
-                // the panel is aligned to that edge by the content. No dim: the app stays visible.
-                setGravity(Gravity.CENTER_VERTICAL)
-                clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-                setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            }
+            // The window spans the width so the panel can slide in from the edge inside it;
+            // the panel is aligned to that edge by the content. No dim: the app stays visible.
+            setGravity(Gravity.CENTER_VERTICAL)
+            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         setCanceledOnTouchOutside(true)
     }

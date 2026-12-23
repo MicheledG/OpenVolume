@@ -76,61 +76,98 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 
-    /** A phone-sized frame with the edge panel aligned to its side. */
-    private fun edge(name: String, dark: Boolean, right: Boolean, expanded: Boolean, fontScale: Float = 1f) =
-        shot(name, dark, fontScale, width = 411, height = if (expanded && fontScale > 1.3f) 891 else if (expanded) 620 else 520) {
-            Box(Modifier.fillMaxSize(), contentAlignment = if (right) Alignment.CenterEnd else Alignment.CenterStart) {
-                EdgeVolumePanel(
-                    media, NoActions, expanded, {}, Modifier.padding(horizontal = 12.dp),
-                    position = if (right) PanelPosition.Right else PanelPosition.Left,
-                )
-            }
+    /** A frame of the screen's width with the panel at its edge. */
+    private fun edge(
+        name: String,
+        dark: Boolean = false,
+        right: Boolean = true,
+        expanded: Boolean = true,
+        fontScale: Float = 1f,
+        ui: PanelUi = media,
+        width: Int = 411,
+        height: Int = if (!expanded) 520 else if (fontScale > 1.3f) 891 else 720,
+        actions: PanelActions = NoActions,
+    ) = shot(name, dark, fontScale, width = width, height = height) {
+        Box(Modifier.fillMaxSize(), contentAlignment = if (right) Alignment.CenterEnd else Alignment.CenterStart) {
+            EdgeVolumePanel(
+                ui, actions, expanded, {}, Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                position = if (right) PanelPosition.Right else PanelPosition.Left,
+            )
         }
-
-    @Test fun centerLight() = shot("dialog_center_light", dark = false) { VolumePanel(media, NoActions) }
-
-    @Test fun centerDark() = shot("dialog_center_dark", dark = true) {
-        VolumePanel(PanelUi.of(AudioStream.Media, StreamVolume(18, 0, 25), Output(OutputKind.Bluetooth, "Headphones")), NoActions)
     }
 
-    @Test fun centerFont13() = shot("dialog_center_font13", dark = false, fontScale = 1.3f) { VolumePanel(media, NoActions) }
-
-    @Test fun launcherOffersTheTile() = shot("dialog_launcher", dark = false) {
-        VolumePanel(PanelUi.of(AudioStream.Alarm, StreamVolume(5, 1, 7), speaker), object : PanelActions by NoActions {
-            override val addTile: (() -> Unit) = {}
-        })
+    private val offersTile = object : PanelActions by NoActions {
+        override val addTile: (() -> Unit) = {}
     }
+    private val wired = PanelUi.of(AudioStream.Media, StreamVolume(9, 0, 25), Output(OutputKind.Wired, "Headphones"), activePreset = "normal")
+    private val ringBlocked = PanelUi.of(AudioStream.Ring, StreamVolume(5, 0, 7), speaker, blocked = true)
+    private val ringVibrate = PanelUi.of(AudioStream.Ring, StreamVolume(0, 0, 7), speaker).copy(ringer = RingerMode.Vibrate)
+    private val silentRefused = ringVibrate.copy(silentRefused = true)
+    private val inCall = PanelUi.of(AudioStream.Call, StreamVolume(3, 1, 5), Output(OutputKind.Bluetooth, "Headphones"))
+
+    @Test fun rightCollapsedLight() = edge("panel_right_collapsed_light", expanded = false)
+    @Test fun rightCollapsedDark() = edge("panel_right_collapsed_dark", dark = true, expanded = false)
+    @Test fun rightCollapsedFont13() = edge("panel_right_collapsed_font13", expanded = false, fontScale = 1.3f)
+    @Test fun rightCollapsedFont20() = edge("panel_right_collapsed_font20", expanded = false, fontScale = 2f)
+    @Test fun rightCollapsedVibrate() = edge("panel_right_collapsed_vibrate", dark = true, expanded = false, ui = ringVibrate)
+    @Test fun rightCollapsedCall() = edge("panel_right_collapsed_call", expanded = false, ui = inCall)
+    @Test fun rightExpandedLight() = edge("panel_right_expanded_light", height = 620)
+    @Test fun rightExpandedDark() = edge("panel_right_expanded_dark", dark = true)
+    @Test fun rightExpandedFont13() = edge("panel_right_expanded_font13", fontScale = 1.3f)
+    @Test fun rightExpandedFont20() = edge("panel_right_expanded_font20", fontScale = 2f)
+    @Test fun rightExpandedDarkFont20() = edge("panel_right_expanded_dark_font20", dark = true, fontScale = 2f)
+    @Test fun leftCollapsedLight() = edge("panel_left_collapsed_light", right = false, expanded = false)
+    @Test fun leftCollapsedDark() = edge("panel_left_collapsed_dark", dark = true, right = false, expanded = false)
+    @Test fun leftCollapsedFont13() = edge("panel_left_collapsed_font13", right = false, expanded = false, fontScale = 1.3f)
+    @Test fun leftExpandedLight() = edge("panel_left_expanded_light", right = false)
+    @Test fun leftExpandedDark() = edge("panel_left_expanded_dark", dark = true, right = false)
+
+    @Test fun launcherOffersTheTile() = edge("panel_launcher", actions = offersTile)
+    @Test fun launcherFont20() = edge("panel_launcher_font20", fontScale = 2f, actions = offersTile)
+    @Test fun ringBlockedByDnd() = edge("panel_dnd", dark = true, ui = ringBlocked, height = 620)
+    @Test fun ringBlockedByDndLight() = edge("panel_dnd_light", ui = ringBlocked)
+    @Test fun ringBlockedFont20() = edge("panel_dnd_font20", fontScale = 2f, ui = ringBlocked)
+    @Test fun silentRefusedPanel() = edge("panel_silent_refused", ui = silentRefused)
+    @Test fun expandedCall() = edge("panel_right_expanded_call", ui = inCall)
+    @Test fun expandedCallDark() = edge("panel_right_expanded_call_dark_silent", dark = true, ui = inCall.copy(ringer = RingerMode.Silent))
 
     @Test
     @Config(sdk = [36], qualifiers = "w891dp-h411dp-land-xxhdpi")
-    fun landscapeUsesTwoColumns() = shot("dialog_landscape", dark = true, width = 700) {
-        VolumePanel(PanelUi.of(AudioStream.Media, StreamVolume(9, 0, 25), Output(OutputKind.Wired, "Headphones"), activePreset = "normal"), NoActions)
+    fun rightExpandedLandscape() = edge("panel_right_expanded_landscape", dark = true, width = 891, height = 411, ui = wired)
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w891dp-h411dp-land-xxhdpi")
+    fun landscapeWithEverything() =
+        edge("panel_landscape_dnd_tile", width = 891, height = 411, ui = ringBlocked, actions = offersTile)
+
+    @Test
+    @Config(sdk = [36], qualifiers = "it-rIT-w640dp-h360dp-land-xxhdpi")
+    fun smallLandscapeFont20() =
+        edge("it_panel_landscape_small_font20", right = false, width = 640, height = 360, fontScale = 2f, ui = ringBlocked)
+
+    @Test
+    @Config(sdk = [36], qualifiers = "it-rIT-w360dp-h640dp-xxhdpi")
+    fun narrowWithEverything() = edge("it_panel_360_dnd_tile", width = 360, height = 640, ui = ringBlocked, actions = offersTile)
+
+    @Test
+    @Config(sdk = [36], qualifiers = "it-rIT-w360dp-h640dp-xxhdpi")
+    fun narrowCallFont13() = edge("it_panel_360_call_font13", width = 360, height = 640, fontScale = 1.3f, ui = inCall)
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w800dp-h1280dp-xhdpi")
+    fun tablet() = edge("panel_tablet", width = 800, height = 1280, ui = wired)
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w800dp-h1280dp-xhdpi")
+    fun tabletCollapsed() = edge("panel_tablet_collapsed", dark = true, expanded = false, width = 800, height = 1280)
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w1280dp-h800dp-land-xhdpi")
+    fun tabletSettings() = shot("settings_tablet", dark = false, width = 1280, height = 800) {
+        SettingsScreen(SettingsUi(PanelPosition.Right, true, true, false, "0.9.0"), object : SettingsActions {})
     }
 
-    @Test fun ringBlockedByDnd() = shot("dialog_ring_dnd", dark = true) {
-        VolumePanel(PanelUi.of(AudioStream.Ring, StreamVolume(5, 0, 7), speaker, blocked = true), NoActions)
-    }
-
-    @Test fun rightCollapsedLight() = edge("panel_right_collapsed_light", dark = false, right = true, expanded = false)
-    @Test fun rightCollapsedDark() = edge("panel_right_collapsed_dark", dark = true, right = true, expanded = false)
-    @Test fun rightCollapsedFont13() = edge("panel_right_collapsed_font13", dark = false, right = true, expanded = false, fontScale = 1.3f)
-    @Test fun rightExpandedLight() = edge("panel_right_expanded_light", dark = false, right = true, expanded = true)
-    @Test fun rightExpandedDark() = edge("panel_right_expanded_dark", dark = true, right = true, expanded = true)
-    @Test fun rightExpandedFont13() = edge("panel_right_expanded_font13", dark = false, right = true, expanded = true, fontScale = 1.3f)
-    @Test fun leftCollapsedLight() = edge("panel_left_collapsed_light", dark = false, right = false, expanded = false)
-    @Test fun leftCollapsedDark() = edge("panel_left_collapsed_dark", dark = true, right = false, expanded = false)
-    @Test fun leftCollapsedFont13() = edge("panel_left_collapsed_font13", dark = false, right = false, expanded = false, fontScale = 1.3f)
-    @Test fun leftExpandedLight() = edge("panel_left_expanded_light", dark = false, right = false, expanded = true)
-
-    @Test fun centerDarkFont13() = shot("dialog_center_dark_font13", dark = true, fontScale = 1.3f) { VolumePanel(media, NoActions) }
-    @Test fun centerFont20() = shot("dialog_center_font20", dark = false, fontScale = 2f) { VolumePanel(media, NoActions) }
-    @Test fun centerDarkFont20() = shot("dialog_center_dark_font20", dark = true, fontScale = 2f) { VolumePanel(media, NoActions) }
-    @Test fun rightCollapsedFont20() = edge("panel_right_collapsed_font20", dark = false, right = true, expanded = false, fontScale = 2f)
-    @Test fun rightExpandedFont20() = edge("panel_right_expanded_font20", dark = false, right = true, expanded = true, fontScale = 2f)
-    @Test fun rightExpandedDarkFont20() = edge("panel_right_expanded_dark_font20", dark = true, right = true, expanded = true, fontScale = 2f)
-    @Test fun leftExpandedDark() = edge("panel_left_expanded_dark", dark = true, right = false, expanded = true)
-
-    private fun settings(name: String, dark: Boolean, fontScale: Float = 1f, ui: SettingsUi = SettingsUi(PanelPosition.Right, false, true, true, "0.2.0")) =
+    private fun settings(name: String, dark: Boolean, fontScale: Float = 1f, ui: SettingsUi = SettingsUi(PanelPosition.Right, false, true, true, "0.9.0")) =
         shot(name, dark, fontScale, width = 411, height = 891) { SettingsScreen(ui, object : SettingsActions {}) }
 
     @Test fun settingsLight() = settings("settings_light", dark = false)
@@ -138,40 +175,15 @@ class ScreenshotTest {
     @Test fun settingsFont13() = settings("settings_font13", dark = false, fontScale = 1.3f)
     @Test fun settingsFont20() = settings("settings_font20", dark = false, fontScale = 2f)
     @Test fun settingsDarkFont20() = settings("settings_dark_font20", dark = true, fontScale = 2f)
-    @Test fun settingsOldAndroid() = settings("settings_untouched_old", dark = false, ui = SettingsUi(PanelPosition.Center, true, false, false, "0.2.0"))
+    @Test fun settingsOldAndroid() = settings("settings_untouched_old", dark = false, ui = SettingsUi(PanelPosition.Left, true, false, false, "0.9.0", tilePresets = setOf("normal")))
 
-    @Test
-    @Config(sdk = [36], qualifiers = "w891dp-h411dp-land-xxhdpi")
-    fun rightExpandedLandscape() = shot("panel_right_expanded_landscape", dark = true, width = 891, height = 411) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-            EdgeVolumePanel(media, NoActions, true, {}, Modifier.padding(horizontal = 12.dp))
-        }
-    }
-
-    private val ringVibrate = PanelUi.of(AudioStream.Ring, StreamVolume(0, 0, 7), speaker).copy(ringer = RingerMode.Vibrate)
-    private val silentRefused = ringVibrate.copy(silentRefused = true)
-    private val inCall = PanelUi.of(AudioStream.Call, StreamVolume(3, 1, 5), Output(OutputKind.Bluetooth, "Headphones"))
-
-    @Test fun centerCall() = shot("dialog_call", dark = false) { VolumePanel(inCall, NoActions) }
-    @Test fun centerVibrate() = shot("dialog_vibrate", dark = true) { VolumePanel(ringVibrate, NoActions) }
-    @Test fun centerSilentRefused() = shot("dialog_silent_refused", dark = false) { VolumePanel(silentRefused, NoActions) }
-    @Test fun expandedCall() = shot("panel_right_expanded_call", dark = false, width = 411, height = 620) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) { EdgeVolumePanel(inCall, NoActions, true, {}, Modifier.padding(horizontal = 12.dp)) }
-    }
-    @Test fun expandedCallDark() = shot("panel_right_expanded_call_dark_silent", dark = true, width = 411, height = 620) {
-        val ui = inCall.copy(ringer = RingerMode.Silent)
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) { EdgeVolumePanel(ui, NoActions, true, {}, Modifier.padding(horizontal = 12.dp)) }
-    }
-
-    @Test @Config(sdk = [36], qualifiers = IT) fun itCenter() = shot("it_dialog_center", dark = false) { VolumePanel(media, NoActions) }
-    @Test @Config(sdk = [36], qualifiers = IT) fun itCenterFont20() = shot("it_dialog_center_font20", dark = false, fontScale = 2f) { VolumePanel(media, NoActions) }
-    @Test @Config(sdk = [36], qualifiers = IT) fun itSilentRefused() = shot("it_dialog_silent_refused_dark", dark = true) { VolumePanel(silentRefused, NoActions) }
-    @Test @Config(sdk = [36], qualifiers = IT) fun itSilentRefusedFont20() = shot("it_dialog_silent_refused_font20", dark = false, fontScale = 2f) { VolumePanel(silentRefused, NoActions) }
-    @Test @Config(sdk = [36], qualifiers = IT) fun itCall() = shot("it_dialog_call", dark = true) { VolumePanel(inCall, NoActions) }
-    @Test @Config(sdk = [36], qualifiers = IT) fun itCollapsed() = edge("it_panel_right_collapsed", dark = false, right = true, expanded = false)
-    @Test @Config(sdk = [36], qualifiers = IT) fun itCollapsedFont20() = edge("it_panel_right_collapsed_font20", dark = false, right = true, expanded = false, fontScale = 2f)
-    @Test @Config(sdk = [36], qualifiers = IT) fun itExpanded() = edge("it_panel_right_expanded", dark = false, right = true, expanded = true)
-    @Test @Config(sdk = [36], qualifiers = IT) fun itExpandedDarkFont20() = edge("it_panel_right_expanded_dark_font20", dark = true, right = true, expanded = true, fontScale = 2f)
+    @Test @Config(sdk = [36], qualifiers = IT) fun itSilentRefused() = edge("it_panel_silent_refused_dark", dark = true, ui = silentRefused)
+    @Test @Config(sdk = [36], qualifiers = IT) fun itSilentRefusedFont20() = edge("it_panel_silent_refused_font20", fontScale = 2f, ui = silentRefused)
+    @Test @Config(sdk = [36], qualifiers = IT) fun itCall() = edge("it_panel_call", dark = true, ui = inCall)
+    @Test @Config(sdk = [36], qualifiers = IT) fun itCollapsed() = edge("it_panel_right_collapsed", expanded = false)
+    @Test @Config(sdk = [36], qualifiers = IT) fun itCollapsedFont20() = edge("it_panel_right_collapsed_font20", expanded = false, fontScale = 2f)
+    @Test @Config(sdk = [36], qualifiers = IT) fun itExpanded() = edge("it_panel_right_expanded")
+    @Test @Config(sdk = [36], qualifiers = IT) fun itExpandedDarkFont20() = edge("it_panel_right_expanded_dark_font20", dark = true, fontScale = 2f)
     @Test @Config(sdk = [36], qualifiers = IT) fun itSettings() = settings("it_settings", dark = false)
     @Test @Config(sdk = [36], qualifiers = IT) fun itSettingsDark() = settings("it_settings_dark", dark = true)
     @Test @Config(sdk = [36], qualifiers = IT) fun itSettingsFont20() = settings("it_settings_font20", dark = false, fontScale = 2f)
@@ -189,12 +201,12 @@ class ScreenshotTest {
     @Test fun orangeCompact() = orangeEdge("orange_panel_compact", expanded = false)
     @Test fun orangeExpanded() = orangeEdge("orange_panel_expanded", expanded = true)
     @Test fun orangeSettings() = orange("orange_settings", height = 891) {
-        SettingsScreen(SettingsUi(PanelPosition.Right, false, true, true, "0.2.0"), object : SettingsActions {})
+        SettingsScreen(SettingsUi(PanelPosition.Right, false, true, true, "0.9.0"), object : SettingsActions {})
     }
-    @Test fun orangeCenter() = orange("orange_dialog_center", width = 379, height = 0) {
-        VolumePanel(media, object : PanelActions by NoActions {
-            override val addTile: (() -> Unit) = {}
-        })
+    @Test fun orangeDnd() = orange("orange_panel_dnd_tile", height = 720) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+            EdgeVolumePanel(ringBlocked, offersTile, true, {}, Modifier.padding(horizontal = 12.dp))
+        }
     }
 
     private fun saved() = SnackbarHostState().also { state ->
@@ -228,21 +240,16 @@ class ScreenshotTest {
     private val reordered = media.copy(streams = listOf(AudioStream.Alarm, AudioStream.Notification, AudioStream.Ring, AudioStream.Media))
 
     private fun expanded(name: String, ui: PanelUi, dark: Boolean, fontScale: Float = 1f) =
-        shot(name, dark, fontScale, width = 411, height = if (fontScale > 1.3f) 891 else 620) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-                EdgeVolumePanel(ui, NoActions, true, {}, Modifier.padding(horizontal = 12.dp))
-            }
-        }
+        edge(name, dark, fontScale = fontScale, ui = ui)
 
     @Test fun mutedLight() = expanded("panel_muted_light", allMuted, dark = false)
     @Test fun mutedDark() = expanded("panel_muted_dark", allMuted, dark = true)
     @Test fun mutedFont20() = expanded("panel_muted_font20", allMuted, dark = false, fontScale = 2f)
     @Test fun reorderedPanel() = expanded("panel_reordered", reordered, dark = false)
-    @Test fun reorderedCard() = shot("dialog_reordered", dark = true) { VolumePanel(reordered, NoActions) }
 
     // The whole settings screen, on a window tall enough to hold it.
     private fun tall(name: String, dark: Boolean, fontScale: Float = 1f, width: Int = 411) = shot(name, dark, fontScale, width = width, height = 1700) {
-        SettingsScreen(SettingsUi(PanelPosition.Right, false, true, true, "0.7.0"), object : SettingsActions {})
+        SettingsScreen(SettingsUi(PanelPosition.Right, false, true, true, "0.9.0"), object : SettingsActions {})
     }
 
     @Test @Config(sdk = [36], qualifiers = TALL) fun allSettingsLight() = tall("settings_all_light", dark = false)
@@ -255,6 +262,21 @@ class ScreenshotTest {
     @Test @Config(sdk = [36], qualifiers = "it-rIT-w360dp-h1700dp-xxhdpi") fun itAllSettingsNarrow() = tall("it_settings_all_360", dark = false, width = 360)
     @Test @Config(sdk = [36], qualifiers = "it-rIT-w360dp-h1700dp-xxhdpi") fun itAllSettingsNarrowFont20() =
         tall("it_settings_all_360_font20", dark = false, fontScale = 2f, width = 360)
+
+    // With the tile there, the row that chooses what a tap does.
+    private fun tile(name: String, dark: Boolean, fontScale: Float = 1f, width: Int = 411) = shot(name, dark, fontScale, width = width, height = 1700) {
+        SettingsScreen(
+            SettingsUi(PanelPosition.Left, false, true, false, "0.9.0", tilePresets = setOf("quiet", "normal")),
+            object : SettingsActions {},
+        )
+    }
+
+    @Test @Config(sdk = [36], qualifiers = TALL) fun tileSettingsLight() = tile("settings_tile_light", dark = false)
+    @Test @Config(sdk = [36], qualifiers = TALL) fun tileSettingsDark() = tile("settings_tile_dark", dark = true)
+    @Test @Config(sdk = [36], qualifiers = TALL) fun tileSettingsFont13() = tile("settings_tile_font13", dark = false, fontScale = 1.3f)
+    @Test @Config(sdk = [36], qualifiers = "it-rIT-w360dp-h1700dp-xxhdpi") fun itTileSettings() = tile("it_settings_tile_360", dark = false, width = 360)
+    @Test @Config(sdk = [36], qualifiers = "it-rIT-w360dp-h1700dp-xxhdpi") fun itTileSettingsFont20() =
+        tile("it_settings_tile_360_font20", dark = false, fontScale = 2f, width = 360)
 
     private companion object {
         const val TALL = "w411dp-h1700dp-xxhdpi"

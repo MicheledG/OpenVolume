@@ -43,7 +43,9 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -61,6 +63,26 @@ internal fun <T> List<T>.moved(from: Int, to: Int): List<T> =
 /** The name under an icon in the settings, where "Media" has no room to be spelled out. */
 private val AudioStream.shortLabel: Int
     get() = if (this == AudioStream.Media) R.string.stream_media_short else label
+
+/**
+ * One size for every name in a row: the largest, up to the font setting, at which the longest
+ * fits in [room] on one line.
+ */
+@Composable
+internal fun sharedStyle(names: List<String>, room: Dp, style: TextStyle): TextStyle {
+    val measurer = rememberTextMeasurer()
+    val pixels = with(LocalDensity.current) { room.toPx() }
+    var fitted = style
+    // Width does not follow the font size exactly, so the result is measured again.
+    repeat(3) {
+        val widest = names.maxOf { measurer.measure(it, fitted, maxLines = 1, softWrap = false).size.width }
+        if (widest <= pixels) return fitted
+        val fit = pixels / widest * 0.98f
+        // The letter spacing shrinks too.
+        fitted = fitted.copy(fontSize = fitted.fontSize * fit, letterSpacing = fitted.letterSpacing * fit)
+    }
+    return fitted
+}
 
 /**
  * The volumes side by side as in the expanded panel, put in order by dragging one sideways, or
@@ -89,13 +111,8 @@ internal fun StreamOrderRow(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.settings_order))
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                // One size for every name: the largest, up to the font setting, at which the longest fits.
-                val style = MaterialTheme.typography.labelMedium
-                val measurer = rememberTextMeasurer()
                 val names = shown.map { stringResource(it.shortLabel) }
-                val room = with(LocalDensity.current) { (maxWidth / shown.size - 8.dp).toPx() }
-                val widest = names.maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width }
-                val fitted = style.copy(fontSize = style.fontSize * (room / widest).coerceAtMost(1f) * 0.98f)
+                val fitted = sharedStyle(names, maxWidth / shown.size - 8.dp, MaterialTheme.typography.labelMedium)
                 Row(
                     Modifier.fillMaxWidth().testTag(STREAM_ORDER_TAG).pointerInput(direction) {
                         awaitEachGesture {
