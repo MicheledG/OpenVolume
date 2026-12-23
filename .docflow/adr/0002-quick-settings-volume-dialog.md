@@ -43,7 +43,7 @@ not on screen.
 OpenVolume provides a Quick Settings tile that shows the media volume and
 the active audio output. A tap closes Quick Settings and opens the volume
 dialog over the current screen; a long press opens it expanded. The
-dialog changes the media volume by default and, through chips, the ring,
+dialog changes the media volume by default and, expanded, the ring,
 notification and alarm volumes; it ticks with haptic feedback at each step,
 uses the wallpaper's dynamic colours and Material 3 Expressive components,
 and has an output row that opens the system output switcher through the
@@ -59,8 +59,8 @@ closed.
   set the media volume, without touching the volume keys.
 - As a Pixel owner, I read the current volume and the output (speaker,
   headphones) on the tile before I tap it.
-- As a Pixel owner, I switch the dialog to ring, notification or alarm with
-  one tap and set that volume.
+- As a Pixel owner, I expand the panel and set the ring, notification or
+  alarm volume.
 - As a Pixel owner, I tap "Output" in the dialog and pick my headphones in
   the system's switcher.
 - As a Pixel owner with Do Not Disturb on, I am told why I cannot change the
@@ -77,11 +77,10 @@ closed.
    service, the service starts it (`startActivityAndCollapse`). A locked
    phone asks to be unlocked first.
 2. Long-pressing the tile (`ACTION_QS_TILE_PREFERENCES`) opens the dialog
-   with the edge panel already expanded, also when the dialog is already
-   open; the centred card has one form. The expanded state survives
-   recreation.
-3. The dialog opens on the media stream; chips switch it to ring,
-   notification and alarm. The slider covers the stream's full range from
+   with the panel already expanded, also when the dialog is already open.
+   The expanded state survives recreation.
+3. The dialog opens on the media stream; the expanded panel has a slider
+   for ring, notification and alarm too. Each slider covers the stream's full range from
    `getStreamMinVolume` to `getStreamMaxVolume`, one step per volume index.
 4. Each step change while dragging produces one haptic tick; setting the
    volume does not show the system volume panel.
@@ -94,8 +93,8 @@ closed.
    volume as a percentage, and the name of the active output, refreshed
    whenever the shade is opened and while it stays open.
 8. With Do Not Disturb on and no notification policy access, the ring and
-   notification sliders are disabled and the dialog offers a button to the
-   access setting; no `SecurityException` reaches the user.
+   notification sliders are disabled and the expanded panel offers a button to
+   the access setting (adr/0007-volume-panel-position.md, criterion 15); no `SecurityException` reaches the user.
 9. No service, receiver, job, alarm or wakelock is active while the shade
    and the dialog are closed: receivers and callbacks are registered only
    between `onStartListening`/`onStopListening` and while the dialog is
@@ -136,6 +135,7 @@ closed.
 | 2026-12-22 | r5 | Claude (agent) | Criterion 6: the output row is the button. The owner asked for continued iteration and left the design to the agent; not reviewed by the owner. |
 | 2026-12-22 | r6 | Claude (agent) | Criteria 1, 2 and 10. The owner asked in his field report of 2026-12-22 that a tap close the shade at once and open the volume control, and a long press open it expanded. The dialog over the shade on Android 12 to 15 (`showDialog`) is gone, so those versions behave like 16 and a locked phone needs unlocking. Design left to the agent; not reviewed by the owner. |
 | 2026-12-23 | r7 | Claude (agent) | Criteria 1 and 7: with presets on the tile a tap changes preset and the subtitle names it (ADR 0014), as the owner asked on 2026-12-23. |
+| 2026-12-23 | r8 | Claude (agent) | Criteria 2, 3 and 8: the centred card is gone, at the owner's request of 2026-12-23; the expanded panel holds what it did. |
 
 ## Approvals
 

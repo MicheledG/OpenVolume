@@ -43,11 +43,14 @@ opens the panel.
 1. With at least one preset taking part, the tile carries no activity
    `PendingIntent` and a tap reaches the tile service; with none it carries
    the panel's, and a tap behaves as before.
-2. The preset applied is, in order: the one after the last tapped, while the
-   volumes are still what that tap left; else the one after the preset the
-   volumes match; else, away from every preset, the last tapped itself; else
-   the first that takes part. A preset Android cannot hold exactly never stops the cycle
-   (tests). With one preset every tap applies it.
+2. The preset applied is, in order: the one after the last applied, while the
+   volumes are still what it left; else the one after the preset the volumes
+   match; else, away from every preset, the last applied itself; else the
+   first that takes part. A preset applied from the panel, the widget or a
+   shortcut, or saved in the panel, counts as the last applied, so the tile
+   and the panel name the same one when two hold the same volumes. A preset
+   Android cannot hold exactly never stops the cycle (tests). With one preset
+   every tap applies it.
 3. From Android 16 the service is in the foreground (special use) for the
    moment it applies the preset, and leaves it at once; no notification is
    shown. It reads the volumes back and tries again twice. When a stream that
@@ -58,10 +61,13 @@ opens the panel.
 5. The tile subtitle and its spoken description name the preset the volumes
    match, with the output; otherwise they give the media percentage.
 6. The icon and the colour alone, which is all a small tile shows, tell the
-   preset: a speaker with no wave for Quiet (crossed out when media is at
-   zero), one for Normal, two for Loud, lit. Away from every preset the tile
-   is dim and the waves follow the media level.
-7. The settings show the three presets as independent toggles.
+   preset: a face with a finger on its lips for Quiet, whatever its levels, a
+   speaker with one wave for Normal and with two for Loud, lit. Away from every
+   preset the tile is dim and a speaker follows the media level set by hand:
+   crossed out at zero, then none, one or two waves.
+7. The settings show the three presets as independent toggles, each with its
+   icon and name, once the tile is in Quick Settings or cannot be added from
+   the app. No name is cut at 360 dp and font scale 2.0 in Italian (tests).
 
 ## Out of scope
 
@@ -87,8 +93,8 @@ opens the panel.
 | Date | Revision | Author | Change |
 |------|----------|--------|--------|
 | 2026-12-23 | r1 | Claude (agent) | Initial draft from the owner's request. |
-
 | 2026-12-23 | r2 | Claude (agent) | Criterion 2: a tap after a change by hand goes back to the last preset. New criterion 6: each preset has its icon; the owner could not tell Normal from Loud. |
+| 2026-12-23 | r3 | Claude (agent) | Criteria 2, 6 and 7: a preset applied anywhere counts as the last; Quiet has its own face icon; the toggles show the icons and only where a tile can use them. |
 
 ## Approvals
 

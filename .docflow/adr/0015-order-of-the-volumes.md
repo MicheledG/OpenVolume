@@ -35,14 +35,16 @@ let the user drag them into the order the panel then uses.
    stored on the phone. A vertical drag still scrolls the screen.
 2. Each volume in the row offers the accessibility actions "Move left" and
    "Move right" where they apply, and says its position.
-3. The expanded edge panel shows the streams left to right in that order; the
-   centre card's stream toggles follow it too. The collapsed panel still
-   opens on media.
+3. The expanded panel shows the streams left to right in that order. The
+   collapsed panel still opens on media.
 4. The call volume is not in the setting; during a call it is first, or last
    with the panel at the right edge.
 5. A stored order with unknown, repeated or missing names still gives each
    of the four volumes once; without a stored order media is next to
    the edge the panel is at, where the collapsed panel shows it (tests).
+   When the position changes from one edge to the other, a stored order is
+   reversed, as the panel mirrors: what was next to the edge stays next to it.
+   Choosing the current edge again changes nothing (tests).
 6. The names fit on one line at any font size: they share one size, the
    largest up to the user's setting at which the longest fits.
 
@@ -65,8 +67,8 @@ let the user drag them into the order the panel then uses.
 | Date | Revision | Author | Change |
 |------|----------|--------|--------|
 | 2026-12-23 | r1 | Claude (agent) | Initial draft from the owner's request. |
-
 | 2026-12-23 | r2 | Claude (agent) | Criteria 4 and 5: the default order and the call volume follow the panel's edge. |
+| 2026-12-23 | r3 | Claude (agent) | Criteria 3 and 5: no centred card any more; a chosen order mirrors with the edge. |
 
 ## Approvals
 
