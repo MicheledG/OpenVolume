@@ -8,13 +8,15 @@
 3. Add the tile: swipe down twice, tap the pencil, and drag **Volume** into
    the active tiles. Opening OpenVolume from the launcher also offers to add
    it.
-4. Tap the tile to open the volume dialog; long-press it for the same
-   dialog.
+4. Tap the tile to open the volume panel; long-press it to open the panel
+   expanded.
 5. Optional: add the widget (touch and hold the home screen → Widgets →
    OpenVolume) for the presets and the output switcher, or touch and hold
    the app icon for the same shortcuts.
 
-Updates install over the previous version. With a computer:
+Updates install over the previous version. In the app's settings, the version
+row checks for a new one and installs it; the first time Android asks to allow
+installs from OpenVolume. With a computer:
 `adb install -r OpenVolume-X.Y.Z.apk`.
 
 ### What the app asks for, and why
@@ -22,8 +24,10 @@ Updates install over the previous version. With a computer:
 | Permission | Why |
 |---|---|
 | `ACCESS_NOTIFICATION_POLICY` | Declared so that Android lists OpenVolume under **Do Not Disturb access**. Only needed to change the ring or notification volume while Do Not Disturb is on; the dialog asks for it when that happens. |
+| `INTERNET` | Only when you tap **Check for updates** in the settings: the project's releases on GitHub, then the download. |
+| `REQUEST_INSTALL_PACKAGES`, `UPDATE_PACKAGES_WITHOUT_USER_ACTION` | To install the downloaded release, and later ones without a confirmation where Android allows it. |
 
-No internet, no notifications, no background services.
+No automatic network access, no notifications, no background services.
 
 ## Release keys (maintainer)
 

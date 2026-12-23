@@ -76,4 +76,24 @@
     <string name="tile_description">Volume %1$d percent</string>
     <string name="tile_description_output">Volume %1$d percent, playing on %2$s</string>
     <string name="tile_already_added">The Volume tile is already in Quick Settings</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_up_to_date">Up to date</string>
+    <string name="update_available">Version %1$s is available</string>
+    <string name="update_to">Update to %1$s</string>
+    <string name="update_downloading">Downloading…</string>
+    <string name="update_downloading_percent">Downloading… %1$d%%</string>
+    <string name="update_verifying">Checking the download…</string>
+    <string name="update_installing">Installing…</string>
+    <string name="update_needs_permission">Allow OpenVolume to install updates</string>
+    <string name="update_allow">Allow</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_offline">Could not reach GitHub</string>
+    <string name="update_rate_limited">GitHub is busy; try again later</string>
+    <string name="update_failed_download">Could not download the update</string>
+    <string name="update_failed_checksum">The download did not match its checksum</string>
+    <string name="update_failed_unavailable">This release cannot be installed from here</string>
+    <string name="update_failed_mismatch">The download is not signed as OpenVolume</string>
+    <string name="update_failed_install">Android did not install the update</string>
+    <string name="update_cancelled">Update cancelled</string>
 </resources>

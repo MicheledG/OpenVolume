@@ -75,4 +75,24 @@
     <string name="tile_description">Volume %1$d percento</string>
     <string name="tile_description_output">Volume %1$d percento, in riproduzione su %2$s</string>
     <string name="tile_already_added">Il riquadro Volume è già in Impostazioni rapide</string>
+    <string name="update_check">Controlla aggiornamenti</string>
+    <string name="update_checking">Controllo in corso…</string>
+    <string name="update_up_to_date">Aggiornata</string>
+    <string name="update_available">È disponibile la versione %1$s</string>
+    <string name="update_to">Aggiorna alla %1$s</string>
+    <string name="update_downloading">Download in corso…</string>
+    <string name="update_downloading_percent">Download in corso… %1$d%%</string>
+    <string name="update_verifying">Verifica del download…</string>
+    <string name="update_installing">Installazione in corso…</string>
+    <string name="update_needs_permission">Consenti a OpenVolume di installare aggiornamenti</string>
+    <string name="update_allow">Consenti</string>
+    <string name="update_retry">Riprova</string>
+    <string name="update_offline">Impossibile raggiungere GitHub</string>
+    <string name="update_rate_limited">GitHub è occupato; riprova più tardi</string>
+    <string name="update_failed_download">Impossibile scaricare l\'aggiornamento</string>
+    <string name="update_failed_checksum">Il download non corrisponde al checksum</string>
+    <string name="update_failed_unavailable">Questa versione non si può installare da qui</string>
+    <string name="update_failed_mismatch">Il download non è firmato come OpenVolume</string>
+    <string name="update_failed_install">Android non ha installato l\'aggiornamento</string>
+    <string name="update_cancelled">Aggiornamento annullato</string>
 </resources>

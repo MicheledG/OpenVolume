@@ -35,8 +35,8 @@ selected; otherwise it does not show it.
 2. A call that starts while the panel is open adds and selects it; a call
    that ends removes it and, if it was selected, selects media. The mode is
    followed with the public mode listener only while the panel is open.
-3. The call volume has no mute control, and its percentage counts from zero,
-   so its audible minimum does not read as 0 %.
+3. The call volume has no mute control, and the percentage TalkBack reads
+   counts from zero, so its audible minimum does not read as 0 %.
 4. Only the call volume uses a handset icon.
 
 ## Out of scope
@@ -57,6 +57,7 @@ selected; otherwise it does not show it.
 | Date | Revision | Author | Change |
 |------|----------|--------|--------|
 | 2026-12-22 | r1 | Claude (agent) | Initial draft: the owner asked for continued iteration and left the design to the agent. |
+| 2026-12-23 | r2 | Claude (agent) | Criterion 3: the panel no longer shows percentages (owner's request of 2026-12-23). |
 
 ## Approvals
 

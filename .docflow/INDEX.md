@@ -16,3 +16,4 @@ Generated from each ADR's metadata block — do not edit by hand.
 | [0010](adr/0010-italian-and-per-app-language.md) | Italian translation and per-app language | Proposed | 2026-12-22 | 0002, 0005 |
 | [0011](adr/0011-ringer-mode-from-the-ring-icon.md) | Ringer mode from the ring icon | Proposed | 2026-12-22 | 0002, 0004 |
 | [0012](adr/0012-call-volume-during-calls.md) | Call volume during calls | Proposed | 2026-12-22 | 0002, 0007 |
+| [0013](adr/0013-update-by-hand.md) | Checking for a new version and installing it, by hand | Proposed | 2026-12-23 | 0003, 0007 |

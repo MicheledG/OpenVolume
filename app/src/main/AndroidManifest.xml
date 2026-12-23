@@ -4,6 +4,13 @@
     <!-- Only to be listed under Do Not Disturb access; asked for when DND blocks a change. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
+    <!-- Only when the owner taps "Check for updates" in the settings (adr/0013). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- "Update to X": install the release APK in place. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Later updates without a confirmation once OpenVolume installed itself. -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -33,6 +40,10 @@
             android:excludeFromRecents="true"
             android:label="@string/app_settings"
             android:theme="@style/Theme.OpenVolume.Settings" />
+
+        <receiver
+            android:name=".update.InstallStatusReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".widget.VolumeWidget"

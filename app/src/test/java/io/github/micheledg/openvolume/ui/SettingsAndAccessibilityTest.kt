@@ -2,6 +2,9 @@
 package io.github.micheledg.openvolume.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.test.core.app.ApplicationProvider
@@ -25,6 +28,8 @@ import io.github.micheledg.openvolume.audio.RingerMode
 import io.github.micheledg.openvolume.audio.StreamVolume
 import io.github.micheledg.openvolume.settings.PanelPosition
 import io.github.micheledg.openvolume.settings.SettingsStore
+import io.github.micheledg.openvolume.update.Failure
+import io.github.micheledg.openvolume.update.UpdateState
 import org.robolectric.Robolectric
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -165,6 +170,37 @@ class SettingsAndAccessibilityTest {
     }
 
     @Test
+    fun theVersionRowChecksInstallsAndRetries() {
+        var state by mutableStateOf<UpdateState>(UpdateState.Idle)
+        val asked = mutableListOf<String>()
+        show {
+            SettingsScreen(
+                SettingsUi(PanelPosition.Right, false, false, false, "0.5.0", state),
+                object : SettingsActions {
+                    override fun checkForUpdates() { asked += "check" }
+                    override fun installUpdate() { asked += "install" }
+                    override fun retryUpdate() { asked += "retry" }
+                    override fun allowInstalls() { asked += "allow" }
+                },
+            )
+        }
+        fun tap(label: String) = compose.onNodeWithText(label).performScrollTo().performClick()
+        tap("Check for updates")
+        assertTargetsAreLargeEnough()
+        state = UpdateState.Available("0.6.0")
+        tap("Update to 0.6.0")
+        state = UpdateState.NeedsPermission
+        tap("Allow")
+        state = UpdateState.Failed(Failure.Download)
+        compose.onNodeWithText("Could not download the update").assertExists()
+        tap("Retry")
+        state = UpdateState.Downloading(40)
+        compose.onNodeWithText("Downloading… 40%").assertExists()
+        compose.onNodeWithText("Retry").assertDoesNotExist()
+        assertEquals(listOf("check", "install", "allow", "retry"), asked)
+    }
+
+    @Test
     fun theWholeOutputRowOpensTheSwitcher() {
         show { VolumePanel(media, actions) }
         compose.onNodeWithText("Playing on").performClick()
@@ -201,9 +237,30 @@ class SettingsAndAccessibilityTest {
         val call = PanelUi.of(AudioStream.Call, StreamVolume(3, 1, 5))
         show { VolumePanel(call, actions) }
         compose.onNodeWithText("Call volume").assertExists()
-        compose.onNodeWithText("60%").assertExists()
+        // No number on screen; TalkBack still reads the level.
+        compose.onNodeWithText("60", substring = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Call volume")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "60 percent"))
         compose.onNodeWithContentDescription("Mute Call").assertDoesNotExist()
         assertTargetsAreLargeEnough()
+    }
+
+    @Test
+    fun thePanelShowsNoLevelNumber() {
+        val ui = PanelUi.of(AudioStream.Media, StreamVolume(6, 0, 15))
+        var expanded by mutableStateOf<Boolean?>(null)
+        show {
+            when (val e = expanded) {
+                null -> VolumePanel(ui, actions)
+                else -> EdgeVolumePanel(ui, actions, expanded = e, onExpandedChange = {})
+            }
+        }
+        listOf(null, false, true).forEach {
+            expanded = it
+            compose.onNodeWithText("40", substring = true).assertDoesNotExist()
+            compose.onNodeWithContentDescription("Media volume")
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "40 percent"))
+        }
     }
 
     @Test

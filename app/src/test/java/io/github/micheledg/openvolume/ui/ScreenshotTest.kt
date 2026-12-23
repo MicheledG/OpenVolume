@@ -8,6 +8,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -27,6 +33,8 @@ import io.github.micheledg.openvolume.audio.OutputKind
 import io.github.micheledg.openvolume.audio.RingerMode
 import io.github.micheledg.openvolume.audio.StreamVolume
 import io.github.micheledg.openvolume.settings.PanelPosition
+import io.github.micheledg.openvolume.update.Failure
+import io.github.micheledg.openvolume.update.UpdateState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -188,6 +196,29 @@ class ScreenshotTest {
             override val addTile: (() -> Unit) = {}
         })
     }
+
+    private fun saved() = SnackbarHostState().also { state ->
+        CoroutineScope(Dispatchers.Main).launch {
+            state.showSnackbar("Saved to Quiet", "Undo", duration = SnackbarDuration.Indefinite)
+        }
+    }
+
+    @Test fun presetSaved() = shot("panel_right_expanded_saved", dark = false, width = 411, height = 620) {
+        val state = remember { saved() }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+            EdgeVolumePanel(media, NoActions, true, {}, Modifier.padding(horizontal = 12.dp), snackbar = state)
+        }
+    }
+
+    private fun version(name: String, state: UpdateState, dark: Boolean = false, fontScale: Float = 1f) =
+        settings(name, dark, fontScale, SettingsUi(PanelPosition.Right, false, true, false, "0.5.0", state))
+
+    @Test fun updateAvailable() = version("settings_update_available", UpdateState.Available("0.6.0"))
+    @Test fun updateDownloading() = version("settings_update_downloading", UpdateState.Downloading(40), dark = true)
+    @Test fun updateFailedFont20() = version("settings_update_failed_font20", UpdateState.Failed(Failure.Unavailable), fontScale = 2f)
+    @Test @Config(sdk = [36], qualifiers = IT) fun itUpdatePermission() = version("it_settings_update_permission", UpdateState.NeedsPermission)
+    @Test @Config(sdk = [36], qualifiers = IT) fun itUpdateFont20() =
+        version("it_settings_update_font20", UpdateState.Failed(Failure.Mismatch), dark = true, fontScale = 2f)
 
     private companion object {
         const val IT = "it-rIT-w411dp-h891dp-xxhdpi"
