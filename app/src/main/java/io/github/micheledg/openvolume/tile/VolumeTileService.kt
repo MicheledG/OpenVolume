@@ -1,18 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.micheledg.openvolume.tile
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.Handler
 import android.os.Looper
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import android.util.Log
 import androidx.annotation.VisibleForTesting
 import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.audio.AudioStream
 import io.github.micheledg.openvolume.audio.PRESET_STREAMS
+import io.github.micheledg.openvolume.audio.Preset
 import io.github.micheledg.openvolume.audio.PresetStore
 import io.github.micheledg.openvolume.audio.TileApply
 import io.github.micheledg.openvolume.audio.VolumeController
@@ -38,6 +45,7 @@ class VolumeTileService : TileService() {
     private val controller by lazy { VolumeController(this) }
     private val main = Handler(Looper.getMainLooper())
     private var listening: AutoCloseable? = null
+    private var applying = false
 
     // A burst of volume events (a drag) refreshes the tile once.
     private val refresh = Runnable { updateTile() }
@@ -91,35 +99,89 @@ class VolumeTileService : TileService() {
     // this service; this is the path before that.
     override fun onClick() {
         super.onClick()
-        if (cyclePreset()) return
+        if (SettingsStore(this).tilePresets().isNotEmpty()) return cyclePreset()
         Startup.tapped()
         tryStartActivity(VolumeDialogActivity.intent(this))
     }
 
     /**
-     * Applies the next preset from here, so Quick Settings stays open. Where Android does not
-     * take the change from a service, the transparent activity applies it, which closes the
-     * shade. Everything runs on the main thread, so quick taps are handled one after the other.
-     * False when no preset is chosen for the tile.
+     * Applies the next preset with Quick Settings left open. Android 17 ignores volume changes
+     * from an app with neither a visible activity nor a foreground service, so from Android 16,
+     * which already reports them, the service is in the foreground for the moment it takes. The
+     * start is allowed because the tap is the user's.
      */
-    private fun cyclePreset(): Boolean {
-        val settings = SettingsStore(this)
+    private fun cyclePreset() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) return applyNext(attempts = 1)
+        try {
+            startForegroundService(Intent(this, VolumeTileService::class.java))
+        } catch (e: IllegalStateException) {
+            Log.w("OpenVolume", "no foreground service: ${e.message}")
+            applyNext(attempts = 1)
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        try {
+            getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(CHANNEL, getString(R.string.tile_label), NotificationManager.IMPORTANCE_MIN),
+            )
+            val notification = Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_volume).build()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(NOTIFICATION, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
+                startForeground(NOTIFICATION, notification)
+            }
+        } catch (e: IllegalStateException) {
+            Log.w("OpenVolume", "not in the foreground: ${e.message}")
+        }
+        applyNext(ATTEMPTS)
+        return START_NOT_STICKY
+    }
+
+    /**
+     * Everything runs on the main thread, so quick taps are handled one after the other; a tap
+     * that comes while another waits for its next attempt is dropped.
+     */
+    private fun applyNext(attempts: Int) {
+        if (applying) return
         val preset = nextPreset(
             PresetStore(this).all(),
-            settings.tilePresets(),
-            PRESET_STREAMS.associateWith(controller::volume),
-            settings.lastTileApply,
-        ) ?: return false
+            SettingsStore(this).tilePresets(),
+            presetVolumes(),
+            SettingsStore(this).lastTileApply,
+        ) ?: return finishApply()
+        applying = true
+        attempt(preset, attempts)
+    }
+
+    /**
+     * The audio service can learn a moment late that this one is in the foreground, hence more
+     * than one attempt. When Android does not take the change at all, or Do Not Disturb refuses
+     * it, the transparent activity applies the preset, which closes the shade.
+     */
+    private fun attempt(preset: Preset, left: Int) {
+        val settings = SettingsStore(this)
         if (controller.applyAndCheck(preset)) {
-            settings.lastTileApply = TileApply(preset.id, presetIndexes(PRESET_STREAMS.associateWith(controller::volume)))
+            settings.lastTileApply = TileApply(preset.id, presetIndexes(presetVolumes()))
+        } else if (left > 1 && PRESET_STREAMS.none(controller::isDndBlocking)) {
+            main.postDelayed({ attempt(preset, left - 1) }, RETRY_MS)
+            return
         } else {
             // The activity records what Android held once it has applied the preset.
             settings.lastTileApply = TileApply(preset.id)
             tryStartActivity(VolumeDialogActivity.tilePresetIntent(this, preset.id))
         }
+        finishApply()
         updateTile()
-        return true
     }
+
+    private fun finishApply() {
+        applying = false
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun presetVolumes() = PRESET_STREAMS.associateWith(controller::volume)
 
     @VisibleForTesting
     internal fun updateTile() {
@@ -130,7 +192,7 @@ class VolumeTileService : TileService() {
         val output = controller.output()?.displayName(this)
         val preset = matchingPreset(
             PresetStore(this).all(),
-            PRESET_STREAMS.associateWith(controller::volume),
+            presetVolumes(),
             settings.lastTileApply?.preset,
         )?.let { getString(it.label) }
         tile.subtitle = tileSubtitle(volume.percent, output, preset)
@@ -152,6 +214,10 @@ class VolumeTileService : TileService() {
 
     companion object {
         private const val SETTLE_MS = 400L
+        private const val ATTEMPTS = 3
+        private const val RETRY_MS = 80L
+        private const val CHANNEL = "tile"
+        private const val NOTIFICATION = 1
 
         /**
          * Asks Quick Settings to let the tile update after a setting changed. Android honours it

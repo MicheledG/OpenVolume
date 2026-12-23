@@ -20,7 +20,7 @@ public APIs only, no background work).
   output switcher through `MediaRouter2`, the Do Not Disturb access prompt,
   a static home-screen widget, launcher shortcuts, expressive motion with
   predictive back, and a two-column layout from 560 dp.
-- **On branch `round7`, not pushed (meant as 0.7.0):** a tap on the tile goes
+- **0.7.0:** a tap on the tile goes
   through the presets (`audio/TileCycle.kt`, ADR 0014), the volumes can be
   reordered (`ui/StreamOrderRow.kt`, ADR 0015) and each muted stream has its
   own crossed-out icon. Plan item 0010.
@@ -136,9 +136,10 @@ Android platform limits found so far, and how the app deals with them:
   over the shade does not make the app foreground, so the tile opens a
   transparent activity on every version (ADR 0002 criterion 1). The widget
   and the shortcuts go through the same activity (ADR 0005). A preset
-  from a tap on the tile is applied by the tile service first and read back;
-  only if a stream did not move does the activity apply it, closing the shade
-  (ADR 0014).
+  from a tap on the tile is applied by the tile service, in the foreground for
+  that moment, and read back; only if a stream did not move does the activity
+  apply it, closing the shade (ADR 0014). This works because the app targets
+  Android 16: do not raise `targetSdk` to 37 before finding another way.
 - **Do Not Disturb.** Changing the ring or notification volume while Do Not
   Disturb is on needs notification policy access; without it
   `AudioManager` throws a `SecurityException`. The dialog disables those

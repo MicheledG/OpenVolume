@@ -18,7 +18,10 @@ A tap on the tile closes Quick Settings and opens the panel. The owner asked
 for a tap that changes preset and leaves Quick Settings open; the long press
 already opens the panel expanded. From Android 16, audio hardening can ignore
 volume changes from an app that is not in the foreground, without an error,
-so a change made by the tile service cannot be taken for granted. A tile that
+so a change made by the tile service cannot be taken for granted. Android 17
+accepts it from an app with a foreground service that is not a short one; only
+an app that targets Android 17 also needs while-in-use access, which a tile tap
+does not give. A tile that
 carries an activity's `PendingIntent` never gets `onClick`.
 
 ## Capability statement
@@ -45,8 +48,10 @@ opens the panel.
    volumes match; else the one after the last tapped; else the first that
    takes part. A preset Android cannot hold exactly never stops the cycle
    (tests). With one preset every tap applies it.
-3. The service applies the preset and reads the volumes back. When a stream
-   that had to move did not, including when Do Not Disturb refuses it, the
+3. From Android 16 the service is in the foreground (special use) for the
+   moment it applies the preset, and leaves it at once; no notification is
+   shown. It reads the volumes back and tries again twice. When a stream that
+   had to move still did not, including when Do Not Disturb refuses it, the
    transparent activity applies the preset in the foreground, which closes
    Quick Settings.
 4. Taps are handled one after the other on the main thread.
@@ -61,14 +66,17 @@ opens the panel.
 
 ## Open questions
 
-- Whether Android 17 on the owner's phone takes the change from the tile
-  service or needs the activity each time.
+- Whether the owner's phone on Android 17 takes the change. On an Android 16
+  emulator the audio log moved from "level: partial" (would be ignored) to
+  "level: full" (ignored only for apps that target Android 17).
+- Raising the target to Android 17 needs another way in.
 
 ## References
 
 - adr/0002-quick-settings-volume-dialog.md
 - adr/0004-volume-presets.md
 - adr/0009-dialog-opens-at-once.md
+- https://developer.android.com/about/versions/17/changes/bg-audio
 
 ## Revision History
 

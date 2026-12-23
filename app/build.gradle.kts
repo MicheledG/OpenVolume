@@ -20,6 +20,7 @@ android {
     defaultConfig {
         applicationId = "io.github.micheledg.openvolume"
         minSdk = 31
+        // 37 would make Android ignore presets applied from the tile (adr/0014).
         targetSdk = 36
         // The release workflow derives both from the android-vX.Y.Z tag.
         versionCode = conf("OPENVOLUME_VERSION_CODE").toIntOrNull() ?: 1
