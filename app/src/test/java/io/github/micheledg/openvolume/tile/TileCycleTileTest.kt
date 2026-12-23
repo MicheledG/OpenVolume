@@ -7,6 +7,7 @@ import android.app.Service
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.media.AudioManager
+import android.os.Looper
 import android.service.quicksettings.Tile
 import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.audio.AudioStream
@@ -14,16 +15,20 @@ import io.github.micheledg.openvolume.audio.DEFAULT_PRESETS
 import io.github.micheledg.openvolume.audio.PRESET_STREAMS
 import io.github.micheledg.openvolume.audio.Preset
 import io.github.micheledg.openvolume.audio.PresetStore
+import io.github.micheledg.openvolume.audio.VolumeBackend
 import io.github.micheledg.openvolume.audio.VolumeController
+import io.github.micheledg.openvolume.audio.applyAndCheck
 import io.github.micheledg.openvolume.audio.matches
 import io.github.micheledg.openvolume.settings.SettingsStore
 import io.github.micheledg.openvolume.ui.VolumeDialogActivity
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkStatic
 import io.mockk.runs
 import io.mockk.slot
 import io.mockk.spyk
+import io.mockk.unmockkStatic
 import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -35,6 +40,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.concurrent.TimeUnit
 
 /** A tap on the tile goes through the presets. */
 @RunWith(RobolectricTestRunner::class)
@@ -156,18 +162,35 @@ class TileCycleTileTest {
         verify { tile.activityLaunchForClick = match { it != null } }
     }
 
+    /** Nothing in the app can change ring then, so closing the shade would not help. */
     @Test
-    fun aChangeAndroidRefusesIsLeftToTheActivity() {
-        // Do Not Disturb without policy access keeps ring and notifications.
+    fun doNotDisturbWithoutAccessLeavesTheShadeOpen() {
         shadowOf(service.getSystemService(NotificationManager::class.java)).apply {
             setNotificationPolicyAccessGranted(true)
             service.getSystemService(NotificationManager::class.java)
                 .setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
             setNotificationPolicyAccessGranted(false)
         }
+        val media = List(3) {
+            service.onClick()
+            assertEquals(0, controller.volume(AudioStream.Ring).index)
+            controller.volume(AudioStream.Media).percent
+        }
+        assertEquals(media.sorted().distinct(), media)
+        verify(exactly = 0) { service.startActivityAndCollapse(any<PendingIntent>()) }
+        verify { tile.icon = match { it.resId == R.drawable.ic_volume } }
+        verify { tile.state = Tile.STATE_ACTIVE }
+    }
+
+    @Test
+    fun aChangeAndroidRefusesIsLeftToTheActivity() {
+        mockkStatic("io.github.micheledg.openvolume.audio.TileCycleKt")
+        every { any<VolumeBackend>().applyAndCheck(any()) } returns false
         val launch = slot<PendingIntent>()
         service.onClick()
-        verify { service.startActivityAndCollapse(capture(launch)) }
+        shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+        unmockkStatic("io.github.micheledg.openvolume.audio.TileCycleKt")
+        verify(exactly = 1) { service.startActivityAndCollapse(capture(launch)) }
         val intent = shadowOf(launch.captured).savedIntent
         assertEquals("quiet", intent.getStringExtra(VolumeDialogActivity.EXTRA_PRESET))
         assertEquals(VolumeDialogActivity::class.java.name, intent.component?.className)

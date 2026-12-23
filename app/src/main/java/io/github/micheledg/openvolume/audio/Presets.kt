@@ -45,6 +45,13 @@ private fun Preset.ringsNot(volumes: Map<AudioStream, StreamVolume>): Boolean {
     return levels[AudioStream.Ring]?.let { ring.indexFor(it) == ring.min } ?: false
 }
 
+/**
+ * What is left of the preset while Do Not Disturb keeps [blocked] out of reach: nothing in the
+ * app can change those, so they neither fail a change nor tell where the phone is.
+ */
+fun Preset.without(blocked: Set<AudioStream>): Preset =
+    if (levels.keys.none { it in blocked }) this else copy(levels = levels - blocked, silent = silent && AudioStream.Ring !in blocked)
+
 /** A preset holding the current volumes of the preset streams. */
 fun presetFromCurrent(id: String, volumes: Map<AudioStream, StreamVolume>, ringer: RingerMode = RingerMode.Ring): Preset =
     Preset(id, PRESET_STREAMS.mapNotNull { s -> volumes[s]?.let { s to it.percent } }.toMap(), ringer == RingerMode.Silent)

@@ -47,6 +47,7 @@ import io.github.micheledg.openvolume.audio.Preset
 import io.github.micheledg.openvolume.audio.isHeadphones
 import io.github.micheledg.openvolume.audio.matchingPreset
 import io.github.micheledg.openvolume.audio.presetFromCurrent
+import io.github.micheledg.openvolume.audio.without
 import io.github.micheledg.openvolume.settings.PanelPosition
 import io.github.micheledg.openvolume.settings.SettingsStore
 import kotlinx.coroutines.delay
@@ -151,7 +152,7 @@ fun VolumeDialogContent(
         output = model.output,
         blocked = model.blocked,
         presets = presets,
-        activePreset = matchingPreset(presets, model.volumes, model.ringer, picked)?.id,
+        activePreset = matchingPreset(presets.map { it.without(model.blocked) }, model.volumes, model.ringer, picked)?.id,
         fixed = model.volumeFixed,
         streams = model.streams,
         ringer = model.ringer,

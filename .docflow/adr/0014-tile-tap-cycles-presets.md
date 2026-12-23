@@ -54,9 +54,12 @@ opens the panel.
 3. From Android 16 the service is in the foreground (special use) for the
    moment it applies the preset, and leaves it at once; no notification is
    shown. It reads the volumes back and tries again twice. When a stream that
-   had to move still did not, including when Do Not Disturb refuses it, the
+   had to move still did not, the
    transparent activity applies the preset in the foreground, which closes
    Quick Settings.
+   While Do Not Disturb keeps ring and notifications out of the app's reach,
+   a preset is its media level alone, here and in the panel, and the shade
+   stays open.
 4. Taps are handled one after the other on the main thread.
 5. The tile subtitle and its spoken description name the preset the volumes
    match, with the output; otherwise they give the media percentage.
@@ -95,6 +98,7 @@ opens the panel.
 | 2026-12-23 | r1 | Claude (agent) | Initial draft from the owner's request. |
 | 2026-12-23 | r2 | Claude (agent) | Criterion 2: a tap after a change by hand goes back to the last preset. New criterion 6: each preset has its icon; the owner could not tell Normal from Loud. |
 | 2026-12-23 | r3 | Claude (agent) | Criteria 2, 6 and 7: a preset applied anywhere counts as the last; Quiet has its own face icon; the toggles show the icons and only where a tile can use them. |
+| 2026-12-23 | r4 | Claude (agent) | Criterion 3: Do Not Disturb without access no longer closes the shade. |
 
 ## Approvals
 

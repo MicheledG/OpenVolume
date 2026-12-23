@@ -30,6 +30,7 @@ import io.github.micheledg.openvolume.audio.matchingPreset
 import io.github.micheledg.openvolume.audio.nextPreset
 import io.github.micheledg.openvolume.audio.presetIndexes
 import io.github.micheledg.openvolume.audio.tileSubtitle
+import io.github.micheledg.openvolume.audio.without
 import io.github.micheledg.openvolume.settings.SettingsStore
 import io.github.micheledg.openvolume.ui.Startup
 import io.github.micheledg.openvolume.ui.displayName
@@ -161,14 +162,13 @@ class VolumeTileService : TileService() {
 
     /**
      * The audio service can learn a moment late that this one is in the foreground, hence more
-     * than one attempt. When Android does not take the change at all, or Do Not Disturb refuses
-     * it, the transparent activity applies the preset, which closes the shade.
+     * than one attempt. When Android does not take the change at all, the transparent activity applies the preset, which closes the shade.
      */
     private fun attempt(preset: Preset, left: Int) {
         val settings = SettingsStore(this)
         if (controller.applyAndCheck(preset)) {
             settings.lastTileApply = TileApply(preset.id, presetIndexes(presetVolumes()))
-        } else if (left > 1 && PRESET_STREAMS.none(controller::isDndBlocking)) {
+        } else if (left > 1) {
             main.postDelayed({ attempt(preset, left - 1) }, RETRY_MS)
             return
         } else {
@@ -186,7 +186,9 @@ class VolumeTileService : TileService() {
         stopSelf()
     }
 
-    private fun presets(output: Output?) = PresetStore(this).all(output.isHeadphones)
+    private fun presets(output: Output?) = PRESET_STREAMS.filterTo(mutableSetOf(), controller::isDndBlocking).let { blocked ->
+        PresetStore(this).all(output.isHeadphones).map { it.without(blocked) }
+    }
 
     private fun presetVolumes() = PRESET_STREAMS.associateWith(controller::volume)
 
