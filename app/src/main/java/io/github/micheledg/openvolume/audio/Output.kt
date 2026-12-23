@@ -10,6 +10,10 @@ enum class OutputKind { Phone, Wired, Bluetooth, Usb, Other }
 /** The output media plays on: its kind and the device's own name, if it has a useful one. */
 data class Output(val kind: OutputKind, val name: String?)
 
+/** True for what usually plays in the ears; Android does not tell a Bluetooth speaker apart. */
+val Output?.isHeadphones: Boolean
+    get() = this?.kind in setOf(OutputKind.Wired, OutputKind.Bluetooth, OutputKind.Usb)
+
 /** Maps an [AudioDeviceInfo] type to the kind of output it is. */
 fun outputKindFor(deviceType: Int): OutputKind = when (deviceType) {
     AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,

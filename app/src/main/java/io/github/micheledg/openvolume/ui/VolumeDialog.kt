@@ -35,7 +35,7 @@ class VolumeDialog(
     private val actions = actionsFor(this)
     private val controller = VolumeController(context)
     private val settings = SettingsStore(context)
-    private val model = VolumeModel(controller, settings, settings.streamOrder())
+    private val model = VolumeModel(controller, settings, settings.streamOrder(), callLast = settings.position() == PanelPosition.Right)
     private val store = PresetStore(context)
     private val position = settings.position()
     private val focused = mutableStateOf(false)

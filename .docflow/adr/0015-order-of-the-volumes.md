@@ -38,10 +38,11 @@ let the user drag them into the order the panel then uses.
 3. The expanded edge panel shows the streams left to right in that order; the
    centre card's stream toggles follow it too. The collapsed panel still
    opens on media.
-4. The call volume is not in the setting and stays first during a call.
+4. The call volume is not in the setting; during a call it is first, or last
+   with the panel at the right edge.
 5. A stored order with unknown, repeated or missing names still gives each
-   of the four volumes once; without a stored order the default is unchanged
-   (tests).
+   of the four volumes once; without a stored order media is next to
+   the edge the panel is at, where the collapsed panel shows it (tests).
 6. The names fit on one line at any font size: they share one size, the
    largest up to the user's setting at which the longest fits.
 
@@ -64,6 +65,8 @@ let the user drag them into the order the panel then uses.
 | Date | Revision | Author | Change |
 |------|----------|--------|--------|
 | 2026-12-23 | r1 | Claude (agent) | Initial draft from the owner's request. |
+
+| 2026-12-23 | r2 | Claude (agent) | Criteria 4 and 5: the default order and the call volume follow the panel's edge. |
 
 ## Approvals
 

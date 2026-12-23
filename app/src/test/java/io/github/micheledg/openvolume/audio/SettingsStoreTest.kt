@@ -34,6 +34,9 @@ class SettingsStoreTest {
     @Test
     fun theOrderTheTilePresetsAndTheLastTapAreKept() {
         val store = SettingsStore(context)
+        // Media is next to the edge the panel is at.
+        assertEquals(DEFAULT_STREAM_ORDER.reversed(), store.streamOrder())
+        store.setPosition(PanelPosition.Left)
         assertEquals(DEFAULT_STREAM_ORDER, store.streamOrder())
         assertEquals(setOf("quiet", "normal", "loud"), store.tilePresets())
         assertNull(store.lastTileApply)

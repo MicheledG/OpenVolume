@@ -23,13 +23,14 @@ class VolumeModel(
     private val backend: VolumeBackend,
     private val memory: MuteMemory,
     private val order: List<AudioStream> = DEFAULT_STREAM_ORDER,
+    private val callLast: Boolean = false,
 ) {
     var inCall by mutableStateOf(backend.inCall())
         private set
 
     /** The streams on offer; the call volume is one only during a call. */
-    val streams: List<AudioStream> get() = streamsFor(inCall, order)
-    var selected by mutableStateOf(streams.let { if (inCall) it.first() else AudioStream.Media })
+    val streams: List<AudioStream> get() = streamsFor(inCall, order, callLast)
+    var selected by mutableStateOf(if (inCall) AudioStream.Call else AudioStream.Media)
     var volumes by mutableStateOf(readVolumes())
         private set
     var ringer by mutableStateOf(backend.ringerMode())
@@ -87,6 +88,15 @@ class VolumeModel(
         if (result == SetResult.NeedsPolicyAccess) blocked = blocked + stream
         touch()
         return volume(stream).index
+    }
+
+    /** Applies [preset]; true when Do Not Disturb kept a stream or the ringer mode as it was. */
+    fun applyPreset(preset: Preset): Boolean {
+        val result = backend.apply(preset)
+        refresh()
+        blocked = blocked + result.blocked
+        touch()
+        return result.blocked.isNotEmpty()
     }
 
     /** Moves the selected stream by [steps] (the volume keys). */

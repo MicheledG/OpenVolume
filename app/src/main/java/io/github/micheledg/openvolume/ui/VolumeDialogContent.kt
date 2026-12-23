@@ -37,13 +37,13 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.audio.AudioStream
-import io.github.micheledg.openvolume.audio.DEFAULT_PRESETS
 import io.github.micheledg.openvolume.audio.PRESET_STREAMS
 import io.github.micheledg.openvolume.audio.PresetStore
 import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.audio.VolumeModel
 import io.github.micheledg.openvolume.audio.Preset
-import io.github.micheledg.openvolume.audio.indexFor
+import io.github.micheledg.openvolume.audio.isHeadphones
+import io.github.micheledg.openvolume.audio.matchingPreset
 import io.github.micheledg.openvolume.audio.presetFromCurrent
 import io.github.micheledg.openvolume.settings.PanelPosition
 import kotlinx.coroutines.delay
@@ -75,7 +75,9 @@ fun VolumeDialogContent(
     val snackbar = remember { SnackbarHostState() }
     var expanded by expandedState
     var closing by remember { mutableStateOf(false) }
-    var presets by remember { mutableStateOf(store.all()) }
+    // Unknown until the output is: the first lookup waits for the first frame.
+    val headphones = model.output.isHeadphones
+    var presets by remember(headphones) { mutableStateOf(store.all(headphones)) }
     // Set when a preset could not change ring or notification because of Do Not Disturb.
     var presetBlocked by remember { mutableStateOf(false) }
 
@@ -145,13 +147,13 @@ fun VolumeDialogContent(
         blocked = model.blocked,
         dndNotice = model.selected in model.blocked || (presetBlocked && AudioStream.Ring in model.blocked),
         presets = presets,
-        activePreset = presets.firstOrNull { p -> p.levels.all { (s, pct) -> model.volume(s).let { it.index == it.indexFor(pct) } } }?.id,
+        activePreset = matchingPreset(presets, model.volumes, model.ringer)?.id,
         fixed = model.volumeFixed,
         streams = model.streams,
         ringer = model.ringer,
         silentRefused = model.silentRefused,
     )
-    val events = remember(model, presets, presetVolumes) {
+    val events = remember(model, presets, presetVolumes, model.ringer) {
         object : PanelEvents {
             override fun onStreamSelected(stream: AudioStream) {
                 model.selected = stream
@@ -173,9 +175,9 @@ fun VolumeDialogContent(
             }
 
             override fun onSavePreset(preset: Preset) {
-                val previous = presets.first { it.id == preset.id }
-                store.save(presetFromCurrent(preset.id, presetVolumes))
-                presets = store.all()
+                val previous = store.snapshot()
+                store.save(presetFromCurrent(preset.id, presetVolumes, model.ringer), headphones)
+                presets = store.all(headphones)
                 view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 model.touch()
                 val name = resources.getString(preset.label)
@@ -187,8 +189,8 @@ fun VolumeDialogContent(
                         duration = SnackbarDuration.Short,
                     )
                     if (result == SnackbarResult.ActionPerformed) {
-                        if (previous == DEFAULT_PRESETS.first { it.id == preset.id }) store.reset(preset.id) else store.save(previous)
-                        presets = store.all()
+                        store.restore(previous)
+                        presets = store.all(headphones)
                     }
                 }
             }
@@ -251,14 +253,4 @@ internal fun panelAlignment(position: PanelPosition): Alignment = when (position
     PanelPosition.Right -> AbsoluteAlignment.CenterRight
     PanelPosition.Left -> AbsoluteAlignment.CenterLeft
     PanelPosition.Center -> Alignment.Center
-}
-
-/** Applies [preset] through the model so the shown volumes follow; true if Do Not Disturb kept a stream. */
-private fun VolumeModel.applyPreset(preset: Preset): Boolean {
-    val blocked = preset.levels.mapNotNull { (stream, percent) ->
-        val target = volume(stream).indexFor(percent)
-        set(stream, target)
-        stream.takeIf { it in this.blocked }
-    }
-    return blocked.isNotEmpty()
 }

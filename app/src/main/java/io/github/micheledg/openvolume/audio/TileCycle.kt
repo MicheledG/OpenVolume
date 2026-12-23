@@ -11,24 +11,36 @@ data class TileApply(val preset: String, val left: Map<AudioStream, Int>? = null
 fun presetIndexes(volumes: Map<AudioStream, StreamVolume>): Map<AudioStream, Int> =
     PRESET_STREAMS.mapNotNull { s -> volumes[s]?.let { s to it.index } }.toMap()
 
-/** The preset the volumes are at; [preferred] wins when more than one matches. */
-fun matchingPreset(presets: List<Preset>, volumes: Map<AudioStream, StreamVolume>, preferred: String? = null): Preset? {
-    val matching = presets.filter { it.matches(volumes) }
+/** The preset the phone is at; [preferred] wins when more than one matches. */
+fun matchingPreset(
+    presets: List<Preset>,
+    volumes: Map<AudioStream, StreamVolume>,
+    ringer: RingerMode? = null,
+    preferred: String? = null,
+): Preset? {
+    val matching = presets.filter { it.matches(volumes, ringer) }
     return matching.firstOrNull { it.id == preferred } ?: matching.firstOrNull()
 }
 
 /**
- * The preset a tap on the tile applies: the enabled one after where the phone is now, in the
- * order of [presets], wrapping. "Where it is now" is the last tapped preset while the volumes
- * are still what that tap left, so a preset Android cannot hold exactly is not asked for
- * forever; else the preset the volumes match; else the last tapped one. Null when none is enabled.
+ * The preset a tap on the tile applies. At a preset, it is the enabled one after it, in the order
+ * of [presets], wrapping. The phone is at the last tapped preset while the volumes are still what
+ * that tap left, so a preset Android cannot hold exactly is not asked for forever. Away from every
+ * preset (a volume was changed by hand, headphones were plugged in) a tap goes back to the last
+ * tapped one, never on to a louder one. Null when none is enabled.
  */
-fun nextPreset(presets: List<Preset>, enabled: Set<String>, volumes: Map<AudioStream, StreamVolume>, last: TileApply?): Preset? {
+fun nextPreset(
+    presets: List<Preset>,
+    enabled: Set<String>,
+    volumes: Map<AudioStream, StreamVolume>,
+    last: TileApply?,
+    ringer: RingerMode? = null,
+): Preset? {
     val choices = presets.filter { it.id in enabled }
     val untouched = last != null && last.left == presetIndexes(volumes)
     val here = last?.preset.takeIf { untouched }
-        ?: matchingPreset(choices, volumes, last?.preset)?.id
-        ?: last?.preset
+        ?: (matchingPreset(choices, volumes, ringer, last?.preset) ?: matchingPreset(presets, volumes, ringer))?.id
+    if (here == null) choices.firstOrNull { it.id == last?.preset }?.let { return it }
     val position = presets.indexOfFirst { it.id == here }
     // With no position, position + 1 is the start of the list.
     val after = presets.drop(position + 1) + presets.take(position + 1)
@@ -46,5 +58,5 @@ fun VolumeBackend.applyAndCheck(preset: Preset): Boolean {
     return preset.levels.all { (stream, percent) ->
         val old = before.getValue(stream)
         old.index == old.indexFor(percent) || volume(stream).index != old.index
-    }
+    } && (!preset.silent || ringerMode() == RingerMode.Silent)
 }

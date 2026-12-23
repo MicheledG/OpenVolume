@@ -50,10 +50,11 @@ keys change the stream it shows. Volume per output device is left to Android.
 1. Three presets are shown: Quiet (media, ring, notification 20 %), Normal
    (media 50 %, ring 60 %, notification 60 %) and Loud (100 %).
 2. Tapping a preset sets each of its streams to the nearest step of that
-   percentage; the alarm is never changed by a preset.
+   percentage; the alarm is never changed by a preset. On headphones the
+   media level is another one (adr/0016-presets-on-headphones.md).
 3. A preset whose streams all sit at its steps is shown as selected.
 4. Touching and holding a preset replaces its levels with the current media,
-   ring and notification volumes, saved on the phone, with a haptic and a
+   ring and notification volumes, and silent when the phone is silent, saved on the phone, with a haptic and a
    short confirmation.
 5. When Do Not Disturb stops a preset from changing ring or notification, the
    other streams still change and the dialog shows the access prompt.
@@ -91,6 +92,8 @@ keys change the stream it shows. Volume per output device is left to Android.
 | 2026-12-09 | r3 | Claude (agent) | Status Accepted → Implemented: its work item shipped to main. |
 | 2026-12-22 | r5 | Claude (agent) | Criterion 6 no longer covers ring (ADR 0011) or call. The owner asked for continued iteration and left the design to the agent; not reviewed by the owner. |
 | 2026-12-23 | r6 | Claude (agent) | Criterion 6: each muted stream has its own crossed-out icon, as the owner asked on 2026-12-23. |
+
+| 2026-12-23 | r7 | Claude (agent) | Criterion 2: media apart on headphones. Criterion 4: a preset saved in silent goes back to silent, not to vibrate. |
 
 ## Approvals
 

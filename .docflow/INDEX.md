@@ -19,3 +19,4 @@ Generated from each ADR's metadata block — do not edit by hand.
 | [0013](adr/0013-update-by-hand.md) | Checking for a new version and installing it, by hand | Proposed | 2026-12-23 | 0003, 0007 |
 | [0014](adr/0014-tile-tap-cycles-presets.md) | A tap on the tile goes through the presets | Proposed | 2026-12-23 | 0002, 0004, 0008, 0009 |
 | [0015](adr/0015-order-of-the-volumes.md) | The user orders the volumes | Proposed | 2026-12-23 | 0007, 0012 |
+| [0016](adr/0016-presets-on-headphones.md) | Presets have their own media level on headphones | Proposed | 2026-12-23 | 0004, 0014 |
