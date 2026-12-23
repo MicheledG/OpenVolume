@@ -197,6 +197,16 @@ val AudioStream.icon: Int
         AudioStream.Call -> R.drawable.ic_call
     }
 
+/** The crossed-out form of [icon]. Ring shows its ringer mode instead, and a call has no mute. */
+@get:DrawableRes
+val AudioStream.mutedIcon: Int
+    get() = when (this) {
+        AudioStream.Media -> R.drawable.ic_volume_off
+        AudioStream.Notification -> R.drawable.ic_notifications_off
+        AudioStream.Alarm -> R.drawable.ic_alarm_off
+        AudioStream.Ring, AudioStream.Call -> icon
+    }
+
 @get:StringRes
 val AudioStream.label: Int
     get() = when (this) {
@@ -468,7 +478,7 @@ fun StreamIconButton(
         modifier = Modifier.semantics { stateDescription = state },
     ) {
         Icon(
-            painterResource(if (muted && !ring) R.drawable.ic_volume_off else ui.icon(stream)),
+            painterResource(if (muted && !ring) stream.mutedIcon else ui.icon(stream)),
             contentDescription = description,
         )
     }
