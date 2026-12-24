@@ -4,6 +4,8 @@
     <!-- Only to be listed under Do Not Disturb access; asked for when DND blocks a change. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
+    <!-- The feedback of the tile. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Only when the owner taps "Check for updates" in the settings (adr/0013). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- For the moment a tap on the tile needs to change the volumes (adr/0014). -->

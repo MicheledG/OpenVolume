@@ -27,11 +27,16 @@ public APIs only, no background work).
 - **0.8.0:** an icon for each preset on the tile (`ui/VolumeIcons.kt`), dim away
   from them; presets keep a separate media level for headphones (ADR 0016) and
   silent; media next to the panel's edge by default. Plan item 0011.
-- **0.9.0 (not released yet):** right and left edge only (the centred card is
+- **0.9.0:** right and left edge only (the centred card is
   gone), a chosen order mirrors with the edge, regrouped settings, a face icon
   for Quiet. Plan item 0012.
+- **0.10.0:** every tap on the tile counts, no unlock request over the lock
+  screen, haptic feedback (`ui/Haptics.kt`). Plan item 0013. On an Android 17
+  emulator 0.9.0 already changed preset over a PIN lock screen; the owner's
+  phone asked to unlock, most likely because a change was not taken in time
+  and the activity stepped in. Unconfirmed.
 - **Pending:** the owner's field check on a real Pixel (below) and the
-  real-phone checks of plan items 0007, 0008, 0009, 0010, 0011 and 0012.
+  real-phone checks of plan items 0007, 0008, 0009, 0010, 0011, 0012 and 0013.
 - The 0.2 sweep (pull request on branch `feat/quality-sweep-edge-panels`,
   ADRs 0007-0009): the panel appears at the right edge (default) or the left
   edge (setting in `SettingsActivity`, reached by the gear in the expanded
@@ -141,9 +146,10 @@ Android platform limits found so far, and how the app deals with them:
   over the shade does not make the app foreground, so the tile opens a
   transparent activity on every version (ADR 0002 criterion 1). The widget
   and the shortcuts go through the same activity (ADR 0005). A preset
-  from a tap on the tile is applied by the tile service, in the foreground for
-  that moment, and read back; only if a stream did not move does the activity
-  apply it, closing the shade (ADR 0014). This works because the app targets
+  from a tap on the tile is applied by the tile service, in the foreground until
+  shortly after the last tap, and read back; only if a stream did not move does
+  the activity apply it, closing the shade, and never over the lock screen
+  (ADR 0014). This works because the app targets
   Android 16: do not raise `targetSdk` to 37 before finding another way.
 - **Do Not Disturb.** Changing the ring or notification volume while Do Not
   Disturb is on needs notification policy access; without it

@@ -51,16 +51,20 @@ opens the panel.
    and the panel name the same one when two hold the same volumes. A preset
    Android cannot hold exactly never stops the cycle (tests). With one preset
    every tap applies it.
-3. From Android 16 the service is in the foreground (special use) for the
-   moment it applies the preset, and leaves it at once; no notification is
-   shown. It reads the volumes back and tries again twice. When a stream that
+3. From Android 16 the service is in the foreground (special use) while it
+   applies presets, and leaves it a second and a half after the last tap; no
+   notification is shown. It reads the volumes back and tries again twice. When a stream that
    had to move still did not, the
    transparent activity applies the preset in the foreground, which closes
-   Quick Settings.
+   Quick Settings. Over the lock screen, where that activity would ask to
+   unlock the phone, the service tries seven times instead of two and then
+   leaves the volumes as they are.
    While Do Not Disturb keeps ring and notifications out of the app's reach,
    a preset is its media level alone, here and in the panel, and the shade
    stays open.
-4. Taps are handled one after the other on the main thread.
+4. Every tap counts: taps that come while the service starts, or while a
+   change is tried again, wait and are handled in order on the main thread
+   (tests).
 5. The tile subtitle and its spoken description name the preset the volumes
    match, with the output; otherwise they give the media percentage.
 6. The icon and the colour alone, which is all a small tile shows, tell the
@@ -71,6 +75,8 @@ opens the panel.
 7. The settings show the three presets as independent toggles, each with its
    icon and name, once the tile is in Quick Settings or cannot be added from
    the app. No name is cut at 360 dp and font scale 2.0 in Italian (tests).
+8. A change of preset from the tile is felt as a click and a long press as a
+   stronger one, as touch feedback, so the phone's own setting applies.
 
 ## Out of scope
 
@@ -99,6 +105,7 @@ opens the panel.
 | 2026-12-23 | r2 | Claude (agent) | Criterion 2: a tap after a change by hand goes back to the last preset. New criterion 6: each preset has its icon; the owner could not tell Normal from Loud. |
 | 2026-12-23 | r3 | Claude (agent) | Criteria 2, 6 and 7: a preset applied anywhere counts as the last; Quiet has its own face icon; the toggles show the icons and only where a tile can use them. |
 | 2026-12-23 | r4 | Claude (agent) | Criterion 3: Do Not Disturb without access no longer closes the shade. |
+| 2026-12-24 | r5 | Claude (agent) | Criteria 3, 4 and new 8, from the owner's use: no unlock request over the lock screen, no lost taps, haptic feedback. |
 
 ## Approvals
 
