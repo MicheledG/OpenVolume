@@ -43,6 +43,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
 
 /** A tap on the tile goes through the presets. */
@@ -59,6 +60,7 @@ class TileCycleTileTest {
     fun setUp() {
         val real = Robolectric.setupService(VolumeTileService::class.java)
         service = spyk(real)
+        service.background = Executor { it.run() }
         every { service.qsTile } returns tile
         every { service.startActivityAndCollapse(any<PendingIntent>()) } just runs
         // Robolectric's shadow of TileService lacks these.
@@ -143,15 +145,59 @@ class TileCycleTileTest {
     }
 
     @Test
-    fun tapsWhileAChangeIsTriedAgainAllCount() {
+    fun aChangeIsTriedAgain() {
         mockkStatic("io.github.micheledg.openvolume.audio.TileCycleKt")
         var calls = 0
         every { any<VolumeBackend>().applyAndCheck(any()) } answers { if (calls++ == 0) false else callOriginal() }
-        repeat(3) { service.onClick() }
-        shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+        service.onClick()
         unmockkStatic("io.github.micheledg.openvolume.audio.TileCycleKt")
-        assertTrue(matches("loud"))
+        assertTrue(matches("quiet"))
         verify(exactly = 0) { service.startActivityAndCollapse(any<PendingIntent>()) }
+    }
+
+    /** A phone can take seconds to change the volumes. */
+    @Test
+    fun theTileAnswersBeforeAndroidDoes() {
+        val waiting = ArrayDeque<Runnable>()
+        service.background = Executor { waiting += it }
+        val icon = slot<Icon>()
+        every { tile.icon = capture(icon) } just runs
+        service.onClick()
+        assertEquals(R.drawable.ic_preset_quiet, icon.captured.resId)
+        service.onClick()
+        assertEquals(R.drawable.ic_preset_normal, icon.captured.resId)
+        service.onClick()
+        assertEquals(R.drawable.ic_preset_loud, icon.captured.resId)
+        // One change is under way; the last preset asked for comes right after it, Normal never.
+        assertEquals(1, waiting.size)
+        waiting.removeFirst().run()
+        assertEquals(R.drawable.ic_preset_loud, icon.captured.resId)
+        assertTrue(matches("quiet"))
+        assertEquals(1, waiting.size)
+        waiting.removeFirst().run()
+        assertTrue(matches("loud"))
+        assertEquals("loud", settings.lastTileApply?.preset)
+        assertEquals(0, waiting.size)
+    }
+
+    @Test
+    fun aPresetAndroidRefusesDoesNotStayOnTheTile() {
+        shadowOf(service.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(true)
+        service.onClick()
+        mockkStatic("io.github.micheledg.openvolume.audio.TileCycleKt")
+        every { any<VolumeBackend>().applyAndCheck(any()) } returns false
+        val icon = slot<Icon>()
+        every { tile.icon = capture(icon) } just runs
+        service.onClick()
+        unmockkStatic("io.github.micheledg.openvolume.audio.TileCycleKt")
+        assertEquals(R.drawable.ic_preset_quiet, icon.captured.resId)
+    }
+
+    @Test
+    fun theTimesOfTheTapsAreKept() {
+        service.onClick()
+        val log = TapLog.read(service)
+        assertTrue(log, "tap: quiet" in log && "quiet applied in" in log)
     }
 
     @Test

@@ -37,6 +37,12 @@ public APIs only, no background work).
   and the activity stepped in. Unconfirmed.
 - **0.11.0:** a crossed-out, a plain and a ringing bell for the presets
   (`ic_preset_*`), on the tile, in the settings and in the shortcuts.
+- **0.12.0:** the tile shows the preset at the tap and the volumes follow on a
+  worker thread. On the owner's Pixel (Android 17) the tap from Quiet, saved as
+  vibrate, to Normal took 4 to 4.6 s in two cases out of three; the same taps
+  take 0.1 to 0.3 s on an Android 17 emulator. Cause unknown: ask the owner for
+  the times (`tile/TapLog.kt`, touch and hold the version in the settings). If
+  they are short, the wait is before the app, in Quick Settings.
 - **Pending:** the owner's field check on a real Pixel (below) and the
   real-phone checks of plan items 0007, 0008, 0009, 0010, 0011, 0012 and 0013.
 - The 0.2 sweep (pull request on branch `feat/quality-sweep-edge-panels`,

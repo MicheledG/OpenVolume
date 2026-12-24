@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
@@ -23,6 +24,8 @@ import io.github.micheledg.openvolume.audio.Output
 import io.github.micheledg.openvolume.audio.PRESET_STREAMS
 import io.github.micheledg.openvolume.audio.Preset
 import io.github.micheledg.openvolume.audio.PresetStore
+import io.github.micheledg.openvolume.audio.RingerMode
+import io.github.micheledg.openvolume.audio.StreamVolume
 import io.github.micheledg.openvolume.audio.TileApply
 import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.audio.applyAndCheck
@@ -40,6 +43,8 @@ import io.github.micheledg.openvolume.ui.label
 import io.github.micheledg.openvolume.ui.VolumeDialogActivity
 import io.github.micheledg.openvolume.ui.icon
 import io.github.micheledg.openvolume.ui.volumeIcon
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 
 /**
  * The Volume tile (see adr/0002-quick-settings-volume-dialog.md). Its subtitle shows the
@@ -50,15 +55,41 @@ import io.github.micheledg.openvolume.ui.volumeIcon
  */
 class VolumeTileService : TileService() {
     private val controller by lazy { VolumeController(this) }
+    private val timed by lazy { TimedBackend(controller) }
     private val main = Handler(Looper.getMainLooper())
     private var listening: AutoCloseable? = null
-    private var applying = false
     private var starting = false
     private var foreground = false
-    private var taps = 0
+
+    /** What Android held when it was last read. */
+    private var state: State? = null
+
+    /** The preset the taps ask for, from the tap until Android has it; the tile shows it meanwhile. */
+    @Volatile
+    private var target: Preset? = null
+    private var applying = false
+
+    /** Android can take seconds to answer a volume call, so those of a tap leave the main thread free. */
+    @VisibleForTesting
+    internal var background: Executor = worker
 
     // A burst of volume events (a drag) refreshes the tile once.
-    private val refresh = Runnable { updateTile() }
+    private val refresh = Runnable {
+        if (target != null) return@Runnable
+        background.execute {
+            val now = read()
+            onMain {
+                if (target == null) show(now)
+            }
+        }
+    }
+
+    private class State(
+        val volumes: Map<AudioStream, StreamVolume>,
+        val ringer: RingerMode,
+        val output: Output?,
+        val presets: List<Preset>,
+    )
 
     override fun onTileAdded() {
         super.onTileAdded()
@@ -116,19 +147,28 @@ class VolumeTileService : TileService() {
     }
 
     /**
-     * Applies the next preset with Quick Settings left open. Android 17 ignores volume changes
-     * from an app with neither a visible activity nor a foreground service, so from Android 16,
-     * which already reports them, the service is in the foreground while taps come in. The start
-     * is allowed because the tap is the user's.
+     * Moves on to the next preset with Quick Settings left open: the tile shows it at once and
+     * the volumes follow. Every tap counts, from the preset the tile shows; when taps come faster
+     * than Android changes the volumes, only the last preset asked for is applied.
      *
-     * Every tap counts: those that come while the service starts or a change is under way wait
-     * in [taps]. The service stays in the foreground for a moment after the last one, so a
-     * series of taps starts it once.
+     * Android 17 ignores volume changes from an app with neither a visible activity nor a
+     * foreground service, so from Android 16, which already reports them, the service is in the
+     * foreground while taps come in, and a moment longer so that a series of taps starts it once.
+     * The start is allowed because the tap is the user's.
      */
     private fun cyclePreset() {
-        taps++
         main.removeCallbacksAndMessages(LEAVE)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || foreground) return drain()
+        val now = state?.takeIf { listening != null || target != null } ?: read().also { state = it }
+        val asked = target
+        val last = if (asked != null) TileApply(asked.id, presetIndexes(now.volumes)) else SettingsStore(this).lastTileApply
+        val next = nextPreset(now.presets, SettingsStore(this).tilePresets(), now.volumes, last, now.ringer) ?: return linger()
+        TapLog.add("tap: ${next.id}")
+        target = next
+        render()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || foreground) {
+            Haptics.tap(this)
+            return applyTarget()
+        }
         if (starting) return
         starting = true
         try {
@@ -136,7 +176,7 @@ class VolumeTileService : TileService() {
         } catch (e: IllegalStateException) {
             starting = false
             Log.w("OpenVolume", "no foreground service: ${e.message}")
-            drain()
+            applyTarget()
         }
     }
 
@@ -156,50 +196,54 @@ class VolumeTileService : TileService() {
         } catch (e: IllegalStateException) {
             Log.w("OpenVolume", "not in the foreground: ${e.message}")
         }
-        drain()
+        // Android drops a vibration from the background, so the first tap is felt from here.
+        Haptics.tap(this)
+        applyTarget()
         return START_NOT_STICKY
     }
 
-    /** Handles the waiting taps one after the other, on the main thread, then leaves. */
-    private fun drain() {
+    /**
+     * Applies [target] on the worker. The audio service can learn a moment late that this one is
+     * in the foreground, hence more than one attempt, and more over the lock screen, where there
+     * is no other way (see [applied]).
+     */
+    private fun applyTarget() {
+        val preset = target ?: return linger()
         if (applying) return
-        if (taps == 0) {
-            main.removeCallbacksAndMessages(LEAVE)
-            main.postDelayed({ leave() }, LEAVE, LINGER_MS)
-            return
-        }
-        taps--
-        val preset = nextPreset(
-            presets(controller.output()),
-            SettingsStore(this).tilePresets(),
-            presetVolumes(),
-            SettingsStore(this).lastTileApply,
-            controller.ringerMode(),
-        ) ?: return drain()
         applying = true
         val attempts = when {
             overLockScreen() -> LOCKED_ATTEMPTS
             foreground -> ATTEMPTS
             else -> 1
         }
-        attempt(preset, attempts)
+        background.execute {
+            val start = SystemClock.elapsedRealtime()
+            var left = attempts
+            var done = timed.applyAndCheck(preset)
+            while (!done && --left > 0 && target === preset) {
+                SystemClock.sleep(RETRY_MS)
+                done = timed.applyAndCheck(preset)
+            }
+            val now = read()
+            TapLog.add("${preset.id} ${if (done) "applied" else "refused"} in ${SystemClock.elapsedRealtime() - start} ms, ${attempts - left + 1} tries")
+            onMain { applied(preset, done, now) }
+        }
     }
 
     /**
-     * The audio service can learn a moment late that this one is in the foreground, hence more
-     * than one attempt. When Android does not take the change at all, the transparent activity
-     * applies the preset, which closes the shade. Not over the lock screen, where opening an
-     * activity asks to unlock the phone: there the tile keeps trying a little longer and then
-     * leaves it.
+     * When Android does not take the change at all, the transparent activity applies the preset,
+     * which closes the shade. Not over the lock screen, where opening an activity asks to unlock
+     * the phone: there the volumes stay as they are.
      */
-    private fun attempt(preset: Preset, left: Int) {
+    private fun applied(preset: Preset, done: Boolean, now: State) {
+        applying = false
+        state = now
+        // Another tap came meanwhile.
+        if (target !== preset) return applyTarget()
+        target = null
         val settings = SettingsStore(this)
-        if (controller.applyAndCheck(preset)) {
-            settings.lastTileApply = TileApply(preset.id, presetIndexes(presetVolumes()))
-            Haptics.tap(this)
-        } else if (left > 1) {
-            main.postDelayed({ attempt(preset, left - 1) }, RETRY_MS)
-            return
+        if (done) {
+            settings.lastTileApply = TileApply(preset.id, presetIndexes(now.volumes))
         } else if (overLockScreen()) {
             Log.w("OpenVolume", "${preset.id} not taken in full while locked")
         } else {
@@ -207,48 +251,72 @@ class VolumeTileService : TileService() {
             settings.lastTileApply = TileApply(preset.id)
             tryStartActivity(VolumeDialogActivity.presetIntent(this, preset.id))
         }
-        applying = false
-        updateTile()
-        drain()
+        render()
+        linger()
+    }
+
+    private fun linger() {
+        main.removeCallbacksAndMessages(LEAVE)
+        main.postDelayed({ leave() }, LEAVE, LINGER_MS)
+    }
+
+    private fun onMain(action: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) action() else main.post(action)
     }
 
     private fun overLockScreen() = getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
     private fun leave() {
         foreground = false
+        TapLog.save(this)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
-    private fun presets(output: Output?) = PRESET_STREAMS.filterTo(mutableSetOf(), controller::isDndBlocking).let { blocked ->
-        PresetStore(this).all(output.isHeadphones).map { it.without(blocked) }
+    private fun read(): State {
+        val output = timed.output()
+        val blocked = PRESET_STREAMS.filterTo(mutableSetOf(), timed::isDndBlocking)
+        return State(
+            volumes = PRESET_STREAMS.associateWith(timed::volume),
+            ringer = timed.ringerMode(),
+            output = output,
+            presets = PresetStore(this).all(output.isHeadphones).map { it.without(blocked) },
+        )
     }
 
-    private fun presetVolumes() = PRESET_STREAMS.associateWith(controller::volume)
-
+    /** Reads the volumes and shows them. */
     @VisibleForTesting
-    internal fun updateTile() {
+    internal fun updateTile() = show(read())
+
+    private fun show(now: State) {
+        state = now
+        render()
+    }
+
+    /** Shows the preset asked for, or the state last read. */
+    private fun render() {
         val tile = qsTile ?: return
+        val now = state ?: return
         val settings = SettingsStore(this)
-        val volume = controller.volume(AudioStream.Media)
+        val asked = target
+        val percent = asked?.levels?.get(AudioStream.Media) ?: now.volumes.getValue(AudioStream.Media).percent
         tile.label = getString(R.string.tile_label)
-        val playingOn = controller.output()
-        val output = playingOn?.displayName(this)
-        val match = matchingPreset(presets(playingOn), presetVolumes(), controller.ringerMode(), settings.lastTileApply?.preset)
+        val output = now.output?.displayName(this)
+        val match = asked ?: matchingPreset(now.presets, now.volumes, now.ringer, settings.lastTileApply?.preset)
         val preset = match?.let { getString(it.label) }
-        tile.subtitle = tileSubtitle(volume.percent, output, preset)
+        tile.subtitle = tileSubtitle(percent, output, preset)
         tile.contentDescription = when {
-            preset != null && output != null -> getString(R.string.tile_description_preset_output, preset, volume.percent, output)
-            preset != null -> getString(R.string.tile_description_preset, preset, volume.percent)
-            output != null -> getString(R.string.tile_description_output, volume.percent, output)
-            else -> getString(R.string.tile_description, volume.percent)
+            preset != null && output != null -> getString(R.string.tile_description_preset_output, preset, percent, output)
+            preset != null -> getString(R.string.tile_description_preset, preset, percent)
+            output != null -> getString(R.string.tile_description_output, percent, output)
+            else -> getString(R.string.tile_description, percent)
         }
         // A small tile shows nothing but its icon and colour, so these two tell where the phone
         // is: a preset by its own icon, lit; a level set by hand, dim.
         val cycles = settings.tilePresets().isNotEmpty()
-        val lit = if (cycles) match != null else volume.percent > 0
+        val lit = if (cycles) match != null else percent > 0
         tile.state = if (lit) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.icon = Icon.createWithResource(this, match?.icon ?: volumeIcon(volume.percent))
+        tile.icon = Icon.createWithResource(this, match?.icon ?: volumeIcon(percent))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             // A tile with a PendingIntent never calls onClick.
             tile.activityLaunchForClick =
@@ -258,6 +326,10 @@ class VolumeTileService : TileService() {
     }
 
     companion object {
+        /** One thread for every tile service of the process, so that changes stay in order. */
+        private val worker: Executor by lazy {
+            Executors.newSingleThreadExecutor { Thread(it, "openvolume-tile").apply { isDaemon = true } }
+        }
         private const val SETTLE_MS = 400L
         private const val ATTEMPTS = 3
         private const val LOCKED_ATTEMPTS = 8

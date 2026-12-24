@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.micheledg.openvolume.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import io.github.micheledg.openvolume.tile.TapLog
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextAlign
 import android.app.NotificationManager
@@ -109,6 +114,9 @@ interface SettingsActions {
     fun retryUpdate() {}
     fun allowInstalls() {}
 
+    /** Copies how long the last taps on the tile took, to report a slow one. */
+    fun copyTapTimes() {}
+
     /** Resets every preset and returns how to undo it. */
     fun resetPresets(): () -> Unit = {}
 }
@@ -209,6 +217,10 @@ class SettingsActivity : ComponentActivity() {
 
         override fun allowInstalls() {
             runCatching { startActivity(SystemUpdates.permissionIntent(this@SettingsActivity)) }
+        }
+
+        override fun copyTapTimes() {
+            getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("OpenVolume", TapLog.read(this@SettingsActivity)))
         }
 
         override fun resetPresets(): () -> Unit {
@@ -443,7 +455,7 @@ private fun VersionRow(version: String, update: UpdateState, actions: SettingsAc
         else -> null
     }
     SegmentedListItem(shapes = shapes, colors = rowColors()) {
-        Column {
+        Column(Modifier.pointerInput(actions) { detectTapGestures(onLongPress = { actions.copyTapTimes() }) }) {
             Text(stringResource(R.string.settings_version))
             Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
                 val quiet = MaterialTheme.colorScheme.onSurfaceVariant

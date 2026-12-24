@@ -62,8 +62,11 @@ opens the panel.
    While Do Not Disturb keeps ring and notifications out of the app's reach,
    a preset is its media level alone, here and in the panel, and the shade
    stays open.
-4. Every tap counts: taps that come while the service starts, or while a
-   change is tried again, wait and are handled in order on the main thread
+4. The tile shows the next preset, and it is felt, as soon as the tap arrives;
+   the calls that change the volumes run on another thread, because a phone can
+   take seconds to answer them. Every tap counts, from the preset the tile
+   shows; when taps come faster than Android changes the volumes only the last
+   preset asked for is applied. A preset Android refuses leaves the tile
    (tests).
 5. The tile subtitle and its spoken description name the preset the volumes
    match, with the output; otherwise they give the media percentage.
@@ -77,6 +80,8 @@ opens the panel.
    the app. No name is cut at 360 dp and font scale 2.0 in Italian (tests).
 8. A change of preset from the tile is felt as a click and a long press as a
    stronger one, as touch feedback, so the phone's own setting applies.
+9. The times of the last taps, and of every call to Android over 30 ms, stay on
+   the phone; a touch and hold on the version in the settings copies them.
 
 ## Out of scope
 
@@ -107,6 +112,7 @@ opens the panel.
 | 2026-12-23 | r4 | Claude (agent) | Criterion 3: Do Not Disturb without access no longer closes the shade. |
 | 2026-12-24 | r5 | Claude (agent) | Criteria 3, 4 and new 8, from the owner's use: no unlock request over the lock screen, no lost taps, haptic feedback. |
 | 2026-12-24 | r6 | Claude (agent) | Criterion 6: bells for the three presets, chosen by the owner among six sets. |
+| 2026-12-24 | r7 | Claude (agent) | Criterion 4 and new 9: the tile answers before Android does; on the owner's phone leaving Quiet took 4 to 5 seconds, not reproduced on an emulator. |
 
 ## Approvals
 
