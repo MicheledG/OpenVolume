@@ -109,7 +109,7 @@ class TileCycleTileTest {
         }
         val presets = List(3) { service.onClick(); shown() }
         assertEquals(
-            listOf(R.drawable.ic_shush, R.drawable.ic_volume_normal, R.drawable.ic_volume).map { it to Tile.STATE_ACTIVE },
+            listOf(R.drawable.ic_preset_quiet, R.drawable.ic_preset_normal, R.drawable.ic_preset_loud).map { it to Tile.STATE_ACTIVE },
             presets,
         )
         // Away from every preset the tile is dim, and a tap goes back to the last one.
@@ -234,7 +234,7 @@ class TileCycleTileTest {
         }
         assertEquals(media.sorted().distinct(), media)
         verify(exactly = 0) { service.startActivityAndCollapse(any<PendingIntent>()) }
-        verify { tile.icon = match { it.resId == R.drawable.ic_volume } }
+        verify { tile.icon = match { it.resId == R.drawable.ic_preset_loud } }
         verify { tile.state = Tile.STATE_ACTIVE }
     }
 

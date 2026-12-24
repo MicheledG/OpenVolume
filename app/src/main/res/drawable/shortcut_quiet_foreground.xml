@@ -1,15 +1,10 @@
-<!-- The glyph of ic_shush on an adaptive icon: white whatever the launcher's theme. -->
+<!-- The glyph of ic_preset_quiet on an adaptive icon: white whatever the launcher's theme. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:scaleX="1.5" android:scaleY="1.5" android:translateX="36" android:translateY="36">
-        <path android:fillColor="#FFFFFFFF" android:pathData="M8.6,21.4A10,10 0 1,1 15.4,21.4V19.2A8,8 0 1,0 8.6,19.2z" />
-        <path android:fillColor="#FFFFFFFF" android:pathData="M7.25,9.3a1.35,1.35 0 1,0 2.7,0a1.35,1.35 0 1,0 -2.7,0z" />
-        <path android:fillColor="#FFFFFFFF" android:pathData="M14.05,9.3a1.35,1.35 0 1,0 2.7,0a1.35,1.35 0 1,0 -2.7,0z" />
-        <path android:fillColor="#FFFFFFFF" android:pathData="M12,11.8a1.25,1.25 0 0,1 1.25,1.25v8.7a1.25,1.25 0 0,1 -2.5,0v-8.7a1.25,1.25 0 0,1 1.25,-1.25z" />
-        <path android:fillColor="#FFFFFFFF" android:pathData="M8,14.2h1.2a0.8,0.8 0 0,1 0,1.6h-1.2a0.8,0.8 0 0,1 0,-1.6z" />
-        <path android:fillColor="#FFFFFFFF" android:pathData="M14.8,14.2h1.2a0.8,0.8 0 0,1 0,1.6h-1.2a0.8,0.8 0 0,1 0,-1.6z" />
+    <group android:scaleX="0.0375" android:scaleY="0.0375" android:translateX="36" android:translateY="36">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M646,760L200,760Q183,760 171.5,748.5Q160,737 160,720Q160,703 171.5,691.5Q183,680 200,680L240,680L240,400Q240,367 248.5,335Q257,303 274,274L400,400L288,400L84,196Q73,185 73,168Q73,151 84,140Q95,129 112,129Q129,129 140,140L820,820Q831,831 831.5,847.5Q832,864 820,876Q809,887 792,887Q775,887 764,876L646,760ZM720,509Q720,521 713,531Q706,541 695,546Q684,551 672,548.5Q660,546 652,538L367,253Q360,246 357,238Q354,230 354,221Q354,210 359.5,199.5Q365,189 375,184Q386,179 397,175Q408,171 420,168L420,140Q420,115 437.5,97.5Q455,80 480,80Q505,80 522.5,97.5Q540,115 540,140L540,168Q620,188 670,253Q720,318 720,400L720,509ZM480,880Q450,880 426.5,863.5Q403,847 403,819Q403,811 409.5,805.5Q416,800 424,800L536,800Q544,800 550.5,805.5Q557,811 557,819Q557,847 533.5,863.5Q510,880 480,880Z" />
     </group>
 </vector>

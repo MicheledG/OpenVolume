@@ -35,6 +35,8 @@ public APIs only, no background work).
   emulator 0.9.0 already changed preset over a PIN lock screen; the owner's
   phone asked to unlock, most likely because a change was not taken in time
   and the activity stepped in. Unconfirmed.
+- **0.11.0:** a crossed-out, a plain and a ringing bell for the presets
+  (`ic_preset_*`), on the tile, in the settings and in the shortcuts.
 - **Pending:** the owner's field check on a real Pixel (below) and the
   real-phone checks of plan items 0007, 0008, 0009, 0010, 0011, 0012 and 0013.
 - The 0.2 sweep (pull request on branch `feat/quality-sweep-edge-panels`,

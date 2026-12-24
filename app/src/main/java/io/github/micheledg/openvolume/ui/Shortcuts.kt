@@ -15,7 +15,7 @@ import io.github.micheledg.openvolume.settings.SettingsStore
  */
 object Shortcuts {
     // Raised when the icons change, so that an updated app publishes them again.
-    private const val VERSION = 2
+    private const val VERSION = 3
     private val SHORTCUT_ICONS = mapOf(
         "quiet" to R.drawable.shortcut_quiet,
         "normal" to R.drawable.shortcut_normal,
