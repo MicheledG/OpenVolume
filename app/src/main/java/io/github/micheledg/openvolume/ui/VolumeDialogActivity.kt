@@ -48,10 +48,10 @@ class VolumeDialogActivity : ComponentActivity() {
             ?: intent.getBooleanExtra(EXTRA_OPEN_OUTPUT_SWITCHER, false)
         tileAdded = SettingsStore(this).tileAdded
         val offerAddTile = intent.action == Intent.ACTION_MAIN
-        // A long-press on the tile asks for the whole panel. So does a launch while the tile can
-        // be added: the button for it is in the expanded panel.
+        // A long-press on the tile asks for the whole panel, and so does the app's icon: the way
+        // to the settings and to the tile's button is there.
         expanded.value = savedInstanceState?.getBoolean(STATE_EXPANDED)
-            ?: (intent.isTileLongPress() || offerAddTile && canAddTile())
+            ?: (intent.isTileLongPress() || offerAddTile)
         pendingPreset = intent.getStringExtra(EXTRA_PRESET).takeIf { savedInstanceState == null }
         // A preset from the widget or a shortcut is applied without showing the dialog.
         if (pendingPreset == null) showAfterFirstFrame(offerAddTile)
@@ -183,7 +183,7 @@ class VolumeDialogActivity : ComponentActivity() {
     private inner class ActivityActions(private val dialog: VolumeDialog, private val offerAddTile: Boolean) : PanelActions {
         override fun openOutputSwitcher() = this@VolumeDialogActivity.openOutputSwitcher()
 
-        override fun openPolicyAccess() = leaveFor(VolumeController.policyAccessIntent())
+        override fun openPolicyAccess() = leaveFor(VolumeController.policyAccessIntent(this@VolumeDialogActivity))
 
         override fun dismiss() = dialog.dismiss()
 

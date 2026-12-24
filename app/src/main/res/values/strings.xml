@@ -43,6 +43,7 @@
     <string name="preset_normal">Normal</string>
     <string name="preset_loud">Loud</string>
     <string name="preset_save_action">Save current volumes</string>
+    <string name="preset_save_to">Save to %1$s</string>
     <string name="preset_saved">Saved to %1$s</string>
     <string name="preset_undo">Undo</string>
 

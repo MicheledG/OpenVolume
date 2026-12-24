@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -33,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -142,7 +142,7 @@ private fun CompactContent(ui: PanelUi, events: PanelEvents, onExpandedChange: (
             onChange = { events.onVolumeChange(stream, it) },
             modifier = Modifier.height(sliderHeight).width(56.dp),
         )
-        MuteButton(ui, stream, shown.index == shown.min, events)
+        MuteButton(ui, stream, shown.index == shown.min, events, MaterialTheme.colorScheme.primaryContainer)
         IconButton(onClick = { onExpandedChange(true) }) {
             Icon(painterResource(R.drawable.ic_tune), contentDescription = stringResource(R.string.panel_expand))
         }
@@ -151,10 +151,8 @@ private fun CompactContent(ui: PanelUi, events: PanelEvents, onExpandedChange: (
 
 /** Under each slider: its mute or ringer button; the call volume has only its icon. */
 @Composable
-private fun MuteButton(ui: PanelUi, stream: AudioStream, atMinimum: Boolean, events: PanelEvents) {
-    val selected = stream == ui.selected
-    val container = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
-    val content = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary
+private fun MuteButton(ui: PanelUi, stream: AudioStream, atMinimum: Boolean, events: PanelEvents, container: Color = Color.Transparent) {
+    val content = if (container == Color.Transparent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer
     if (stream == AudioStream.Call) {
         // Not a button, so it must not look like one; the slider already names the stream.
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
@@ -218,7 +216,13 @@ private fun ExpandedContent(
                 ) { Text(stringResource(R.string.add_tile), textAlign = TextAlign.Center) }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.weight(1f))
+                Box(Modifier.weight(1f)) {
+                    ui.editedPreset?.let { preset ->
+                        TextButton(onClick = { events.onSavePreset(preset) }) {
+                            Text(stringResource(R.string.preset_save_to, stringResource(preset.label)))
+                        }
+                    }
+                }
                 AppSettingsButton(actions)
                 IconButton(onClick = { onExpandedChange(false) }) {
                     // Points at the edge the panel sits on.

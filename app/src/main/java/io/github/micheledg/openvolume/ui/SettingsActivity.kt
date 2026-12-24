@@ -195,7 +195,7 @@ class SettingsActivity : ComponentActivity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) requestAddVolumeTile(onAdded = { ui = read() })
         }
 
-        override fun openDndAccess() = startActivity(VolumeController.policyAccessIntent())
+        override fun openDndAccess() = startActivity(VolumeController.policyAccessIntent(this@SettingsActivity))
 
         override fun openSoundSettings() {
             runCatching { startActivity(VolumeController.soundSettingsIntent()) }
@@ -295,7 +295,7 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions) {
                     onClick = {
                         val undo = actions.resetPresets()
                         scope.launch {
-                            val result = snackbar.showSnackbar(resetDone, undoLabel, duration = SnackbarDuration.Long)
+                            val result = snackbar.showSnackbar(resetDone, undoLabel, duration = SnackbarDuration.Short)
                             if (result == SnackbarResult.ActionPerformed) undo()
                         }
                     },
