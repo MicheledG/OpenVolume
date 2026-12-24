@@ -12,6 +12,7 @@ import android.database.ContentObserver
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaRouter
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -155,7 +156,12 @@ class VolumeController(private val context: Context) : VolumeBackend {
         const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
         const val STREAM_MUTE_CHANGED_ACTION = "android.media.STREAM_MUTE_CHANGED_ACTION"
 
-        fun policyAccessIntent(): Intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+        /** This app's own switch where the phone has a page for it (not a public constant), else the list of apps. */
+        fun policyAccessIntent(context: Context): Intent {
+            val own = Intent("android.settings.NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS", Uri.fromParts("package", context.packageName, null))
+            return if (own.resolveActivity(context.packageManager) != null) own else Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+        }
+
         fun soundSettingsIntent(): Intent = Intent(Settings.ACTION_SOUND_SETTINGS)
     }
 }

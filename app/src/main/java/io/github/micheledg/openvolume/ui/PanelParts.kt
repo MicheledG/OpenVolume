@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.micheledg.openvolume.ui
 
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.platform.LocalConfiguration
 import android.content.Context
 import android.os.Build
 import android.view.HapticFeedbackConstants
@@ -20,10 +18,14 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,16 +34,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
@@ -61,9 +63,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -74,6 +81,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,8 +92,9 @@ import io.github.micheledg.openvolume.audio.Output
 import io.github.micheledg.openvolume.audio.OutputKind
 import io.github.micheledg.openvolume.audio.Preset
 import io.github.micheledg.openvolume.audio.RingerMode
-import io.github.micheledg.openvolume.audio.streamsFor
 import io.github.micheledg.openvolume.audio.StreamVolume
+import io.github.micheledg.openvolume.audio.streamsFor
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** How much primary the inactive slider track carries over the panel. */
@@ -139,6 +148,8 @@ data class PanelUi(
     val blocked: Set<AudioStream> = emptySet(),
     val presets: List<Preset> = DEFAULT_PRESETS,
     val activePreset: String? = null,
+    /** The preset last picked, once the volumes have moved away from it: the one to save to. */
+    val editedPreset: Preset? = null,
     val fixed: Boolean = false,
     val streams: List<AudioStream> = streamsFor(inCall = false),
     val ringer: RingerMode = RingerMode.Ring,
@@ -349,8 +360,14 @@ fun StreamSlider(
         // Louder at the top, as on every volume panel (the default puts the minimum there).
         topToBottom = false,
         interactionSource = interaction,
-        modifier = modifier.then(semantic),
-        thumb = { SliderDefaults.Thumb(interactionSource = interaction, enabled = enabled, thumbSize = DpSize(52.dp, 4.dp)) },
+        modifier = modifier.then(semantic).followFinger(
+            enabled = enabled,
+            interaction = interaction,
+            thumb = SLIDER_THUMB.height,
+            onFraction = { f -> onValueChange(latestVolume.min + f * (latestVolume.max - latestVolume.min)) },
+            onEnd = onFinished,
+        ),
+        thumb = { SliderDefaults.Thumb(interactionSource = interaction, enabled = enabled, thumbSize = SLIDER_THUMB) },
         track = { s ->
             SliderDefaults.Track(
                 sliderState = s,
@@ -363,6 +380,53 @@ fun StreamSlider(
             )
         },
     )
+}
+
+private val SLIDER_THUMB = DpSize(52.dp, 4.dp)
+
+/**
+ * The touch handling of a vertical slider: the level is where the finger is, so a quick flick ends
+ * where the finger left the glass. The slider's own handling adds up movements and loses the part
+ * before the drag starts, and most of a fast one. A tap sets the level when the finger lifts.
+ */
+private fun Modifier.followFinger(
+    enabled: Boolean,
+    interaction: MutableInteractionSource,
+    thumb: Dp,
+    onFraction: (Float) -> Unit,
+    onEnd: () -> Unit,
+): Modifier = composed {
+    val move by rememberUpdatedState(onFraction)
+    val end by rememberUpdatedState(onEnd)
+    if (!enabled) return@composed Modifier
+    pointerInput(interaction) {
+        val half = thumb.toPx() / 2
+        fun follow(y: Float) = move((1f - (y - half) / (size.height - 2 * half)).coerceIn(0f, 1f))
+        awaitEachGesture {
+            // Before the slider sees them: what is consumed here it leaves alone.
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            down.consume()
+            val press = PressInteraction.Press(down.position)
+            interaction.tryEmit(press)
+            var dragging = false
+            try {
+                while (true) {
+                    val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                    if (change.isConsumed) break
+                    dragging = dragging || abs(change.position.y - down.position.y) > viewConfiguration.touchSlop
+                    val lifted = change.changedToUpIgnoreConsumed()
+                    if (dragging || lifted) {
+                        follow(change.position.y)
+                        change.consume()
+                    }
+                    if (lifted) break
+                }
+            } finally {
+                interaction.tryEmit(PressInteraction.Release(press))
+                end()
+            }
+        }
+    }
 }
 
 /**

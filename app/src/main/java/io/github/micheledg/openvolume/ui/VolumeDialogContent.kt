@@ -146,13 +146,15 @@ fun VolumeDialogContent(
     }
 
     val presetVolumes = PRESET_STREAMS.associateWith { model.volume(it) }
+    val active = matchingPreset(presets.map { it.without(model.blocked) }, model.volumes, model.ringer, picked)?.id
     val ui = PanelUi(
         selected = model.selected,
         volumes = model.volumes,
         output = model.output,
         blocked = model.blocked,
         presets = presets,
-        activePreset = matchingPreset(presets.map { it.without(model.blocked) }, model.volumes, model.ringer, picked)?.id,
+        activePreset = active,
+        editedPreset = presets.firstOrNull { it.id == picked }.takeIf { active == null },
         fixed = model.volumeFixed,
         streams = model.streams,
         ringer = model.ringer,
