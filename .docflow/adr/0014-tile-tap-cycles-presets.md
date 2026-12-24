@@ -68,8 +68,8 @@ opens the panel.
 5. The tile subtitle and its spoken description name the preset the volumes
    match, with the output; otherwise they give the media percentage.
 6. The icon and the colour alone, which is all a small tile shows, tell the
-   preset: a face with a finger on its lips for Quiet, whatever its levels, a
-   speaker with one wave for Normal and with two for Loud, lit. Away from every
+   preset, whatever its levels: a crossed-out bell for Quiet, a bell for
+   Normal, a ringing bell for Loud, lit. Away from every
    preset the tile is dim and a speaker follows the media level set by hand:
    crossed out at zero, then none, one or two waves.
 7. The settings show the three presets as independent toggles, each with its
@@ -106,6 +106,7 @@ opens the panel.
 | 2026-12-23 | r3 | Claude (agent) | Criteria 2, 6 and 7: a preset applied anywhere counts as the last; Quiet has its own face icon; the toggles show the icons and only where a tile can use them. |
 | 2026-12-23 | r4 | Claude (agent) | Criterion 3: Do Not Disturb without access no longer closes the shade. |
 | 2026-12-24 | r5 | Claude (agent) | Criteria 3, 4 and new 8, from the owner's use: no unlock request over the lock screen, no lost taps, haptic feedback. |
+| 2026-12-24 | r6 | Claude (agent) | Criterion 6: bells for the three presets, chosen by the owner among six sets. |
 
 ## Approvals
 

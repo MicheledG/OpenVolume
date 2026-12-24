@@ -18,7 +18,7 @@ internal fun volumeIcon(percent: Int): Int = when {
 @get:DrawableRes
 internal val Preset.icon: Int
     get() = when (id) {
-        "quiet" -> R.drawable.ic_shush
-        "normal" -> R.drawable.ic_volume_normal
-        else -> R.drawable.ic_volume
+        "quiet" -> R.drawable.ic_preset_quiet
+        "normal" -> R.drawable.ic_preset_normal
+        else -> R.drawable.ic_preset_loud
     }
