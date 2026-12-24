@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.micheledg.openvolume.tile
 
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -8,6 +9,8 @@ import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.media.AudioManager
 import android.os.Looper
+import android.os.VibrationEffect
+import android.os.VibratorManager
 import android.service.quicksettings.Tile
 import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.audio.AudioStream
@@ -117,11 +120,64 @@ class TileCycleTileTest {
     }
 
     @Test
-    fun theServiceIsInTheForegroundOnlyWhileItAppliesThePreset() {
-        service.onClick()
+    fun theServiceIsInTheForegroundOnlyWhileTapsComeIn() {
+        repeat(3) { service.onClick() }
+        assertTrue(matches("loud"))
+        verify(exactly = 0) { service.stopSelf() }
+        shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS)
         verify(exactly = 1) { service.startForeground(any(), any(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) }
         verify(exactly = 1) { service.stopForeground(Service.STOP_FOREGROUND_REMOVE) }
         verify(exactly = 1) { service.stopSelf() }
+    }
+
+    /** Android starts the service a moment after it is asked to. */
+    @Test
+    fun tapsWhileTheServiceStartsAllCount() {
+        every { service.startForegroundService(any()) } returns null
+        repeat(5) { service.onClick() }
+        verify(exactly = 1) { service.startForegroundService(any()) }
+        assertEquals(null, settings.lastTileApply)
+        service.onStartCommand(null, 0, 1)
+        assertTrue(matches("normal"))
+        assertEquals("normal", settings.lastTileApply?.preset)
+    }
+
+    @Test
+    fun tapsWhileAChangeIsTriedAgainAllCount() {
+        mockkStatic("io.github.micheledg.openvolume.audio.TileCycleKt")
+        var calls = 0
+        every { any<VolumeBackend>().applyAndCheck(any()) } answers { if (calls++ == 0) false else callOriginal() }
+        repeat(3) { service.onClick() }
+        shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+        unmockkStatic("io.github.micheledg.openvolume.audio.TileCycleKt")
+        assertTrue(matches("loud"))
+        verify(exactly = 0) { service.startActivityAndCollapse(any<PendingIntent>()) }
+    }
+
+    @Test
+    fun everyChangeOfPresetIsFelt() {
+        val vibrator = shadowOf(service.getSystemService(VibratorManager::class.java).defaultVibrator)
+        assertEquals(false, vibrator.isVibrating)
+        service.onClick()
+        assertEquals(VibrationEffect.EFFECT_CLICK, vibrator.effectId)
+    }
+
+    /** Opening an activity there would ask to unlock the phone. */
+    @Test
+    fun overTheLockScreenNothingAsksToUnlock() {
+        shadowOf(service.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(true)
+        service.onClick()
+        assertTrue(matches("quiet"))
+        mockkStatic("io.github.micheledg.openvolume.audio.TileCycleKt")
+        every { any<VolumeBackend>().applyAndCheck(any()) } returns false
+        service.onClick()
+        shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS)
+        unmockkStatic("io.github.micheledg.openvolume.audio.TileCycleKt")
+        verify(exactly = 0) { service.startActivityAndCollapse(any<PendingIntent>()) }
+        assertEquals("quiet", settings.lastTileApply?.preset)
+        // The next tap tries the same preset.
+        service.onClick()
+        assertTrue(matches("normal"))
     }
 
     @Test

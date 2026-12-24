@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.micheledg.openvolume.tile
 
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -32,6 +33,7 @@ import io.github.micheledg.openvolume.audio.presetIndexes
 import io.github.micheledg.openvolume.audio.tileSubtitle
 import io.github.micheledg.openvolume.audio.without
 import io.github.micheledg.openvolume.settings.SettingsStore
+import io.github.micheledg.openvolume.ui.Haptics
 import io.github.micheledg.openvolume.ui.Startup
 import io.github.micheledg.openvolume.ui.displayName
 import io.github.micheledg.openvolume.ui.label
@@ -51,6 +53,9 @@ class VolumeTileService : TileService() {
     private val main = Handler(Looper.getMainLooper())
     private var listening: AutoCloseable? = null
     private var applying = false
+    private var starting = false
+    private var foreground = false
+    private var taps = 0
 
     // A burst of volume events (a drag) refreshes the tile once.
     private val refresh = Runnable { updateTile() }
@@ -89,6 +94,7 @@ class VolumeTileService : TileService() {
 
     override fun onDestroy() {
         main.removeCallbacks(refresh)
+        main.removeCallbacksAndMessages(LEAVE)
         listening?.close()
         listening = null
         super.onDestroy()
@@ -112,20 +118,30 @@ class VolumeTileService : TileService() {
     /**
      * Applies the next preset with Quick Settings left open. Android 17 ignores volume changes
      * from an app with neither a visible activity nor a foreground service, so from Android 16,
-     * which already reports them, the service is in the foreground for the moment it takes. The
-     * start is allowed because the tap is the user's.
+     * which already reports them, the service is in the foreground while taps come in. The start
+     * is allowed because the tap is the user's.
+     *
+     * Every tap counts: those that come while the service starts or a change is under way wait
+     * in [taps]. The service stays in the foreground for a moment after the last one, so a
+     * series of taps starts it once.
      */
     private fun cyclePreset() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) return applyNext(attempts = 1)
+        taps++
+        main.removeCallbacksAndMessages(LEAVE)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || foreground) return drain()
+        if (starting) return
+        starting = true
         try {
             startForegroundService(Intent(this, VolumeTileService::class.java))
         } catch (e: IllegalStateException) {
+            starting = false
             Log.w("OpenVolume", "no foreground service: ${e.message}")
-            applyNext(attempts = 1)
+            drain()
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        starting = false
         try {
             getSystemService(NotificationManager::class.java).createNotificationChannel(
                 NotificationChannel(CHANNEL, getString(R.string.tile_label), NotificationManager.IMPORTANCE_MIN),
@@ -136,52 +152,70 @@ class VolumeTileService : TileService() {
             } else {
                 startForeground(NOTIFICATION, notification)
             }
+            foreground = true
         } catch (e: IllegalStateException) {
             Log.w("OpenVolume", "not in the foreground: ${e.message}")
         }
-        applyNext(ATTEMPTS)
+        drain()
         return START_NOT_STICKY
     }
 
-    /**
-     * Everything runs on the main thread, so quick taps are handled one after the other; a tap
-     * that comes while another waits for its next attempt is dropped.
-     */
-    private fun applyNext(attempts: Int) {
+    /** Handles the waiting taps one after the other, on the main thread, then leaves. */
+    private fun drain() {
         if (applying) return
+        if (taps == 0) {
+            main.removeCallbacksAndMessages(LEAVE)
+            main.postDelayed({ leave() }, LEAVE, LINGER_MS)
+            return
+        }
+        taps--
         val preset = nextPreset(
             presets(controller.output()),
             SettingsStore(this).tilePresets(),
             presetVolumes(),
             SettingsStore(this).lastTileApply,
             controller.ringerMode(),
-        ) ?: return finishApply()
+        ) ?: return drain()
         applying = true
+        val attempts = when {
+            overLockScreen() -> LOCKED_ATTEMPTS
+            foreground -> ATTEMPTS
+            else -> 1
+        }
         attempt(preset, attempts)
     }
 
     /**
      * The audio service can learn a moment late that this one is in the foreground, hence more
-     * than one attempt. When Android does not take the change at all, the transparent activity applies the preset, which closes the shade.
+     * than one attempt. When Android does not take the change at all, the transparent activity
+     * applies the preset, which closes the shade. Not over the lock screen, where opening an
+     * activity asks to unlock the phone: there the tile keeps trying a little longer and then
+     * leaves it.
      */
     private fun attempt(preset: Preset, left: Int) {
         val settings = SettingsStore(this)
         if (controller.applyAndCheck(preset)) {
             settings.lastTileApply = TileApply(preset.id, presetIndexes(presetVolumes()))
+            Haptics.tap(this)
         } else if (left > 1) {
             main.postDelayed({ attempt(preset, left - 1) }, RETRY_MS)
             return
+        } else if (overLockScreen()) {
+            Log.w("OpenVolume", "${preset.id} not taken in full while locked")
         } else {
             // The activity records what Android held once it has applied the preset.
             settings.lastTileApply = TileApply(preset.id)
             tryStartActivity(VolumeDialogActivity.presetIntent(this, preset.id))
         }
-        finishApply()
+        applying = false
         updateTile()
+        drain()
     }
 
-    private fun finishApply() {
-        applying = false
+    private fun overLockScreen() = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+
+    private fun leave() {
+        foreground = false
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -226,7 +260,10 @@ class VolumeTileService : TileService() {
     companion object {
         private const val SETTLE_MS = 400L
         private const val ATTEMPTS = 3
+        private const val LOCKED_ATTEMPTS = 8
         private const val RETRY_MS = 80L
+        private const val LINGER_MS = 1500L
+        private val LEAVE = Any()
         private const val CHANNEL = "tile"
         private const val NOTIFICATION = 1
 

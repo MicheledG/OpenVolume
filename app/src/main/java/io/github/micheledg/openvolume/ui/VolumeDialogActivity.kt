@@ -34,6 +34,7 @@ import io.github.micheledg.openvolume.tile.requestAddVolumeTile
 class VolumeDialogActivity : ComponentActivity() {
     private var dialog: VolumeDialog? = null
     private var pendingOutputSwitcher = false
+    private var pendingLongPress = false
     private var pendingPreset: String? = null
 
     /** Creates the dialog once the empty window has drawn; null when nothing is waiting. */
@@ -54,6 +55,7 @@ class VolumeDialogActivity : ComponentActivity() {
         pendingPreset = intent.getStringExtra(EXTRA_PRESET).takeIf { savedInstanceState == null }
         // A preset from the widget or a shortcut is applied without showing the dialog.
         if (pendingPreset == null) showAfterFirstFrame(offerAddTile)
+        pendingLongPress = savedInstanceState == null && intent.isTileLongPress()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -123,12 +125,19 @@ class VolumeDialogActivity : ComponentActivity() {
             setIntent(intent)
             pendingPreset = it
         }
-        if (intent.isTileLongPress()) expanded.value = true
+        if (intent.isTileLongPress()) {
+            expanded.value = true
+            pendingLongPress = true
+        }
     }
 
     override fun onResume() {
         super.onResume()
         tileAdded = SettingsStore(this).tileAdded
+        if (pendingLongPress) {
+            pendingLongPress = false
+            Haptics.longPress(this)
+        }
         pendingPreset?.let { id ->
             pendingPreset = null
             applyPreset(id)
