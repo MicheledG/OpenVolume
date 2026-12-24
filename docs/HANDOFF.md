@@ -43,6 +43,12 @@ public APIs only, no background work).
   take 0.1 to 0.3 s on an Android 17 emulator. Cause unknown: ask the owner for
   the times (`tile/TapLog.kt`, touch and hold the version in the settings). If
   they are short, the wait is before the app, in Quick Settings.
+- **0.13.0:** a simulated usability round. A visible "Save to" button once a
+  picked preset is edited, sliders that follow the finger (`followFinger` in
+  `ui/PanelParts.kt`: Material's own handling loses most of a fast flick), the
+  app icon opens the whole panel, no highlight on the last touched stream,
+  drag handles on the order tiles, and the Do Not Disturb row opens the app's
+  own switch.
 - **Pending:** the owner's field check on a real Pixel (below) and the
   real-phone checks of plan items 0007, 0008, 0009, 0010, 0011, 0012 and 0013.
 - The 0.2 sweep (pull request on branch `feat/quality-sweep-edge-panels`,

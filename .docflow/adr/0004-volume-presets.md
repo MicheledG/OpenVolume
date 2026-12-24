@@ -55,7 +55,9 @@ keys change the stream it shows. Volume per output device is left to Android.
 3. A preset whose streams all sit at its steps is shown as selected.
 4. Touching and holding a preset replaces its levels with the current media,
    ring and notification volumes, and silent when the phone is silent, saved on the phone, with a haptic and a
-   short confirmation.
+   short confirmation. Once the volumes have moved away from the last preset
+   picked, the expanded panel also shows a "Save to" button for it, with the
+   same effect.
 5. When Do Not Disturb stops a preset from changing ring or notification, the
    other streams still change and the dialog shows the access prompt.
 6. Tapping the media, notification or alarm icon sets the stream to its minimum and remembers the
@@ -94,6 +96,7 @@ keys change the stream it shows. Volume per output device is left to Android.
 | 2026-12-23 | r6 | Claude (agent) | Criterion 6: each muted stream has its own crossed-out icon, as the owner asked on 2026-12-23. |
 
 | 2026-12-23 | r7 | Claude (agent) | Criterion 2: media apart on headphones. Criterion 4: a preset saved in silent goes back to silent, not to vibrate. |
+| 2026-12-24 | r8 | Claude (agent) | Criterion 4: a visible button to save, because a usability round found the long press undiscoverable. Design left to the agent; not reviewed by the owner. |
 
 ## Approvals
 

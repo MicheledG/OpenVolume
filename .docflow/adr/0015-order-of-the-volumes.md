@@ -69,6 +69,7 @@ let the user drag them into the order the panel then uses.
 | 2026-12-23 | r1 | Claude (agent) | Initial draft from the owner's request. |
 | 2026-12-23 | r2 | Claude (agent) | Criteria 4 and 5: the default order and the call volume follow the panel's edge. |
 | 2026-12-23 | r3 | Claude (agent) | Criteria 3 and 5: no centred card any more; a chosen order mirrors with the edge. |
+| 2026-12-24 | r4 | Claude (agent) | Editorial: the tiles in the settings carry a drag handle. |
 
 ## Approvals
 

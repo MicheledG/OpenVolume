@@ -10,12 +10,15 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.click
 import io.github.micheledg.openvolume.audio.AudioStream
+import io.github.micheledg.openvolume.audio.DEFAULT_PRESETS
+import io.github.micheledg.openvolume.audio.Preset
 import io.github.micheledg.openvolume.audio.StreamVolume
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -102,6 +105,31 @@ class VolumePanelTest {
         compose.waitForIdle()
         assertTrue(applied.isNotEmpty())
         stateOfSlider("33 percent")
+    }
+
+    @Test
+    fun aFlickOfTwoEventsEndsWhereTheFingerLeft() {
+        panel(start = 5)
+        compose.onNodeWithContentDescription("Media volume").performTouchInput {
+            down(percentOffset(0.5f, 0.9f))
+            moveTo(percentOffset(0.5f, 0.5f))
+            moveTo(percentOffset(0.5f, 0f))
+            up()
+        }
+        stateOfSlider("100 percent")
+    }
+
+    @Test
+    fun anEditedPresetOffersToSave() {
+        val saved = mutableListOf<String>()
+        compose.setContent {
+            EdgeVolumePanel(
+                PanelUi.of(AudioStream.Media, StreamVolume(5, 0, 25)).copy(editedPreset = DEFAULT_PRESETS[1]), NoActions, true, {},
+                events = object : PanelEvents { override fun onSavePreset(preset: Preset) { saved += preset.id } },
+            )
+        }
+        compose.onNodeWithText("Save to Normal").performClick()
+        assertEquals(listOf("normal"), saved)
     }
 
     @Test

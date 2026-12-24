@@ -94,11 +94,11 @@ class VolumeDialogActivityTest {
     }
 
     @Test
-    fun aLaunchWithTheTileThereIsTheCompactPanel() {
+    fun aLaunchWithTheTileThereIsTheWholePanel() {
         SettingsStore(context).tileAdded = true
         controller(launch).setup()
         settle()
-        assertExpanded(false)
+        assertExpanded(true)
         compose.onNodeWithText("Add to Quick Settings").assertDoesNotExist()
     }
 
