@@ -64,8 +64,8 @@ edge is made in a settings screen of the app.
    Italian, font scales 1.3 and 2.0, 360 dp, landscape and a tablet.
 8. Right and Left are physical edges, also with a right-to-left system
    language.
-9. Opened from the launcher while the tile can be added, the panel is
-   expanded and offers to add it.
+9. Opened from the launcher, the panel is expanded; while the tile can be
+   added, it offers to add it.
 10. A long press on the tile opens the panel expanded (see
     adr/0002-quick-settings-volume-dialog.md, criterion 2).
 11. The inactive slider track, the preset buttons, the output row, the
@@ -84,6 +84,9 @@ edge is made in a settings screen of the app.
     refused silent, the expanded panel says so and offers the access setting.
     The collapsed panel expands when the stream it shows is out of reach or
     silent was refused (tests).
+16. A slider is at the finger's position from the start of a drag until the
+    finger lifts, however fast it moves (tests). No icon of the expanded
+    panel is highlighted for being the last one touched.
 
 ## Out of scope
 
@@ -113,6 +116,7 @@ edge is made in a settings screen of the app.
 | 2026-12-23 | r6 | Claude (agent) | Criteria 3, 13 and 14: the owner asked on 2026-12-23 to remove the percentages and to keep the panel's size when a preset is saved. A slider whose step depended on the finger's speed was considered and dropped by the owner. |
 | 2026-12-23 | r7 | Claude (agent) | Criterion 3: the expanded panel follows the order of ADR 0015. |
 | 2026-12-23 | r8 | Claude (agent) | The centre position is removed at the owner's request of 2026-12-23: criteria 1, 2, 4 to 7, 12 and 13 reworded, 9 replaced (offering the tile, which the card did). Criterion 15: the edge panel says why a slider is off; only the card could. Design left to the agent; not reviewed by the owner. |
+| 2026-12-24 | r9 | Claude (agent) | Criterion 9: the icon always opens the whole panel. A slider follows the finger exactly, and the last stream touched is no longer highlighted. From a usability round; design left to the agent; not reviewed by the owner. |
 
 ## Approvals
 

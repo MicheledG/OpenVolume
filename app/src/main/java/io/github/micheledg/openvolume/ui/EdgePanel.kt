@@ -163,7 +163,7 @@ private fun MuteButton(ui: PanelUi, stream: AudioStream, atMinimum: Boolean, eve
     val muted = atMinimum || stream == AudioStream.Ring && ui.ringer != RingerMode.Ring
     StreamIconButton(
         ui, stream, muted, events,
-        IconButtonDefaults.filledTonalIconButtonColors(containerColor = container, contentColor = content),
+        IconButtonDefaults.filledTonalIconButtonColors(containerColor = container, contentColor = content, disabledContainerColor = Color.Transparent),
     )
 }
 
