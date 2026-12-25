@@ -111,7 +111,7 @@ class SettingsStoreTest {
     @Test
     fun whatBelongsToThisPhoneMovesOutOfTheSettings() {
         prefs().edit()
-            .putString("position", "Left").putString("streamOrder", chosen.joinToString(",") { it.name }).putString("tilePresets", "loud")
+            .putString("position", "Left").putString("streamOrder", chosen.joinToString(",") { it.name }).putStringSet("tilePresets", setOf("loud"))
             .putBoolean("tileAdded", true).putInt("tileWaits", 2).putInt("unmute.Ring", 60)
             .putString("lastTilePreset", "loud").putString("lastTileIndexes", "25,7,0")
             .commit()
