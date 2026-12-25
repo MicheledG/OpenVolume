@@ -20,6 +20,7 @@ import io.github.micheledg.openvolume.audio.PresetStore
 import io.github.micheledg.openvolume.audio.TileApply
 import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.audio.apply
+import io.github.micheledg.openvolume.audio.deviceKey
 import io.github.micheledg.openvolume.audio.presetIndexes
 import io.github.micheledg.openvolume.settings.SettingsStore
 import io.github.micheledg.openvolume.tile.requestAddVolumeTile
@@ -164,11 +165,12 @@ class VolumeDialogActivity : ComponentActivity() {
     /** Applies a preset while this activity is in front, so Android accepts the change. */
     private fun applyPreset(id: String) {
         val controller = VolumeController(this)
-        val preset = PresetStore(this).all(controller.output()).firstOrNull { it.id == id } ?: return
+        val output = controller.output()
+        val preset = PresetStore(this).all(output).firstOrNull { it.id == id } ?: return
         val name = getString(preset.label)
         val result = controller.apply(preset)
         // Whoever asked, the tile goes on from here.
-        SettingsStore(this).lastTileApply = TileApply(id, presetIndexes(PRESET_STREAMS.associateWith(controller::volume)))
+        SettingsStore(this).lastTileApply = TileApply(id, presetIndexes(PRESET_STREAMS.associateWith(controller::volume)), output?.deviceKey)
         val message = if (result.blocked.isEmpty()) getString(R.string.preset_applied, name) else getString(R.string.preset_applied_dnd, name)
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }

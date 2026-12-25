@@ -31,6 +31,7 @@ import io.github.micheledg.openvolume.audio.StreamVolume
 import io.github.micheledg.openvolume.audio.TileApply
 import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.audio.applyAndCheck
+import io.github.micheledg.openvolume.audio.deviceKey
 import io.github.micheledg.openvolume.audio.matchingPreset
 import io.github.micheledg.openvolume.audio.nextPreset
 import io.github.micheledg.openvolume.audio.presetIndexes
@@ -228,8 +229,9 @@ class VolumeTileService : TileService() {
         nudgeUntil = SystemClock.elapsedRealtime() + SERIES_MS
         val now = state?.takeIf { listening != null || target != null } ?: read().also { state = it }
         val asked = target
-        val last = if (asked != null) TileApply(asked.id, presetIndexes(now.volumes)) else SettingsStore(this).lastTileApply
-        val next = nextPreset(now.presets, SettingsStore(this).tilePresets(), now.volumes, last, now.ringer) ?: return linger()
+        val device = now.output?.deviceKey
+        val last = if (asked != null) TileApply(asked.id, presetIndexes(now.volumes), device) else SettingsStore(this).lastTileApply
+        val next = nextPreset(now.presets, SettingsStore(this).tilePresets(), now.volumes, last, now.ringer, device) ?: return linger()
         TapLog.add("tap: ${next.id}")
         target = next
         render()
@@ -312,7 +314,7 @@ class VolumeTileService : TileService() {
         target = null
         val settings = SettingsStore(this)
         if (done) {
-            settings.lastTileApply = TileApply(preset.id, presetIndexes(now.volumes))
+            settings.lastTileApply = TileApply(preset.id, presetIndexes(now.volumes), now.output?.deviceKey)
         } else if (overLockScreen()) {
             Log.w("OpenVolume", "${preset.id} not taken in full while locked")
         } else {

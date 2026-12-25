@@ -114,12 +114,13 @@ class SettingsStore(private val context: Context) : MuteMemory {
         get() {
             val preset = state.getString(KEY_LAST_PRESET, null) ?: return null
             val indexes = state.getString(KEY_LAST_INDEXES, null)?.split(',')?.mapNotNull(String::toIntOrNull)
-            return TileApply(preset, indexes?.takeIf { it.size == PRESET_STREAMS.size }?.let { PRESET_STREAMS.zip(it).toMap() })
+            return TileApply(preset, indexes?.takeIf { it.size == PRESET_STREAMS.size }?.let { PRESET_STREAMS.zip(it).toMap() }, state.getString(KEY_LAST_DEVICE, null))
         }
         set(apply) {
             state.edit()
                 .putString(KEY_LAST_PRESET, apply?.preset)
                 .putString(KEY_LAST_INDEXES, apply?.left?.let { left -> PRESET_STREAMS.joinToString(",") { "${left[it]}" } })
+                .putString(KEY_LAST_DEVICE, apply?.device)
                 .apply()
         }
 
@@ -145,5 +146,6 @@ class SettingsStore(private val context: Context) : MuteMemory {
         const val KEY_TILE_PRESETS = "tilePresets"
         const val KEY_LAST_PRESET = "lastTilePreset"
         const val KEY_LAST_INDEXES = "lastTileIndexes"
+        const val KEY_LAST_DEVICE = "lastTileDevice"
     }
 }
