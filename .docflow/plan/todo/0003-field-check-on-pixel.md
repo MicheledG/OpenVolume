@@ -2,11 +2,11 @@
 
 Owning ADRs: [0002](../../adr/0002-quick-settings-volume-dialog.md),
 [0010](../../adr/0010-italian-and-per-app-language.md) to
-[0016](../../adr/0016-presets-on-headphones.md).
+[0017](../../adr/0017-settings-follow-to-a-new-phone.md).
 
 ## Scope
 
-One list for every real-phone check of the versions up to 0.14.0; it takes over
+One list for every real-phone check of the versions up to 0.15.0; it takes over
 those of plan items 0007 to 0013. The owner installs the latest release and
 says, for each line, works or what happened instead.
 
@@ -19,7 +19,8 @@ says, for each line, works or what happened instead.
 4. Ring icon: ring, vibrate, silent, ring; silent's effect on Do Not Disturb is
    acceptable.
 5. Headphones in: the tile names them, Loud sets media to 70 %, the output row
-   switches between them and the phone.
+   switches between them and the phone. Save a preset with them in: the message
+   names them, and the speaker's and another headset's or car's level stay.
 6. During a call the call volume comes first and moves the call, on the earpiece
    and on headphones.
 7. Settings: "Check for updates" installs a newer release.

@@ -15,3 +15,13 @@ walk through the whole app on an emulator, fixing what it shows.
   merged with CI green.
 - On an emulator: an update from 0.14.0 keeps the presets and settings, and a
   device transfer carries only the two files.
+
+## Shipped
+
+Pull request #22, released as 0.15.0. Checked on an Android 17 emulator with debug
+builds: the update from the previous version kept every value in the right file; a
+device transfer through the local test transport carried `presets.xml` and
+`settings.xml` only, and a cloud backup nothing; the app then opened with the
+restored settings and offered to add the tile. Saving on real headphones is not
+checked: line 5 of plan item 0003. ADRs 0016 and 0017 stay `Proposed` until the
+owner accepts them.

@@ -22,6 +22,8 @@ volume panel:
   tap; change the volumes and save them in it (with Undo);
 - presets have a lower media level on headphones, and you can save one for each
   headset or car;
+- presets and settings follow when you set up a new phone from the old one, and
+  never go to the cloud;
 - in the settings, choose which presets a tap on the tile goes through (with
   none, a tap opens the panel);
 - drag the volumes into your own order in the settings; the order mirrors
