@@ -138,12 +138,12 @@ class VolumeModel(
 
     /**
      * Mutes at the stream's minimum, remembering the level; unmutes to that level. The ring
-     * icon cycles the ringer mode instead, and the call volume cannot be muted.
+     * icon cycles the ringer mode instead, and a volume still heard at its minimum cannot be muted.
      */
     fun toggleMute(stream: AudioStream) {
         if (stream == AudioStream.Ring) return cycleRinger()
-        if (stream == AudioStream.Call) return
         val now = volume(stream)
+        if (!stream.canMute(now)) return
         if (now.index > now.min) {
             memory.remember(stream, now.percent.coerceAtLeast(1))
             set(stream, now.min)

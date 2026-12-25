@@ -5,11 +5,13 @@ import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Handler
+import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
 import android.graphics.drawable.Icon
@@ -73,6 +75,27 @@ class VolumeTileService : TileService() {
     @VisibleForTesting
     internal var background: Executor = worker
 
+    /** When Quick Settings connected and this service was ready for a tap; 0 after the first one. */
+    private var readyAt = 0L
+    private var connected = true
+    private var nudgeUntil = 0L
+
+    /**
+     * Quick Settings stays connected to three app tiles at a time. With more of them, a tile that
+     * just changed is the first to be let go, and a tap on it waits, up to five seconds, until
+     * Quick Settings next thinks about whom to connect to; it does so whenever a tile is updated,
+     * and a tile with a tap waiting goes first. So for a moment after a tap, while disconnected,
+     * this service keeps sending its tile: the next tap is answered at once instead of late (see
+     * adr/0014-tile-tap-cycles-presets.md).
+     */
+    private val nudge = object : Runnable {
+        override fun run() {
+            if (connected || SystemClock.elapsedRealtime() > nudgeUntil) return
+            qsTile?.updateTile()
+            main.postDelayed(this, NUDGE_MS)
+        }
+    }
+
     // A burst of volume events (a drag) refreshes the tile once.
     private val refresh = Runnable {
         if (target != null) return@Runnable
@@ -90,6 +113,34 @@ class VolumeTileService : TileService() {
         val output: Output?,
         val presets: List<Preset>,
     )
+
+    override fun onBind(intent: Intent?): IBinder? {
+        connected()
+        return super.onBind(intent)
+    }
+
+    override fun onRebind(intent: Intent?) {
+        connected()
+        super.onRebind(intent)
+    }
+
+    /** Quick Settings let this tile go; it is closed, or it has other app tiles to serve. */
+    override fun onUnbind(intent: Intent?): Boolean {
+        super.onUnbind(intent)
+        connected = false
+        TapLog.add("disconnected")
+        main.removeCallbacks(nudge)
+        nudge.run()
+        // For onRebind.
+        return true
+    }
+
+    private fun connected() {
+        connected = true
+        // A tap that comes after a nudge did not wait.
+        readyAt = if (SystemClock.elapsedRealtime() <= nudgeUntil) 0 else SystemClock.elapsedRealtime()
+        TapLog.add("connected")
+    }
 
     override fun onTileAdded() {
         super.onTileAdded()
@@ -114,17 +165,22 @@ class VolumeTileService : TileService() {
         listening = runCatching { controller.observe(::scheduleRefresh) }.getOrNull()
         main.postDelayed(refresh, SETTLE_MS)
         Startup.prewarm(this)
+        if (readyAt != 0L) readyAt = SystemClock.elapsedRealtime()
     }
 
     override fun onStopListening() {
         main.removeCallbacks(refresh)
         listening?.close()
         listening = null
+        // Quick Settings closed: no other tap is coming.
+        nudgeUntil = 0
+        if (!foreground && !starting && target == null) stopSelf()
         super.onStopListening()
     }
 
     override fun onDestroy() {
         main.removeCallbacks(refresh)
+        main.removeCallbacks(nudge)
         main.removeCallbacksAndMessages(LEAVE)
         listening?.close()
         listening = null
@@ -141,9 +197,22 @@ class VolumeTileService : TileService() {
     // this service; this is the path before that.
     override fun onClick() {
         super.onClick()
+        noteWait()
         if (SettingsStore(this).tilePresets().isNotEmpty()) return cyclePreset()
         Startup.tapped()
         tryStartActivity(VolumeDialogActivity.intent(this))
+    }
+
+    /**
+     * A tap that comes together with the connection was waiting for it; a finger is not that fast.
+     * The settings say how to avoid it when it happens often.
+     */
+    private fun noteWait() {
+        val ready = readyAt.takeIf { it != 0L } ?: return
+        readyAt = 0
+        val waited = SystemClock.elapsedRealtime() - ready < WAITED_MS
+        if (waited) TapLog.add("the tap waited for the connection")
+        SettingsStore(this).noteTap(waited)
     }
 
     /**
@@ -158,6 +227,7 @@ class VolumeTileService : TileService() {
      */
     private fun cyclePreset() {
         main.removeCallbacksAndMessages(LEAVE)
+        nudgeUntil = SystemClock.elapsedRealtime() + SERIES_MS
         val now = state?.takeIf { listening != null || target != null } ?: read().also { state = it }
         val asked = target
         val last = if (asked != null) TileApply(asked.id, presetIndexes(now.volumes)) else SettingsStore(this).lastTileApply
@@ -266,11 +336,13 @@ class VolumeTileService : TileService() {
 
     private fun overLockScreen() = getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
+    /** Out of the foreground at once, but started until no other tap of the series is expected. */
     private fun leave() {
         foreground = false
         TapLog.save(this)
         stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        val rest = nudgeUntil - SystemClock.elapsedRealtime()
+        if (rest <= 0) stopSelf() else main.postDelayed({ stopSelf() }, LEAVE, rest)
     }
 
     private fun read(): State {
@@ -300,29 +372,60 @@ class VolumeTileService : TileService() {
         val settings = SettingsStore(this)
         val asked = target
         val percent = asked?.levels?.get(AudioStream.Media) ?: now.volumes.getValue(AudioStream.Media).percent
-        tile.label = getString(R.string.tile_label)
         val output = now.output?.displayName(this)
         val match = asked ?: matchingPreset(now.presets, now.volumes, now.ringer, settings.lastTileApply?.preset)
         val preset = match?.let { getString(it.label) }
-        tile.subtitle = tileSubtitle(percent, output, preset)
-        tile.contentDescription = when {
-            preset != null && output != null -> getString(R.string.tile_description_preset_output, preset, percent, output)
-            preset != null -> getString(R.string.tile_description_preset, preset, percent)
-            output != null -> getString(R.string.tile_description_output, percent, output)
-            else -> getString(R.string.tile_description, percent)
-        }
         // A small tile shows nothing but its icon and colour, so these two tell where the phone
         // is: a preset by its own icon, lit; a level set by hand, dim.
         val cycles = settings.tilePresets().isNotEmpty()
         val lit = if (cycles) match != null else percent > 0
-        tile.state = if (lit) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.icon = Icon.createWithResource(this, match?.icon ?: volumeIcon(percent))
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        val look = Look(
+            label = getString(R.string.tile_label),
+            subtitle = tileSubtitle(percent, output, preset),
+            description = when {
+                preset != null && output != null -> getString(R.string.tile_description_preset_output, preset, percent, output)
+                preset != null -> getString(R.string.tile_description_preset, preset, percent)
+                output != null -> getString(R.string.tile_description_output, percent, output)
+                else -> getString(R.string.tile_description, percent)
+            },
+            state = if (lit) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE,
+            icon = match?.icon ?: volumeIcon(percent),
             // A tile with a PendingIntent never calls onClick.
-            tile.activityLaunchForClick =
-                if (!cycles) activityPendingIntent(VolumeDialogActivity.intent(this)) else null
-        }
+            launch = if (cycles || Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) null else activityPendingIntent(VolumeDialogActivity.intent(this)),
+        )
+        // Each update puts the tile last in line for a connection to Quick Settings (see nudge).
+        if (look == tile.look()) return
+        tile.label = look.label
+        tile.subtitle = look.subtitle
+        tile.contentDescription = look.description
+        tile.state = look.state
+        tile.icon = Icon.createWithResource(this, look.icon)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) tile.activityLaunchForClick = look.launch
         tile.updateTile()
+    }
+
+    /** What a tile shows and does. */
+    private data class Look(
+        val label: String,
+        val subtitle: String,
+        val description: String,
+        val state: Int,
+        val icon: Int,
+        val launch: PendingIntent?,
+    )
+
+    /** What Quick Settings has now; null when this app did not draw it. */
+    private fun Tile.look(): Look? {
+        val icon = icon?.takeIf { it.type == Icon.TYPE_RESOURCE } ?: return null
+        return Look(
+            label = label?.toString() ?: return null,
+            subtitle = subtitle?.toString() ?: return null,
+            description = contentDescription?.toString() ?: return null,
+            state = state,
+            icon = icon.resId,
+            // Before Android 14 a tap always comes to this service.
+            launch = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) activityLaunchForClick else null,
+        )
     }
 
     companion object {
@@ -335,6 +438,13 @@ class VolumeTileService : TileService() {
         private const val LOCKED_ATTEMPTS = 8
         private const val RETRY_MS = 80L
         private const val LINGER_MS = 1500L
+
+        /** How long after a tap another one of the same series may come. */
+        @VisibleForTesting
+        internal const val SERIES_MS = 10_000L
+        @VisibleForTesting
+        internal const val NUDGE_MS = 200L
+        private const val WAITED_MS = 150L
         private val LEAVE = Any()
         private const val CHANNEL = "tile"
         private const val NOTIFICATION = 1

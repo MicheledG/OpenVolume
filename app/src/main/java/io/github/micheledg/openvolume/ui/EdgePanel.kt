@@ -149,11 +149,11 @@ private fun CompactContent(ui: PanelUi, events: PanelEvents, onExpandedChange: (
     }
 }
 
-/** Under each slider: its mute or ringer button; the call volume has only its icon. */
+/** Under each slider: its mute or ringer button; one that is never silent has only its icon. */
 @Composable
 private fun MuteButton(ui: PanelUi, stream: AudioStream, atMinimum: Boolean, events: PanelEvents, container: Color = Color.Transparent) {
     val content = if (container == Color.Transparent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer
-    if (stream == AudioStream.Call) {
+    if (!stream.canMute(ui.volume(stream))) {
         // Not a button, so it must not look like one; the slider already names the stream.
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
             Icon(painterResource(stream.icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary)

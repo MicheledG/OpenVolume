@@ -266,7 +266,7 @@ class ScreenshotTest {
     // With the tile there, the row that chooses what a tap does.
     private fun tile(name: String, dark: Boolean, fontScale: Float = 1f, width: Int = 411) = shot(name, dark, fontScale, width = width, height = 1700) {
         SettingsScreen(
-            SettingsUi(PanelPosition.Left, false, true, false, "0.9.0", tilePresets = setOf("quiet", "normal")),
+            SettingsUi(PanelPosition.Left, false, true, false, "0.9.0", tilePresets = setOf("quiet", "normal"), tileWaits = true),
             object : SettingsActions {},
         )
     }

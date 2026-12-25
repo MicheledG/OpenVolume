@@ -17,7 +17,7 @@ class AudioStreamTest {
         assertEquals(0, StreamVolume(0, 0, 25).percent)
         assertEquals(100, StreamVolume(25, 0, 25).percent)
         assertEquals(40, StreamVolume(10, 0, 25).percent)
-        // Alarm's minimum is 1 on most phones: 1 reads as 0 %.
+        // Presets count from the minimum; what the panel says is percentOf.
         assertEquals(0, StreamVolume(1, 1, 7).percent)
         assertEquals(50, StreamVolume(4, 1, 7).percent)
     }
