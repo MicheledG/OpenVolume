@@ -57,15 +57,18 @@ class PanelSizeTest(private val position: PanelPosition, private val expanded: B
         }
         val before = compose.onNodeWithTag("panel").fetchSemanticsNode().size
         CoroutineScope(Dispatchers.Main).launch {
-            snackbar.showSnackbar("Saved to Quiet", "Undo", duration = SnackbarDuration.Indefinite)
+            snackbar.showSnackbar(LONG_MESSAGE, "Undo", duration = SnackbarDuration.Indefinite)
         }
         compose.waitForIdle()
         // The narrow panel has no presets to save and drops the message at once.
-        if (expanded) compose.onNodeWithText("Saved to Quiet").assertExists()
+        if (expanded) compose.onNodeWithText(LONG_MESSAGE).assertExists()
         assertEquals(before, compose.onNodeWithTag("panel").fetchSemanticsNode().size)
     }
 
     companion object {
+        /** With the name of a device, which has no limit. */
+        private const val LONG_MESSAGE = "Saved to Normal, media for Living room headphones WH-1000XM5"
+
         @JvmStatic
         @Parameters(name = "{0} expanded={1} font={2}")
         fun cases(): List<Array<Any>> = listOf(1f, 1.3f, 2f).flatMap { font ->

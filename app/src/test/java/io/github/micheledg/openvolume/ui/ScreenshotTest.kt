@@ -209,14 +209,21 @@ class ScreenshotTest {
         }
     }
 
-    private fun saved() = SnackbarHostState().also { state ->
+    private fun saved(message: String = "Saved to Quiet") = SnackbarHostState().also { state ->
         CoroutineScope(Dispatchers.Main).launch {
-            state.showSnackbar("Saved to Quiet", "Undo", duration = SnackbarDuration.Indefinite)
+            state.showSnackbar(message, "Undo", duration = SnackbarDuration.Indefinite)
         }
     }
 
     @Test fun presetSaved() = shot("panel_right_expanded_saved", dark = false, width = 411, height = 620) {
         val state = remember { saved() }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+            EdgeVolumePanel(media, NoActions, true, {}, Modifier.padding(horizontal = 12.dp), snackbar = state)
+        }
+    }
+
+    @Test fun presetSavedOnHeadphonesLargeFont() = shot("it_panel_360_saved_font20", dark = false, width = 360, height = 720, fontScale = 2f) {
+        val state = remember { saved("Salvato in Normale, media per Cuffie del soggiorno WH-1000XM5") }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
             EdgeVolumePanel(media, NoActions, true, {}, Modifier.padding(horizontal = 12.dp), snackbar = state)
         }
