@@ -8,6 +8,7 @@ import io.github.micheledg.openvolume.settings.SettingsStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -104,5 +105,33 @@ class SettingsStoreTest {
         store.remember(AudioStream.Ring, 60)
         assertEquals(60, SettingsStore(context).recall(AudioStream.Ring))
         assertNull(SettingsStore(context).recall(AudioStream.Media))
+    }
+
+    /** An update from 0.14: what only holds for this phone leaves the file that follows to a new one. */
+    @Test
+    fun whatBelongsToThisPhoneMovesOutOfTheSettings() {
+        prefs().edit()
+            .putString("position", "Left").putString("streamOrder", chosen.joinToString(",") { it.name }).putString("tilePresets", "loud")
+            .putBoolean("tileAdded", true).putInt("tileWaits", 2).putInt("unmute.Ring", 60)
+            .putString("lastTilePreset", "loud").putString("lastTileIndexes", "25,7,0")
+            .commit()
+        val store = SettingsStore(context)
+        assertEquals(setOf("position", "streamOrder", "tilePresets"), prefs().all.keys)
+        assertEquals(PanelPosition.Left, store.position())
+        assertEquals(chosen, store.streamOrder())
+        assertEquals(setOf("loud"), store.tilePresets())
+        assertTrue(store.tileAdded)
+        assertTrue(store.tileWaits)
+        assertEquals(60, store.recall(AudioStream.Ring))
+        assertEquals("loud", store.lastTileApply?.preset)
+
+        // Every later write goes to the right file too.
+        store.tileAdded = false
+        store.remember(AudioStream.Media, 40)
+        store.lastTileApply = TileApply("quiet")
+        store.noteTap(waited = true)
+        store.setPosition(PanelPosition.Right)
+        assertEquals(setOf("position", "streamOrder", "tilePresets"), prefs().all.keys)
+        assertFalse(SettingsStore(context).tileAdded)
     }
 }

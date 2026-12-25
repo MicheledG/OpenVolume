@@ -31,7 +31,6 @@ import io.github.micheledg.openvolume.audio.StreamVolume
 import io.github.micheledg.openvolume.audio.TileApply
 import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.audio.applyAndCheck
-import io.github.micheledg.openvolume.audio.isHeadphones
 import io.github.micheledg.openvolume.audio.matchingPreset
 import io.github.micheledg.openvolume.audio.nextPreset
 import io.github.micheledg.openvolume.audio.presetIndexes
@@ -359,7 +358,7 @@ class VolumeTileService : TileService() {
             volumes = PRESET_STREAMS.associateWith(timed::volume),
             ringer = timed.ringerMode(),
             output = output,
-            presets = PresetStore(this).all(output.isHeadphones).map { it.without(blocked) },
+            presets = PresetStore(this).all(output).map { it.without(blocked) },
         )
     }
 

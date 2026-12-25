@@ -20,7 +20,8 @@ volume panel:
   your headphones or speaker;
 - presets — Quiet, Normal, Loud — for media, ring and notifications in one
   tap; change the volumes and save them in it (with Undo);
-- presets have a lower media level on headphones, saved apart from the speaker's;
+- presets have a lower media level on headphones, and you can save one for each
+  headset or car;
 - in the settings, choose which presets a tap on the tile goes through (with
   none, a tap opens the panel);
 - drag the volumes into your own order in the settings; the order mirrors

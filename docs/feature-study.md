@@ -10,8 +10,6 @@ Every idea has to work with public APIs only and nothing left running.
 
 | Idea | What people ask | How | Cost |
 |---|---|---|---|
-| A media level per headset or car | [Praised in Bluetooth volume apps](https://play.google.com/store/apps/details?id=eu.darken.bluemusic) | A preset already keeps one level for all headphones; keep one per device, chosen when a preset is applied, never on connection. Devices need a key that stays on the phone. | Medium |
-| Settings that follow to a new phone | Not asked for; presets are lost today | Android's device-to-device transfer, cloud backup left off. What belongs to one phone, such as whether the tile is there, must stay out. | Small |
 | Open the panel as the assistant gesture | [For phones with broken volume keys](https://github.com/RajnishKMehta/DhwaniControl/issues/69) | Handle `ACTION_ASSIST`; the user picks the app in Android's settings and gives up their assistant. | Small |
 
 ## Wait
@@ -29,6 +27,9 @@ Every idea has to work with public APIs only and nothing left running.
 - A volume for each app: needs Shizuku or root.
 
 ## Already here
+
+Built from this study: a media level per headset or car, and presets and
+settings that follow to a new phone.
 
 One-tap vibrate and silent (save them in Quiet), no ads, no accessibility
 permission: the three things reviews of other apps praise or miss most.

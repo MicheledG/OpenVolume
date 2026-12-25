@@ -14,6 +14,13 @@ data class Output(val kind: OutputKind, val name: String?)
 val Output?.isHeadphones: Boolean
     get() = this?.kind in setOf(OutputKind.Wired, OutputKind.Bluetooth, OutputKind.Usb)
 
+/**
+ * Tells one pair of headphones, or car, from another; null for the phone itself. The device's name
+ * is not kept, only a number made from it.
+ */
+val Output.deviceKey: String?
+    get() = if (!isHeadphones) null else kind.name + name?.let { "-" + it.hashCode().toUInt().toString(16) }.orEmpty()
+
 /** Maps an [AudioDeviceInfo] type to the kind of output it is. */
 fun outputKindFor(deviceType: Int): OutputKind = when (deviceType) {
     AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,

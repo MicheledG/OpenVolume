@@ -44,6 +44,7 @@ import io.github.micheledg.openvolume.audio.presetIndexes
 import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.audio.VolumeModel
 import io.github.micheledg.openvolume.audio.Preset
+import io.github.micheledg.openvolume.audio.deviceKey
 import io.github.micheledg.openvolume.audio.isHeadphones
 import io.github.micheledg.openvolume.audio.matchingPreset
 import io.github.micheledg.openvolume.audio.presetFromCurrent
@@ -80,8 +81,8 @@ fun VolumeDialogContent(
     var expanded by expandedState
     var closing by remember { mutableStateOf(false) }
     // Unknown until the output is: the first lookup waits for the first frame.
-    val headphones = model.output.isHeadphones
-    var presets by remember(headphones) { mutableStateOf(store.all(headphones)) }
+    val output = model.output
+    var presets by remember(output?.deviceKey) { mutableStateOf(store.all(output)) }
     // The last preset picked anywhere: the tile names it, and the panel highlights the same one
     // when two presets hold the same volumes.
     val settings = remember { SettingsStore(context) }
@@ -160,7 +161,7 @@ fun VolumeDialogContent(
         ringer = model.ringer,
         silentRefused = model.silentRefused,
     )
-    val events = remember(model, presets, presetVolumes, model.ringer) {
+    val events = remember(model, presets, presetVolumes, model.ringer, output) {
         object : PanelEvents {
             override fun onStreamSelected(stream: AudioStream) {
                 model.selected = stream
@@ -190,8 +191,8 @@ fun VolumeDialogContent(
 
             override fun onSavePreset(preset: Preset) {
                 val previous = store.snapshot()
-                store.save(presetFromCurrent(preset.id, presetVolumes, model.ringer), headphones)
-                presets = store.all(headphones)
+                store.save(presetFromCurrent(preset.id, presetVolumes, model.ringer), output)
+                presets = store.all(output)
                 remember(preset)
                 view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 model.touch()
@@ -199,13 +200,15 @@ fun VolumeDialogContent(
                 scope.launch {
                     snackbar.currentSnackbarData?.dismiss()
                     val result = snackbar.showSnackbar(
-                        message = resources.getString(R.string.preset_saved, name),
+                        // Which device the media level is for does not show anywhere else.
+                        message = output?.takeIf { it.isHeadphones }?.let { resources.getString(R.string.preset_saved_on, name, it.displayName(context)) }
+                            ?: resources.getString(R.string.preset_saved, name),
                         actionLabel = resources.getString(R.string.preset_undo),
                         duration = SnackbarDuration.Short,
                     )
                     if (result == SnackbarResult.ActionPerformed) {
                         store.restore(previous)
-                        presets = store.all(headphones)
+                        presets = store.all(output)
                     }
                 }
             }
