@@ -52,7 +52,8 @@ opens the panel.
    Android cannot hold exactly never stops the cycle (tests). With one preset
    every tap applies it.
 3. From Android 16 the service is in the foreground (special use) while it
-   applies presets, and leaves it a second and a half after the last tap; no
+   applies presets, and leaves it a second and a half after the last tap; it
+   stays started, for the reason in criterion 10, for ten seconds at most. No
    notification is shown. It reads the volumes back and tries again twice. When a stream that
    had to move still did not, the
    transparent activity applies the preset in the foreground, which closes
@@ -80,8 +81,19 @@ opens the panel.
    the app. No name is cut at 360 dp and font scale 2.0 in Italian (tests).
 8. A change of preset from the tile is felt as a click and a long press as a
    stronger one, as touch feedback, so the phone's own setting applies.
-9. The times of the last taps, and of every call to Android over 30 ms, stay on
-   the phone; a touch and hold on the version in the settings copies them.
+9. The times of the last taps, of every call to Android over 30 ms, and of each
+   connection to Quick Settings stay on the phone; a touch and hold on the
+   version in the settings copies them.
+10. Quick Settings (AOSP `TileServices`) stays connected to three app tiles at a
+   time, for five seconds at least, prefers the ones updated longest ago, and
+   keeps one tap at most for a tile it is not connected to. So the tile is sent
+   only when it changes, and for up to ten seconds after a tap, while
+   disconnected, the service sends it again every 200 ms, which makes Quick
+   Settings look for a waiting tap. It stops at the next connection, or when
+   Quick Settings tells it that it closed (tests).
+11. When the first tap after a connection comes with the connection itself, it
+   was waiting. After two of those the settings say to put the tile before the
+   other app tiles; two prompt taps take the line away (tests).
 
 ## Out of scope
 
@@ -94,6 +106,10 @@ opens the panel.
   emulator the audio log moved from "level: partial" (would be ignored) to
   "level: full" (ignored only for apps that target Android 17).
 - Raising the target to Android 17 needs another way in.
+- Criterion 10 repeats a call for at most ten seconds, a bounded exception to the
+  rule against polling. The owner has not reviewed it.
+- The first tap after Quick Settings opens can still wait up to five seconds when
+  three other app tiles come before this one; no public API avoids it.
 
 ## References
 
@@ -101,6 +117,7 @@ opens the panel.
 - adr/0004-volume-presets.md
 - adr/0009-dialog-opens-at-once.md
 - https://developer.android.com/about/versions/17/changes/bg-audio
+- https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/packages/SystemUI/src/com/android/systemui/qs/external/TileServices.java
 
 ## Revision History
 
@@ -113,6 +130,7 @@ opens the panel.
 | 2026-12-24 | r5 | Claude (agent) | Criteria 3, 4 and new 8, from the owner's use: no unlock request over the lock screen, no lost taps, haptic feedback. |
 | 2026-12-24 | r6 | Claude (agent) | Criterion 6: bells for the three presets, chosen by the owner among six sets. |
 | 2026-12-24 | r7 | Claude (agent) | Criterion 4 and new 9: the tile answers before Android does; on the owner's phone leaving Quiet took 4 to 5 seconds, not reproduced on an emulator. |
+| 2026-12-25 | r8 | Claude (agent) | New criteria 10 and 11; criteria 3 and 9. The wait of 4 to 5 seconds comes from Quick Settings, before the tap reaches the app: reproduced on an Android 17 emulator with four other app tiles (4.2 s and three taps merged into one before, 0.1 s within a series after). |
 
 ## Approvals
 

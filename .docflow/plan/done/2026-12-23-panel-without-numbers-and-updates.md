@@ -17,9 +17,7 @@ install it. Follow-up: why the tile needed re-adding after an upgrade.
 - On a real phone: an update installs from the settings, including the
   permission step, and the panel looks right without numbers.
 
-## Status
+## Shipped
 
-- Claimed by: Claude (agent), 2026-12-23, branch `round6`.
-- Blockers: not pushed; an in-app update can only be tried with a release
-  newer than the installed one.
-- Stopped:
+Pull request #13. The real-phone checks are not done: they moved to plan item
+0003. The ADRs still `Proposed` wait for the owner's acceptance.

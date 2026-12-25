@@ -22,8 +22,7 @@ Disturb notice. Quiet has a face icon.
   launcher without the tile, the panel offers it and waits; with Do Not
   Disturb on and no access, the expanded panel asks for it.
 
-## Status
+## Shipped
 
-- Claimed by: Claude (agent), 2026-12-23, branch `round9`.
-- Blockers: the real-phone checks need the owner.
-- Stopped:
+Pull request #16. The real-phone checks are not done: they moved to plan item
+0003. The ADRs still `Proposed` wait for the owner's acceptance.

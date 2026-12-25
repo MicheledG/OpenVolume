@@ -20,8 +20,7 @@ edge by default; shortcuts with their own icons.
 - On a real phone: the presets are told apart on a small tile, and Loud with
   earbuds in sets media to 70 %.
 
-## Status
+## Shipped
 
-- Claimed by: Claude (agent), 2026-12-23, branch `round8`.
-- Blockers: the real-phone checks need the owner.
-- Stopped:
+Pull request #15. The real-phone checks are not done: they moved to plan item
+0003. The ADRs still `Proposed` wait for the owner's acceptance.

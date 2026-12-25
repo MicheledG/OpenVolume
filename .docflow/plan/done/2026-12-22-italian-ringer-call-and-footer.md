@@ -22,8 +22,7 @@ during calls, one way out of the panel, an output row that is a button.
   earpiece, the speaker and a Bluetooth headset; the widget, tile and
   shortcuts follow the per-app language.
 
-## Status
+## Shipped
 
-- Claimed by: Claude (agent), 2026-12-22, branch `round4`.
-- Blockers: not pushed; the real-phone checks need the owner.
-- Stopped:
+Pull request #11. The real-phone checks are not done: they moved to plan item
+0003. The ADRs still `Proposed` wait for the owner's acceptance.

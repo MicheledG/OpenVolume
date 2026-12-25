@@ -36,7 +36,8 @@ selected; otherwise it does not show it.
    that ends removes it and, if it was selected, selects media. The mode is
    followed with the public mode listener only while the panel is open.
 3. The call volume has no mute control, and the percentage TalkBack reads
-   counts from zero, so its audible minimum does not read as 0 %.
+   counts from zero, so its audible minimum does not read as 0 %. The same holds for any volume
+   with a minimum above zero (adr/0004-volume-presets.md, criterion 6).
 4. Only the call volume uses a handset icon.
 
 ## Out of scope
@@ -58,6 +59,7 @@ selected; otherwise it does not show it.
 |------|----------|--------|--------|
 | 2026-12-22 | r1 | Claude (agent) | Initial draft: the owner asked for continued iteration and left the design to the agent. |
 | 2026-12-23 | r2 | Claude (agent) | Criterion 3: the panel no longer shows percentages (owner's request of 2026-12-23). |
+| 2026-12-25 | r3 | Claude (agent) | Criterion 3 extends to every volume that is never silent. |
 
 ## Approvals
 

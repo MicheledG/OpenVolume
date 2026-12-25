@@ -64,8 +64,9 @@ keys change the stream it shows. Volume per output device is left to Android.
    previous volume; tapping it again restores that volume (50 % if none). A muted stream
    shows its own icon crossed out: speaker, bell or alarm clock. The
    ring icon changes the ringer mode instead
-   (adr/0011-ringer-mode-from-the-ring-icon.md) and the call volume has no
-   mute.
+   (adr/0011-ringer-mode-from-the-ring-icon.md). A volume whose minimum is above
+   zero still sounds there (a call, and on most phones the alarm): its icon is
+   not a button and never shows as muted (tests).
 7. While the dialog's activity is in front, the volume keys change the
    selected stream.
 8. No listener, job or service is added: presets are read when the dialog
@@ -97,6 +98,7 @@ keys change the stream it shows. Volume per output device is left to Android.
 
 | 2026-12-23 | r7 | Claude (agent) | Criterion 2: media apart on headphones. Criterion 4: a preset saved in silent goes back to silent, not to vibrate. |
 | 2026-12-24 | r8 | Claude (agent) | Criterion 4: a visible button to save, because a usability round found the long press undiscoverable. Design left to the agent; not reviewed by the owner. |
+| 2026-12-25 | r9 | Claude (agent) | Criterion 6: an alarm that still sounds at its minimum was shown as muted. Not reviewed by the owner. |
 
 ## Approvals
 

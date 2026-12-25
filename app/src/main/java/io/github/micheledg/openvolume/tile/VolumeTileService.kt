@@ -61,6 +61,7 @@ class VolumeTileService : TileService() {
     private val main = Handler(Looper.getMainLooper())
     private var listening: AutoCloseable? = null
     private var starting = false
+    private var started = false
     private var foreground = false
 
     /** What Android held when it was last read. */
@@ -88,12 +89,11 @@ class VolumeTileService : TileService() {
      * this service keeps sending its tile: the next tap is answered at once instead of late (see
      * adr/0014-tile-tap-cycles-presets.md).
      */
-    private val nudge = object : Runnable {
-        override fun run() {
-            if (connected || SystemClock.elapsedRealtime() > nudgeUntil) return
-            qsTile?.updateTile()
-            main.postDelayed(this, NUDGE_MS)
-        }
+    private fun nudge() {
+        main.removeCallbacksAndMessages(NUDGE)
+        if (connected || SystemClock.elapsedRealtime() > nudgeUntil) return
+        qsTile?.updateTile()
+        main.postDelayed({ nudge() }, NUDGE, NUDGE_MS)
     }
 
     // A burst of volume events (a drag) refreshes the tile once.
@@ -129,8 +129,7 @@ class VolumeTileService : TileService() {
         super.onUnbind(intent)
         connected = false
         TapLog.add("disconnected")
-        main.removeCallbacks(nudge)
-        nudge.run()
+        nudge()
         // For onRebind.
         return true
     }
@@ -174,13 +173,13 @@ class VolumeTileService : TileService() {
         listening = null
         // Quick Settings closed: no other tap is coming.
         nudgeUntil = 0
-        if (!foreground && !starting && target == null) stopSelf()
+        if (!foreground && !starting && target == null) stop()
         super.onStopListening()
     }
 
     override fun onDestroy() {
         main.removeCallbacks(refresh)
-        main.removeCallbacks(nudge)
+        main.removeCallbacksAndMessages(NUDGE)
         main.removeCallbacksAndMessages(LEAVE)
         listening?.close()
         listening = null
@@ -252,6 +251,7 @@ class VolumeTileService : TileService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         starting = false
+        started = true
         try {
             getSystemService(NotificationManager::class.java).createNotificationChannel(
                 NotificationChannel(CHANNEL, getString(R.string.tile_label), NotificationManager.IMPORTANCE_MIN),
@@ -342,7 +342,14 @@ class VolumeTileService : TileService() {
         TapLog.save(this)
         stopForeground(STOP_FOREGROUND_REMOVE)
         val rest = nudgeUntil - SystemClock.elapsedRealtime()
-        if (rest <= 0) stopSelf() else main.postDelayed({ stopSelf() }, LEAVE, rest)
+        if (rest <= 0) stop() else main.postDelayed({ stop() }, LEAVE, rest)
+    }
+
+    private fun stop() {
+        main.removeCallbacksAndMessages(LEAVE)
+        if (!started) return
+        started = false
+        stopSelf()
     }
 
     private fun read(): State {
@@ -446,6 +453,7 @@ class VolumeTileService : TileService() {
         internal const val NUDGE_MS = 200L
         private const val WAITED_MS = 150L
         private val LEAVE = Any()
+        private val NUDGE = Any()
         private const val CHANNEL = "tile"
         private const val NOTIFICATION = 1
 
