@@ -85,7 +85,7 @@ class SettingsStoreTest {
 
         store.setStreamOrder(DEFAULT_STREAM_ORDER.reversed())
         store.setTilePresets(emptySet())
-        val apply = TileApply("loud", mapOf(AudioStream.Media to 25, AudioStream.Ring to 7, AudioStream.Notification to 0))
+        val apply = TileApply("loud", mapOf(AudioStream.Media to 25, AudioStream.Ring to 7, AudioStream.Notification to 0), "Wired")
         store.lastTileApply = apply
         val again = SettingsStore(context)
         assertEquals(DEFAULT_STREAM_ORDER.reversed(), again.streamOrder())

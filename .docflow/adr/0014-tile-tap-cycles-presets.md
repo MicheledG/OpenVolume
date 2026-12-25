@@ -51,6 +51,7 @@ opens the panel.
    and the panel name the same one when two hold the same volumes. A preset
    Android cannot hold exactly never stops the cycle (tests). With one preset
    every tap applies it.
+   Volumes at the same steps on another output device count as changed (tests).
 3. From Android 16 the service is in the foreground (special use) while it
    applies presets, and leaves it a second and a half after the last tap; it
    stays started, for the reason in criterion 10, for ten seconds at most. No
@@ -131,6 +132,7 @@ opens the panel.
 | 2026-12-24 | r6 | Claude (agent) | Criterion 6: bells for the three presets, chosen by the owner among six sets. |
 | 2026-12-24 | r7 | Claude (agent) | Criterion 4 and new 9: the tile answers before Android does; on the owner's phone leaving Quiet took 4 to 5 seconds, not reproduced on an emulator. |
 | 2026-12-25 | r8 | Claude (agent) | New criteria 10 and 11; criteria 3 and 9. The wait of 4 to 5 seconds comes from Quick Settings, before the tap reaches the app: reproduced on an Android 17 emulator with four other app tiles (4.2 s and three taps merged into one before, 0.1 s within a series after). |
+| 2026-12-25 | r9 | Claude (agent) | Criterion 2: with headphones connected after a tap, the same steps are another volume; a tap could go on to a louder preset. |
 
 ## Approvals
 

@@ -33,6 +33,15 @@ class TileCycleTest {
         assertEquals("quiet", next(loud))
     }
 
+    /** Step 5 is Normal on the speaker, and louder than Normal in these ears. */
+    @Test
+    fun theSameStepOnAnotherDeviceGoesBackAndNotOnToALouderPreset() {
+        val inEars = presets.map { it.copy(levels = it.levels + (AudioStream.Media to mapOf("quiet" to 20, "normal" to 40, "loud" to 70).getValue(it.id))) }
+        val last = applied("normal", normal)
+        assertEquals("normal", nextPreset(inEars, all, normal, last, device = "Bluetooth-1")!!.id)
+        assertEquals("loud", nextPreset(inEars, all, normal, last.copy(device = "Bluetooth-1"), device = "Bluetooth-1")!!.id)
+    }
+
     @Test
     fun skipsPresetsThatDoNotTakePart() {
         assertEquals("loud", next(quiet, setOf("quiet", "loud")))

@@ -20,6 +20,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -82,7 +83,8 @@ fun VolumeDialogContent(
     var closing by remember { mutableStateOf(false) }
     // Unknown until the output is: the first lookup waits for the first frame.
     val output = model.output
-    var presets by remember(output?.deviceKey) { mutableStateOf(store.all(output)) }
+    var saves by remember { mutableIntStateOf(0) }
+    val presets = remember(output?.deviceKey, saves) { store.all(output) }
     // The last preset picked anywhere: the tile names it, and the panel highlights the same one
     // when two presets hold the same volumes.
     val settings = remember { SettingsStore(context) }
@@ -186,13 +188,13 @@ fun VolumeDialogContent(
             private fun remember(preset: Preset) {
                 picked = preset.id
                 val held = PRESET_STREAMS.associateWith { model.volume(it) }
-                settings.lastTileApply = TileApply(preset.id, presetIndexes(held))
+                settings.lastTileApply = TileApply(preset.id, presetIndexes(held), output?.deviceKey)
             }
 
             override fun onSavePreset(preset: Preset) {
                 val previous = store.snapshot()
                 store.save(presetFromCurrent(preset.id, presetVolumes, model.ringer), output)
-                presets = store.all(output)
+                saves++
                 remember(preset)
                 view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 model.touch()
@@ -208,7 +210,7 @@ fun VolumeDialogContent(
                     )
                     if (result == SnackbarResult.ActionPerformed) {
                         store.restore(previous)
-                        presets = store.all(output)
+                        saves++
                     }
                 }
             }

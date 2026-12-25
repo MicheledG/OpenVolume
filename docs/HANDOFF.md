@@ -61,8 +61,14 @@ public APIs only, no background work).
   a restart of SystemUI. Also one shape for the choices in the settings, a list
   for the order of the volumes in large text, no mute on an alarm that still
   sounds. Ideas for later: [feature-study.md](feature-study.md).
+- **0.15.0:** a media level per headset or car, told by `Output.deviceKey`, a
+  number made from the name (ADR 0016), and a device transfer that carries the
+  presets and the settings, never the cloud (ADR 0017). `SettingsStore` keeps two
+  files: `settings` follows to a new phone, `state` belongs to this one, so a new
+  key has to go in the right one. CI runs the tests and the release build side by
+  side. Plan item 0015.
 - **Pending:** the owner's field check on a real Pixel, plan item 0003, which now
-  holds every real-phone check of the versions up to 0.14.0.
+  holds every real-phone check of the versions up to 0.15.0.
 - The 0.2 sweep (pull request on branch `feat/quality-sweep-edge-panels`,
   ADRs 0007-0009): the panel appears at the right edge (default) or the left
   edge (setting in `SettingsActivity`, reached by the gear in the expanded
