@@ -36,7 +36,8 @@ output.
 
 ## Acceptance criteria
 
-1. Wired, Bluetooth and USB outputs count as headphones; Android does not
+1. Wired, Bluetooth and USB outputs count as headphones, also before Android 13,
+   where the route does not tell them (tests); Android does not
    tell a Bluetooth speaker apart from earbuds.
 2. Until one is saved on that device, the media level on headphones is the lower of the
    speaker's and 20 % (Quiet), 40 % (Normal) or 70 % (Loud) (tests).
@@ -74,6 +75,7 @@ output.
 |------|----------|--------|--------|
 | 2026-12-23 | r1 | Claude (agent) | Initial draft, from a review of the tile. |
 | 2026-12-25 | r2 | Claude (agent) | One media level per device instead of one for all headphones: a level right for the car is too loud in the ears. |
+| 2026-12-26 | r3 | Claude (agent) | Criterion 1: on Android 12 wired and USB headphones counted as the speaker. |
 
 ## Approvals
 

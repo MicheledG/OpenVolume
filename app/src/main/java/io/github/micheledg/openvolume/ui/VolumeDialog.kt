@@ -61,6 +61,12 @@ class VolumeDialog(
         }
     }
 
+    /** A keyboard that moves through the panel keeps it open. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        model.touch()
+        return super.dispatchKeyEvent(event)
+    }
+
     // The volume keys move the stream the panel shows, one step at a time, and Android's own
     // volume panel stays away because the key is consumed here.
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean = when (keyCode) {

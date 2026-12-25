@@ -193,9 +193,12 @@ fun VolumeDialogContent(
 
             override fun onSavePreset(preset: Preset) {
                 val previous = store.snapshot()
+                val pickedBefore = picked
+                val tapBefore = settings.lastTileApply
                 store.save(presetFromCurrent(preset.id, presetVolumes, model.ringer), output)
                 saves++
                 remember(preset)
+                val tapSaved = settings.lastTileApply
                 view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 model.touch()
                 val name = resources.getString(preset.label)
@@ -211,6 +214,11 @@ fun VolumeDialogContent(
                     if (result == SnackbarResult.ActionPerformed) {
                         store.restore(previous)
                         saves++
+                        // The phone was never at the preset either, unless another one was picked since.
+                        if (settings.lastTileApply == tapSaved) {
+                            settings.lastTileApply = tapBefore
+                            picked = pickedBefore
+                        }
                     }
                 }
             }

@@ -3,6 +3,7 @@ package io.github.micheledg.openvolume.audio
 
 import android.media.AudioDeviceInfo
 import android.media.MediaRouter
+import android.os.Build
 
 /** What kind of output media plays on; it picks the icon and the fallback name. */
 enum class OutputKind { Phone, Wired, Bluetooth, Usb, Other }
@@ -49,6 +50,23 @@ fun outputKindFor(deviceType: Int): OutputKind = when (deviceType) {
 
     else -> OutputKind.Other
 }
+
+/**
+ * The output for an [AudioDeviceInfo] of this [type] and product [name]. Android gives a device
+ * without a name, such as wired headphones, that of the phone.
+ */
+fun outputOf(type: Int, name: String?, phone: String = Build.MODEL): Output {
+    val kind = outputKindFor(type)
+    return Output(kind, name?.takeIf { kind != OutputKind.Phone && it.isNotBlank() && it != phone })
+}
+
+/**
+ * The output before Android 13: the selected route tells only Bluetooth apart, and otherwise media
+ * goes to what is plugged in, if anything is among the [connected] outputs.
+ */
+fun outputForRoute(route: Output, connected: List<Output>): Output =
+    if (route.kind == OutputKind.Bluetooth) route
+    else connected.firstOrNull { it.kind == OutputKind.Wired || it.kind == OutputKind.Usb } ?: route
 
 /** The same mapping for the legacy [MediaRouter] route types, used before Android 13. */
 fun outputKindForRoute(routeDeviceType: Int): OutputKind = when (routeDeviceType) {

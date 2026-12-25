@@ -4,7 +4,16 @@ package io.github.micheledg.openvolume.ui
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.VisibleForTesting
+import androidx.compose.animation.core.Animatable
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.platform.ComposeView
 import io.github.micheledg.openvolume.audio.PresetStore
+import io.github.micheledg.openvolume.audio.VolumeModel
 import io.github.micheledg.openvolume.settings.SettingsStore
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -27,7 +36,7 @@ object Startup {
             runCatching {
                 SettingsStore(app).position()
                 PresetStore(app).all()
-                for (name in HOT_CLASSES) Class.forName(name)
+                warmClasses()
             }
         }.apply { isDaemon = true; name = "openvolume-prewarm" }.start()
     }
@@ -43,17 +52,23 @@ object Startup {
         Log.i("OpenVolume", "tile tap to dialog: ${SystemClock.elapsedRealtime() - start} ms")
     }
 
-    private val HOT_CLASSES = listOf(
-        "androidx.compose.ui.platform.ComposeView",
-        "androidx.compose.material3.MaterialTheme",
-        "androidx.compose.material3.SliderKt",
-        "androidx.compose.material3.SliderState",
-        "androidx.compose.material3.SnackbarHostKt",
-        "androidx.compose.material3.ButtonGroupDefaults",
-        "io.github.micheledg.openvolume.ui.VolumeDialog",
-        "io.github.micheledg.openvolume.ui.VolumeDialogContentKt",
-        "io.github.micheledg.openvolume.ui.EdgePanelKt",
-        "io.github.micheledg.openvolume.ui.VolumePanelKt",
-        "io.github.micheledg.openvolume.ui.PanelPartsKt",
-    )
+    /** Loads and initialises each class. By reference and not by name: the release build renames them. */
+    @VisibleForTesting
+    internal fun warmClasses() {
+        for (type in HOT_CLASSES) Class.forName(type.name, true, type.classLoader)
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    private val HOT_CLASSES by lazy {
+        listOf(
+            ComposeView::class.java,
+            MaterialTheme::class.java,
+            SliderState::class.java,
+            SliderDefaults::class.java,
+            SnackbarHostState::class.java,
+            Animatable::class.java,
+            VolumeModel::class.java,
+            VolumeDialog::class.java,
+        )
+    }
 }

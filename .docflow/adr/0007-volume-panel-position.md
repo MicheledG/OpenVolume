@@ -54,7 +54,8 @@ edge is made in a settings screen of the app.
    above the other (landscape phones), the sliders stand beside the rest.
 4. The panel closes by itself after 3 s (6 s expanded, longer when an
    accessibility service asks for more time) without interaction, except
-   while it is expanded and offers to add the tile.
+   while it is expanded and offers to add the tile, and while a screen reader is
+   on. A key press counts as interaction (tests).
 5. The panel enters from its edge on a spring and a predictive back gesture
    moves it toward that edge.
 6. A settings screen offers the two positions; a visible settings button in
@@ -117,6 +118,7 @@ edge is made in a settings screen of the app.
 | 2026-12-23 | r7 | Claude (agent) | Criterion 3: the expanded panel follows the order of ADR 0015. |
 | 2026-12-23 | r8 | Claude (agent) | The centre position is removed at the owner's request of 2026-12-23: criteria 1, 2, 4 to 7, 12 and 13 reworded, 9 replaced (offering the tile, which the card did). Criterion 15: the edge panel says why a slider is off; only the card could. Design left to the agent; not reviewed by the owner. |
 | 2026-12-24 | r9 | Claude (agent) | Criterion 9: the icon always opens the whole panel. A slider follows the finger exactly, and the last stream touched is no longer highlighted. From a usability round; design left to the agent; not reviewed by the owner. |
+| 2026-12-26 | r10 | Claude (agent) | Criterion 4: moving through the panel with a screen reader or a keyboard did not count as interaction, and it closed. From a code review; not reviewed by the owner. |
 
 ## Approvals
 
