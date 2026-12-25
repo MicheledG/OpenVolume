@@ -58,7 +58,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -69,6 +68,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -98,6 +98,8 @@ data class SettingsUi(
     val update: UpdateState = UpdateState.Idle,
     val streamOrder: List<AudioStream> = DEFAULT_STREAM_ORDER,
     val tilePresets: Set<String> = DEFAULT_PRESETS.map { it.id }.toSet(),
+    /** Quick Settings often answers the first tap on the tile late. */
+    val tileWaits: Boolean = false,
 )
 
 interface SettingsActions {
@@ -168,6 +170,7 @@ class SettingsActivity : ComponentActivity() {
         version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(),
         streamOrder = settings.streamOrder(),
         tilePresets = settings.tilePresets(),
+        tileWaits = settings.tileWaits,
     )
 
     private val actions = object : SettingsActions {
@@ -280,7 +283,9 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions) {
                 StreamOrderRow(ui.streamOrder, actions::setStreamOrder, ListItemDefaults.segmentedShapes(1, 2), rowColors())
             }
             // The tile: adding it, or once it is there what a tap on it does.
-            Group(2, width) { shapes ->
+            val late = ui.tileWaits && !ui.canAddTile && ui.tilePresets.isNotEmpty()
+            val tileRows = if (late) 3 else 2
+            Group(tileRows, width) { shapes ->
                 if (ui.canAddTile) {
                     SegmentedListItem(
                         onClick = actions::addTile,
@@ -291,6 +296,13 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions) {
                 } else {
                     TilePresetsRow(ui.tilePresets, actions, shapes)
                 }
+                if (late) {
+                    SegmentedListItem(
+                        shapes = ListItemDefaults.segmentedShapes(1, tileRows),
+                        colors = rowColors(),
+                        supportingContent = { Text(stringResource(R.string.tile_late_fix)) },
+                    ) { Text(stringResource(R.string.tile_late)) }
+                }
                 SegmentedListItem(
                     onClick = {
                         val undo = actions.resetPresets()
@@ -300,7 +312,7 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions) {
                         }
                     },
                     enabled = ui.presetsChanged,
-                    shapes = ListItemDefaults.segmentedShapes(1, 2),
+                    shapes = ListItemDefaults.segmentedShapes(tileRows - 1, tileRows),
                     colors = rowColors(),
                 ) { Text(stringResource(R.string.settings_reset_presets)) }
             }
@@ -353,32 +365,41 @@ private fun PositionRow(position: PanelPosition, actions: SettingsActions, shape
                     Modifier.semantics { contentDescription = tryDescription },
                 )
             }
-            Row(
-                Modifier.fillMaxWidth().selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            ) {
-                val unchecked = tinted(CONTAINER_TINT, MaterialTheme.colorScheme.surfaceBright)
-                options.forEachIndexed { i, (option, label) ->
-                    ToggleButton(
+            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(CHOICE_GAP)) {
+                options.forEach { (option, label) ->
+                    ChoiceButton(
                         checked = position == option,
                         onCheckedChange = { actions.setPosition(option) },
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { role = Role.RadioButton },
-                        shapes = when (i) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
-                        colors = ToggleButtonDefaults.colors(
-                            containerColor = unchecked,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                     ) { FittingText(stringResource(label), MaterialTheme.typography.labelLarge) }
                 }
             }
         }
     }
 }
+
+/**
+ * A choice in a row of the settings. Every one has the shape of the tiles that order the volumes,
+ * chosen or not, first or last: the colour alone tells the chosen one.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ChoiceButton(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
+    ToggleButton(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier,
+        shapes = ToggleButtonShapes(CHOICE_SHAPE, CHOICE_SHAPE, CHOICE_SHAPE),
+        colors = ToggleButtonDefaults.colors(
+            containerColor = tinted(CONTAINER_TINT, MaterialTheme.colorScheme.surfaceBright),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+    ) { content() }
+}
+
+internal val CHOICE_SHAPE = RoundedCornerShape(16.dp)
+internal val CHOICE_GAP = 4.dp
 
 /** The presets a tap on the tile goes through (see adr/0014-tile-tap-cycles-presets.md). */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -387,24 +408,18 @@ private fun TilePresetsRow(chosen: Set<String>, actions: SettingsActions, shapes
     SegmentedListItem(shapes = shapes, colors = rowColors()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.settings_tile_presets))
-            // Each preset with the icon the tile shows for it. The corners are the order row's: in
-            // a fully round button a long name at a large font runs into the curve.
+            // Each preset with the icon the tile shows for it.
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val names = DEFAULT_PRESETS.map { stringResource(it.label) }
                 // What a button leaves its label, which is less than its padding alone takes.
-                val room = (maxWidth - ButtonGroupDefaults.ConnectedSpaceBetween * 2) / DEFAULT_PRESETS.size - 18.dp
+                val room = (maxWidth - CHOICE_GAP * 2) / DEFAULT_PRESETS.size - 18.dp
                 val style = sharedStyle(names, room, MaterialTheme.typography.labelLarge)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-                    val unchecked = tinted(CONTAINER_TINT, MaterialTheme.colorScheme.surfaceBright)
-                    val corners = RoundedCornerShape(16.dp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CHOICE_GAP)) {
                     DEFAULT_PRESETS.forEachIndexed { i, preset ->
-                        ToggleButton(
+                        ChoiceButton(
                             checked = preset.id in chosen,
                             onCheckedChange = { on -> actions.setTilePresets(if (on) chosen + preset.id else chosen - preset.id) },
                             modifier = Modifier.weight(1f).heightIn(min = 64.dp),
-                            shapes = ToggleButtonShapes(corners, corners, corners),
-                            colors = ToggleButtonDefaults.colors(containerColor = unchecked, contentColor = MaterialTheme.colorScheme.onSurface),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Icon(painterResource(preset.icon), contentDescription = null, modifier = Modifier.size(24.dp))
@@ -456,24 +471,32 @@ private fun VersionRow(version: String, update: UpdateState, actions: SettingsAc
     }
     SegmentedListItem(shapes = shapes, colors = rowColors()) {
         Column(Modifier.pointerInput(actions) { detectTapGestures(onLongPress = { actions.copyTapTimes() }) }) {
-            Text(stringResource(R.string.settings_version))
-            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-                val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-                Text(version, style = MaterialTheme.typography.bodyMedium, color = quiet)
-                if (status != null) Text(status, style = MaterialTheme.typography.bodyMedium, color = quiet)
-            }
-            if (update is UpdateState.Downloading) {
-                val bar = Modifier.fillMaxWidth().padding(top = 8.dp)
-                val percent = update.percent
-                if (percent == null) LinearProgressIndicator(bar) else LinearProgressIndicator({ percent / 100f }, bar)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            val button: @Composable () -> Unit = {
                 if (update is UpdateState.Available) {
                     EndButton(stringResource(R.string.update_to, update.version), actions::installUpdate)
                 } else if (action != null) {
                     EndButton(stringResource(action.first), action.second)
                 }
             }
+            // Beside the version, or under it where large text leaves them no room.
+            val stacked = LocalConfiguration.current.fontScale > 1.3f
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.settings_version))
+                    Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                        val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+                        Text(version, style = MaterialTheme.typography.bodyMedium, color = quiet)
+                        if (status != null) Text(status, style = MaterialTheme.typography.bodyMedium, color = quiet)
+                    }
+                }
+                if (!stacked) button()
+            }
+            if (update is UpdateState.Downloading) {
+                val bar = Modifier.fillMaxWidth().padding(top = 8.dp)
+                val percent = update.percent
+                if (percent == null) LinearProgressIndicator(bar) else LinearProgressIndicator({ percent / 100f }, bar)
+            }
+            if (stacked) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { button() }
         }
     }
 }

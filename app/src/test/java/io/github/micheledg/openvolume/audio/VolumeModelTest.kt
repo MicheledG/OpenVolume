@@ -120,12 +120,25 @@ class VolumeModelTest {
     @Test
     fun unmuteWithoutMemoryGoesToHalfAndAlwaysAboveTheMinimum() {
         backend.indexes[AudioStream.Media] = 0
-        backend.indexes[AudioStream.Alarm] = 1
         model.refresh()
         model.toggleMute(AudioStream.Media)
         assertEquals(13, backend.indexes.getValue(AudioStream.Media))
+        // One percent of a short range still has to be heard.
+        backend.indexes[AudioStream.Notification] = 0
+        memory.saved[AudioStream.Notification] = 1
+        model.refresh()
+        model.toggleMute(AudioStream.Notification)
+        assertEquals(1, backend.indexes.getValue(AudioStream.Notification))
+    }
+
+    /** Its minimum still sounds, so a tap must neither lower it nor call it muted. */
+    @Test
+    fun anAlarmThatIsNeverSilentCannotBeMuted() {
         model.toggleMute(AudioStream.Alarm)
-        assertTrue(backend.indexes.getValue(AudioStream.Alarm) > 1)
+        assertEquals(4, backend.indexes.getValue(AudioStream.Alarm))
+        assertEquals(14, AudioStream.Alarm.percentOf(StreamVolume(1, 1, 7)))
+        assertFalse(AudioStream.Alarm.canMute(StreamVolume(1, 1, 7)))
+        assertTrue(AudioStream.Alarm.canMute(StreamVolume(0, 0, 7)))
     }
 
     @Test

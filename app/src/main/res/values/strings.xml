@@ -103,4 +103,8 @@
     <string name="settings_tile_presets">Presets on tile tap</string>
     <string name="tile_description_preset">%1$s, volume %2$d percent</string>
     <string name="tile_description_preset_output">%1$s, volume %2$d percent, playing on %3$s</string>
+    <string name="tile_late">The tile answers late</string>
+    <string name="tile_late_fix">Android keeps only three app tiles ready. Put Volume before the others.</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
 </resources>

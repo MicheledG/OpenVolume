@@ -102,4 +102,8 @@
     <string name="settings_tile_presets">Preimpostazioni al tocco del riquadro</string>
     <string name="tile_description_preset">%1$s, volume %2$d percento</string>
     <string name="tile_description_preset_output">%1$s, volume %2$d percento, in riproduzione su %3$s</string>
+    <string name="tile_late">Il riquadro risponde in ritardo</string>
+    <string name="tile_late_fix">Android tiene pronti solo tre riquadri di app. Metti Volume prima degli altri.</string>
+    <string name="move_up">Sposta in alto</string>
+    <string name="move_down">Sposta in basso</string>
 </resources>

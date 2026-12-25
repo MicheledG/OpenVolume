@@ -22,15 +22,15 @@ enum class AudioStream(val streamType: Int) {
      */
     val touchesRingerMode: Boolean get() = this == Ring || this == Notification
 
+    /** The percentage to show for [volume]: one that never goes silent never reads 0 %. */
+    fun percentOf(volume: StreamVolume): Int =
+        if (canMute(volume)) volume.percent else Math.round(volume.index * 100f / volume.max)
+
     /**
-     * The percentage to show for [volume]. The call volume has a minimum above zero at which
-     * it is still audible, so it counts from zero and never reads 0 %.
+     * Whether the least of [volume] is silence. A call, and on most phones the alarm, are still
+     * heard at their minimum: showing them as muted would be wrong.
      */
-    fun percentOf(volume: StreamVolume): Int = when {
-        this != Call -> volume.percent
-        volume.max <= 0 -> 0
-        else -> Math.round(volume.index * 100f / volume.max)
-    }
+    fun canMute(volume: StreamVolume): Boolean = volume.max <= 0 || this != Call && (this == Ring || volume.min <= 0)
 }
 
 /** The streams the user can put in order, in the default order. */

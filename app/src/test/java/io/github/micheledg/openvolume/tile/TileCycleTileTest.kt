@@ -24,6 +24,7 @@ import io.github.micheledg.openvolume.audio.applyAndCheck
 import io.github.micheledg.openvolume.audio.matches
 import io.github.micheledg.openvolume.settings.SettingsStore
 import io.github.micheledg.openvolume.ui.VolumeDialogActivity
+import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -129,7 +130,97 @@ class TileCycleTileTest {
         shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS)
         verify(exactly = 1) { service.startForeground(any(), any(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) }
         verify(exactly = 1) { service.stopForeground(Service.STOP_FOREGROUND_REMOVE) }
+        // Started for as long as another tap may come, then gone.
+        verify(exactly = 0) { service.stopSelf() }
+        shadowOf(Looper.getMainLooper()).idleFor(VolumeTileService.SERIES_MS, TimeUnit.MILLISECONDS)
         verify(exactly = 1) { service.stopSelf() }
+    }
+
+    @Test
+    fun closingQuickSettingsEndsTheService() {
+        service.onStartListening()
+        service.onClick()
+        shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS)
+        verify(exactly = 0) { service.stopSelf() }
+        service.onStopListening()
+        verify(exactly = 1) { service.stopSelf() }
+    }
+
+    /** Quick Settings only looks for a waiting tap when a tile is updated. */
+    @Test
+    fun aTileLetGoAfterATapKeepsAskingForTheNextOne() {
+        service.onClick()
+        clearMocks(tile, answers = false)
+        service.onUnbind(null)
+        shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+        verify(atLeast = 5, atMost = 7) { tile.updateTile() }
+        // Connected again: nothing more to ask.
+        service.onRebind(null)
+        clearMocks(tile, answers = false)
+        shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+        verify(exactly = 0) { tile.updateTile() }
+    }
+
+    @Test
+    fun aTileLetGoStopsAskingAfterAWhile() {
+        service.onClick()
+        service.onUnbind(null)
+        shadowOf(Looper.getMainLooper()).idleFor(VolumeTileService.SERIES_MS + 500, TimeUnit.MILLISECONDS)
+        clearMocks(tile, answers = false)
+        shadowOf(Looper.getMainLooper()).idleFor(5, TimeUnit.SECONDS)
+        verify(exactly = 0) { tile.updateTile() }
+    }
+
+    @Test
+    fun aTileNobodyTappedAsksForNothing() {
+        clearMocks(tile, answers = false)
+        service.onUnbind(null)
+        shadowOf(Looper.getMainLooper()).idleFor(5, TimeUnit.SECONDS)
+        verify(exactly = 0) { tile.updateTile() }
+    }
+
+    /** An update that changes nothing would only cost the tile its connection. */
+    @Test
+    fun aTileThatLooksRightIsNotSentAgain() {
+        var icon: Icon? = null
+        var state = -1
+        var label: CharSequence? = null
+        var subtitle: CharSequence? = null
+        var description: CharSequence? = null
+        every { tile.icon = any() } answers { icon = firstArg() }
+        every { tile.icon } answers { icon }
+        every { tile.state = any() } answers { state = firstArg() }
+        every { tile.state } answers { state }
+        every { tile.label = any() } answers { label = firstArg() }
+        every { tile.label } answers { label }
+        every { tile.subtitle = any() } answers { subtitle = firstArg() }
+        every { tile.subtitle } answers { subtitle }
+        every { tile.contentDescription = any() } answers { description = firstArg() }
+        every { tile.contentDescription } answers { description }
+        every { tile.activityLaunchForClick } returns null
+        repeat(3) { service.updateTile() }
+        verify(exactly = 1) { tile.updateTile() }
+        // Drawn at the tap, and not again once the volumes are there.
+        service.onClick()
+        verify(exactly = 2) { tile.updateTile() }
+    }
+
+    /** A tap that comes with the connection was waiting for it. */
+    @Test
+    fun tapsThatWaitedAreNoticed() {
+        fun open(wait: Long) {
+            service.onBind(null)
+            service.onStartListening()
+            shadowOf(Looper.getMainLooper()).idleFor(wait, TimeUnit.MILLISECONDS)
+            service.onClick()
+            service.onStopListening()
+        }
+        open(10)
+        assertEquals(false, settings.tileWaits)
+        open(10)
+        assertEquals(true, settings.tileWaits)
+        repeat(2) { open(600) }
+        assertEquals(false, settings.tileWaits)
     }
 
     /** Android starts the service a moment after it is asked to. */

@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.micheledg.openvolume.ui
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.CompositionLocalProvider
+import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -398,6 +403,57 @@ class SettingsAndAccessibilityTest {
         }
         compose.waitForIdle()
         assertEquals(listOf(AudioStream.Ring, AudioStream.Notification, AudioStream.Media, AudioStream.Alarm), order)
+    }
+
+    /** In large text the volumes are a list, dragged by its handles. */
+    @Test
+    fun inLargeTextAVolumeMovesUpAndDown() {
+        compose.setContent {
+            val config = Configuration(LocalConfiguration.current).also { it.fontScale = 2f }
+            CompositionLocalProvider(LocalConfiguration provides config, LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                OpenVolumeTheme(dynamic = false) {
+                    SettingsScreen(
+                        SettingsUi(PanelPosition.Right, false, false, false, "1", streamOrder = order),
+                        object : SettingsActions {
+                            override fun setStreamOrder(order: List<AudioStream>) { this@SettingsAndAccessibilityTest.order = order }
+                        },
+                    )
+                }
+            }
+        }
+        fun drag(x: Float, from: Float, to: Float) {
+            compose.onNodeWithTag(STREAM_ORDER_TAG, useUnmergedTree = true).performTouchInput {
+                swipe(Offset(width * x, height * from), Offset(width * x, height * to), durationMillis = 400)
+            }
+            compose.waitForIdle()
+        }
+        drag(0.95f, 0.125f, 0.625f)
+        assertEquals(listOf(AudioStream.Ring, AudioStream.Notification, AudioStream.Media, AudioStream.Alarm), order)
+        assertEquals(listOf("Move up", "Move down"), actionsOf("Media"))
+        // Anywhere else the screen scrolls.
+        drag(0.3f, 0.625f, 0.125f)
+        assertEquals(listOf(AudioStream.Ring, AudioStream.Notification, AudioStream.Media, AudioStream.Alarm), order)
+    }
+
+    /** Behind three other app tiles the first tap waits; only then is there something to say. */
+    @Test
+    fun aLateTileIsExplained() {
+        var late by mutableStateOf(false)
+        show { SettingsScreen(SettingsUi(PanelPosition.Right, false, false, false, "1", tileWaits = late), object : SettingsActions {}) }
+        compose.onNodeWithText("The tile answers late").assertDoesNotExist()
+        late = true
+        compose.onNodeWithText("The tile answers late").performScrollTo().assertExists()
+    }
+
+    /** At its minimum an alarm still sounds on most phones. */
+    @Test
+    fun anAlarmThatStillSoundsIsNotShownAsMuted() {
+        var min by mutableStateOf(1)
+        show { expandedPanel(media.copy(volumes = media.volumes + (AudioStream.Alarm to StreamVolume(min, min, 7)))) }
+        compose.onNodeWithContentDescription("Unmute Alarm").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Mute Alarm").assertDoesNotExist()
+        min = 0
+        compose.onNodeWithContentDescription("Unmute Alarm").assertExists()
     }
 
     @Test

@@ -66,6 +66,19 @@ class SettingsStore(private val context: Context) : MuteMemory {
         prefs.edit().putStringSet(KEY_TILE_PRESETS, presets.toSet()).apply()
     }
 
+    /**
+     * Whether the first tap on the tile often waits for Quick Settings to connect to it, which
+     * happens behind three other app tiles. It takes two late taps to say so and as many prompt
+     * ones to take it back.
+     */
+    val tileWaits: Boolean get() = prefs.getInt(KEY_WAITS, 0) >= 2
+
+    fun noteTap(waited: Boolean) {
+        val before = prefs.getInt(KEY_WAITS, 0)
+        val now = (before + if (waited) 1 else -1).coerceIn(0, 3)
+        if (now != before) prefs.edit().putInt(KEY_WAITS, now).apply()
+    }
+
     /** The look of the launcher shortcuts last published. */
     var shortcutsVersion: Int
         get() = prefs.getInt(KEY_SHORTCUTS, 0)
@@ -100,6 +113,7 @@ class SettingsStore(private val context: Context) : MuteMemory {
         const val KEY_UNMUTE = "unmute"
         const val KEY_TILE_ADDED = "tileAdded"
         const val KEY_SHORTCUTS = "shortcutsVersion"
+        const val KEY_WAITS = "tileWaits"
         const val KEY_ORDER = "streamOrder"
         const val KEY_TILE_PRESETS = "tilePresets"
         const val KEY_LAST_PRESET = "lastTilePreset"
