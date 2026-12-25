@@ -47,6 +47,8 @@ import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -437,7 +439,20 @@ private fun Modifier.followFinger(
 internal fun BoxScope.PanelSnackbar(state: SnackbarHostState?) {
     if (state == null) return
     Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomCenter) {
-        SnackbarHost(state, Modifier.padding(8.dp))
+        SnackbarHost(state, Modifier.padding(8.dp)) { data ->
+            Snackbar(
+                // Follows the panel's own corners, 8 dp further in.
+                shape = RoundedCornerShape(20.dp),
+                action = data.visuals.actionLabel?.let { label ->
+                    {
+                        TextButton(data::performAction, colors = ButtonDefaults.textButtonColors(contentColor = SnackbarDefaults.actionColor)) { Text(label) }
+                    }
+                },
+            ) {
+                // The name of a device has no limit, and the message must leave the presets in sight.
+                Text(data.visuals.message, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
 
