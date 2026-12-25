@@ -90,7 +90,7 @@ class VolumeController(private val context: Context) : VolumeBackend {
 
     /**
      * The output media plays on. From Android 13 it comes from the audio routing (cheap, and
-     * it tells a speaker from headphones); before, from the selected [MediaRouter] route.
+     * it tells a speaker from headphones); before, from the selected [MediaRouter] route and what is plugged in.
      */
     override fun output(): Output? = runCatching {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -99,14 +99,16 @@ class VolumeController(private val context: Context) : VolumeBackend {
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                 .build()
             audio.getAudioDevicesForAttributes(attributes).firstOrNull()?.let { device ->
-                val kind = outputKindFor(device.type)
-                Output(kind, device.productName?.toString()?.takeIf { kind != OutputKind.Phone && it.isNotBlank() })
+                outputOf(device.type, device.productName?.toString())
             }
         } else {
             val route = context.getSystemService(MediaRouter::class.java)
                 .getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)
             val kind = outputKindForRoute(route.deviceType)
-            Output(kind, route.getName(context)?.toString()?.takeIf { kind != OutputKind.Phone })
+            outputForRoute(
+                Output(kind, route.getName(context)?.toString()?.takeIf { kind != OutputKind.Phone }),
+                audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { outputOf(it.type, it.productName?.toString()) },
+            )
         }
     }.getOrNull()
 

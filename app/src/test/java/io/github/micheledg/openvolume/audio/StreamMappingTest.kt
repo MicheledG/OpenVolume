@@ -43,6 +43,25 @@ class StreamMappingTest {
     }
 
     @Test
+    fun aDeviceWithoutANameDoesNotTakeThePhones() {
+        assertEquals(Output(OutputKind.Wired, null), outputOf(AudioDeviceInfo.TYPE_WIRED_HEADPHONES, "Phone 1", phone = "Phone 1"))
+        assertEquals(Output(OutputKind.Bluetooth, "Buds"), outputOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, "Buds", phone = "Phone 1"))
+        assertEquals(Output(OutputKind.Phone, null), outputOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, "Phone 1", phone = "Phone 1"))
+    }
+
+    /** Without it, Loud on Android 12 was full volume in wired headphones. */
+    @Test
+    fun beforeAndroid13WhatIsPluggedInCountsAsHeadphones() {
+        val speaker = Output(OutputKind.Phone, null)
+        val wired = Output(OutputKind.Wired, null)
+        val buds = Output(OutputKind.Bluetooth, "Buds")
+        assertEquals(wired, outputForRoute(Output(OutputKind.Other, "Headphones"), listOf(speaker, wired)))
+        assertEquals(wired, outputForRoute(speaker, listOf(speaker, wired)))
+        assertEquals(buds, outputForRoute(buds, listOf(speaker, wired, buds)))
+        assertEquals(speaker, outputForRoute(speaker, listOf(speaker)))
+    }
+
+    @Test
     fun outputKindsFollowTheDeviceType() {
         assertEquals(OutputKind.Phone, outputKindFor(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER))
         assertEquals(OutputKind.Wired, outputKindFor(AudioDeviceInfo.TYPE_WIRED_HEADPHONES))

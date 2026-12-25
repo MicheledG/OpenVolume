@@ -4,15 +4,19 @@ package io.github.micheledg.openvolume.ui
 import android.content.Intent
 import android.os.Looper
 import android.service.quicksettings.TileService
+import android.view.accessibility.AccessibilityManager
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.settings.PanelPosition
 import io.github.micheledg.openvolume.settings.SettingsStore
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -125,6 +129,44 @@ class VolumeDialogActivityTest {
         compose.onNodeWithText("Loud").performClick()
         compose.waitForIdle()
         assertEquals("loud", SettingsStore(context).lastTileApply?.preset)
+    }
+
+    /** Otherwise the next tap on the tile would go on from the undone preset, to a louder one. */
+    @Test
+    fun undoingASaveAlsoTakesBackTheTilesLast() {
+        val settings = SettingsStore(context)
+        controller(longPress).setup()
+        settle()
+        compose.onNodeWithText("Quiet").performClick()
+        compose.waitForIdle()
+        val before = settings.lastTileApply
+        compose.onNodeWithText("Normal").performSemanticsAction(SemanticsActions.OnLongClick)
+        compose.waitForIdle()
+        assertEquals("normal", settings.lastTileApply?.preset)
+        compose.onNodeWithText("Undo").performClick()
+        compose.waitForIdle()
+        assertEquals("quiet", before?.preset)
+        assertEquals(before, settings.lastTileApply)
+    }
+
+    private fun waitWithoutTouching() {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(20))
+        compose.mainClock.advanceTimeBy(20_000)
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun thePanelClosesByItselfButNotUnderAScreenReader() {
+        controller(longPress).setup()
+        settle()
+        waitWithoutTouching()
+        assertFalse(ShadowDialog.getLatestDialog().isShowing)
+
+        shadowOf(context.getSystemService(AccessibilityManager::class.java)).setTouchExplorationEnabled(true)
+        controller(longPress).setup()
+        settle()
+        waitWithoutTouching()
+        assertTrue(ShadowDialog.getLatestDialog().isShowing)
     }
 
     @Test

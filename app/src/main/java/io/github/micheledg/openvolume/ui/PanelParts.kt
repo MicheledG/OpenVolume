@@ -270,10 +270,14 @@ val OutputKind.label: Int
 /** The name shown for an output: the device's own name, else its kind. */
 fun Output.displayName(context: Context): String = name ?: context.getString(kind.label)
 
-/** How long an edge panel waits without interaction, longer when an accessibility service asks. */
+/**
+ * How long an edge panel waits without interaction, longer when an accessibility service asks. For
+ * ever with a screen reader: moving from one control to the next does not reach the app.
+ */
 fun autoDismissMillis(context: Context, expanded: Boolean): Long {
     val base = if (expanded) 6_000 else 3_000
     val manager = context.getSystemService(AccessibilityManager::class.java) ?: return base.toLong()
+    if (manager.isTouchExplorationEnabled) return Long.MAX_VALUE
     return manager.getRecommendedTimeoutMillis(
         base,
         AccessibilityManager.FLAG_CONTENT_CONTROLS or AccessibilityManager.FLAG_CONTENT_ICONS or AccessibilityManager.FLAG_CONTENT_TEXT,
