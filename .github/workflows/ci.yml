@@ -19,8 +19,8 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v6
-      - name: Unit tests, screenshots, debug APK and an unsigned release build (R8)
-        run: ./gradlew --no-daemon :app:recordRoborazziDebug :app:assembleDebug :app:assembleRelease
+      - name: Unit tests, screenshots and debug APK
+        run: ./gradlew --no-daemon :app:recordRoborazziDebug :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: openvolume-debug
@@ -33,3 +33,15 @@ jobs:
           path: app/build/outputs/roborazzi/*.png
           retention-days: 14
           if-no-files-found: ignore
+
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Unsigned release build (R8)
+        run: ./gradlew --no-daemon :app:assembleRelease

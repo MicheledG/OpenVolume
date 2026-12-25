@@ -66,6 +66,8 @@ android {
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // GitHub's machines have the memory for it; a shared workstation may not.
+        if (System.getenv("CI") != null) unitTests.all { it.maxParallelForks = 3 }
     }
 }
 
