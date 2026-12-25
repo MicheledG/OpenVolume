@@ -23,8 +23,7 @@ owner.
   the long press still opens the expanded panel, turning cycling off and on
   takes effect on the next opening of Quick Settings, and dragging reorders.
 
-## Status
+## Shipped
 
-- Claimed by: Claude (agent), 2026-12-23, branch `round7`.
-- Blockers: not pushed; the real-phone checks need the owner.
-- Stopped:
+Pull request #14. The real-phone checks are not done: they moved to plan item
+0003. The ADRs still `Proposed` wait for the owner's acceptance.

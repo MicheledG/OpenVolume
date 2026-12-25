@@ -14,8 +14,7 @@ one for a long press.
   the preset each time on an Android 17 emulator.
 - The owner confirms on the phone: no unlock request, no lost tap.
 
-## Status
+## Shipped
 
-- Claimed by: Claude (agent), 2026-12-24, branch `round10`
-- Blockers:
-- Stopped:
+Pull request #17. The real-phone checks are not done: they moved to plan item
+0003. The ADRs still `Proposed` wait for the owner's acceptance.

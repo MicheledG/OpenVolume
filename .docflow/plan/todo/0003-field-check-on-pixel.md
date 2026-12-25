@@ -1,21 +1,35 @@
 # Field check on the owner's Pixel
 
-Owning ADR: [0002 — Quick Settings volume dialog with output switcher](../../adr/0002-quick-settings-volume-dialog.md)
+Owning ADRs: [0002](../../adr/0002-quick-settings-volume-dialog.md),
+[0010](../../adr/0010-italian-and-per-app-language.md) to
+[0016](../../adr/0016-presets-on-headphones.md).
 
 ## Scope
 
-The owner installs the release on the Pixel (Android 16, later 17) and
-checks: the dialog opens from the tile (over the current app on
-Android 16 and later, see ADR 0002 criterion 1), the output switcher
-opens and switches to Bluetooth headphones, the tile subtitle names them,
-haptic ticks are felt, and Do Not Disturb prompts for access.
+One list for every real-phone check of the versions up to 0.14.0; it takes over
+those of plan items 0007 to 0013. The owner installs the latest release and
+says, for each line, works or what happened instead.
+
+1. Tile: with Volume before the other app tiles, open Quick Settings and tap
+   seven times at your own pace, some taps close together, some seconds apart.
+   Every tap answers at once and Quick Settings stays open. If one is late, touch
+   and hold "Version" in the settings and paste what was copied.
+2. The same over the lock screen: no request to unlock.
+3. Long press on the tile: the whole panel opens.
+4. Ring icon: ring, vibrate, silent, ring; silent's effect on Do Not Disturb is
+   acceptable.
+5. Headphones in: the tile names them, Loud sets media to 70 %, the output row
+   switches between them and the phone.
+6. During a call the call volume comes first and moves the call, on the earpiece
+   and on headphones.
+7. Settings: "Check for updates" installs a newer release.
 
 ## Exit criteria
 
-- The owner reports each check as working, or files what failed.
+- The owner reports each line as working, or files what failed.
 
 ## Status
 
 - Claimed by:
-- Blockers: the owner's phone (the 0.1.0 release is out).
+- Blockers: the owner's phone.
 - Stopped:

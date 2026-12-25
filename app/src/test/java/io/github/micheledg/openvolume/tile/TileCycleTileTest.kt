@@ -209,7 +209,7 @@ class TileCycleTileTest {
     @Test
     fun tapsThatWaitedAreNoticed() {
         fun open(wait: Long) {
-            service.onBind(null)
+            service.onRebind(null)
             service.onStartListening()
             shadowOf(Looper.getMainLooper()).idleFor(wait, TimeUnit.MILLISECONDS)
             service.onClick()

@@ -203,7 +203,7 @@ internal fun StreamOrderRow(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Icon(painterResource(stream.icon), contentDescription = null)
-                                    Box(Modifier.weight(1f)) { FittingText(stringResource(stream.label), MaterialTheme.typography.labelLarge) }
+                                    Box(Modifier.weight(1f)) { FittingText(stringResource(stream.shortLabel), MaterialTheme.typography.labelLarge) }
                                     handle(24)
                                 }
                             }

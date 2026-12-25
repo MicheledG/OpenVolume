@@ -20,8 +20,7 @@ wallpaper, the add-tile offer shown for an added tile, "Try" not aligned.
   output row and position toggles are readable; a locked phone behaves
   acceptably.
 
-## Status
+## Shipped
 
-- Claimed by: Claude (agent), 2026-12-22, branch `round5`.
-- Blockers: not pushed; the real-phone checks need the owner.
-- Stopped:
+Pull request #12. The real-phone checks are not done: they moved to plan item
+0003. The ADRs still `Proposed` wait for the owner's acceptance.

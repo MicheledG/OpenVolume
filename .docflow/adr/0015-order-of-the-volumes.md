@@ -46,7 +46,10 @@ let the user drag them into the order the panel then uses.
    reversed, as the panel mirrors: what was next to the edge stays next to it.
    Choosing the current edge again changes nothing (tests).
 6. The names fit on one line at any font size: they share one size, the
-   largest up to the user's setting at which the longest fits.
+   largest up to the user's setting at which the longest fits. Above a font scale
+   of 1.3 the volumes are a list instead, first to last from the left of the
+   panel, dragged by the handle at the end of each row, with the actions
+   "Move up" and "Move down" (tests).
 
 ## Out of scope
 
@@ -70,6 +73,7 @@ let the user drag them into the order the panel then uses.
 | 2026-12-23 | r2 | Claude (agent) | Criteria 4 and 5: the default order and the call volume follow the panel's edge. |
 | 2026-12-23 | r3 | Claude (agent) | Criteria 3 and 5: no centred card any more; a chosen order mirrors with the edge. |
 | 2026-12-24 | r4 | Claude (agent) | Editorial: the tiles in the settings carry a drag handle. |
+| 2026-12-25 | r5 | Claude (agent) | Criterion 6: a list in large text, where the names stayed small. |
 
 ## Approvals
 

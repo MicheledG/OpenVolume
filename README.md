@@ -26,7 +26,7 @@ volume panel:
 - drag the volumes into your own order in the settings; the order mirrors
   when the panel changes edge;
 - tap a slider's icon to mute (the icon shows crossed out) and again to
-  restore the same level; the ring
+  restore the same level (an alarm that Android never silences has no mute); the ring
   icon goes from ring to vibrate to silent and back (silent needs Do Not
   Disturb access);
 - during a call, the call volume comes first;
@@ -43,8 +43,11 @@ Android only lets the app in front change the volume. For the same reason, if
 Android refuses a preset from the tile, Quick Settings closes and the app
 applies it.
 
-Nothing runs in the background: OpenVolume only works while Quick Settings
-or its panel is on screen.
+Nothing stays running: OpenVolume works while Quick Settings or its panel is on
+screen, and stops seconds after your last tap.
+
+Android keeps only three app tiles ready at a time. If you have more, put Volume
+before the others, or its first tap can take up to five seconds.
 
 Made for a Pixel on Android 16 and later; it runs on Android 12 and later.
 
