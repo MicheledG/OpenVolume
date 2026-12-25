@@ -346,9 +346,9 @@ class VolumeTileService : TileService() {
     }
 
     private fun stop() {
-        main.removeCallbacksAndMessages(LEAVE)
         if (!started) return
         started = false
+        main.removeCallbacksAndMessages(LEAVE)
         stopSelf()
     }
 
