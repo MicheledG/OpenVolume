@@ -83,35 +83,40 @@ fun VolumeBackend.apply(preset: Preset): PresetResult {
 private val HEADPHONE_MEDIA = mapOf("quiet" to 20, "normal" to 40, "loud" to 70)
 
 /**
- * User-saved presets, overriding the defaults by id. The media level is kept apart for
- * headphones. Plain SharedPreferences, read on demand.
+ * User-saved presets, overriding the defaults by id. The media level is kept apart for each
+ * device that plays in the ears. Plain SharedPreferences, read on demand.
  */
 class PresetStore(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("presets", Context.MODE_PRIVATE)
 
-    /** The presets for the phone's speaker, or with [headphones] for what plays in the ears. */
-    fun all(headphones: Boolean = false): List<Preset> = DEFAULT_PRESETS.map { default ->
+    /** The presets for the phone's speaker, or for the headphones, or the car, that [output] is. */
+    fun all(output: Output? = null): List<Preset> = DEFAULT_PRESETS.map { default ->
         val saved = PRESET_STREAMS.mapNotNull { s ->
             val key = "${default.id}.${s.name}"
             if (prefs.contains(key)) s to prefs.getInt(key, 0) else null
         }.toMap()
         val preset = if (saved.isEmpty()) default else Preset(default.id, saved, prefs.getBoolean("${default.id}.$SILENT", false))
-        if (headphones) preset.onHeadphones(prefs.getInt("${default.id}.$HEADPHONES", -1).takeIf { it >= 0 }) else preset
+        val device = output?.deviceKey ?: return@map preset
+        // Up to 0.14 all headphones shared one level: it stands for those without their own.
+        preset.onHeadphones(level("${default.id}.$HEADPHONES.$device") ?: level("${default.id}.$HEADPHONES"))
     }
+
+    private fun level(key: String): Int? = prefs.getInt(key, -1).takeIf { it >= 0 }
 
     private fun Preset.onHeadphones(saved: Int?): Preset {
         val speaker = levels[AudioStream.Media] ?: return this
         return copy(levels = levels + (AudioStream.Media to (saved ?: minOf(speaker, HEADPHONE_MEDIA.getValue(id)))))
     }
 
-    /** Saves [preset]; with [headphones] its media level leaves the speaker's as it was. */
-    fun save(preset: Preset, headphones: Boolean = false) {
+    /** Saves [preset]; on headphones its media level is theirs alone and the speaker's stays as it was. */
+    fun save(preset: Preset, output: Output? = null) {
+        val device = output?.deviceKey
         val speaker = all().first { it.id == preset.id }.levels[AudioStream.Media]
         prefs.edit().apply {
             PRESET_STREAMS.forEach { remove("${preset.id}.${it.name}") }
             preset.levels.forEach { (s, p) -> putInt("${preset.id}.${s.name}", p) }
-            if (headphones) {
-                preset.levels[AudioStream.Media]?.let { putInt("${preset.id}.$HEADPHONES", it) }
+            if (device != null) {
+                preset.levels[AudioStream.Media]?.let { putInt("${preset.id}.$HEADPHONES.$device", it) }
                 speaker?.let { putInt("${preset.id}.${AudioStream.Media.name}", it) }
             }
             putBoolean("${preset.id}.$SILENT", preset.silent)
@@ -119,7 +124,7 @@ class PresetStore(context: Context) {
     }
 
     /** True when at least one preset differs from its default. */
-    fun changed(): Boolean = all() != DEFAULT_PRESETS || all(headphones = true) != DEFAULT_PRESETS.map { it.onHeadphones(null) }
+    fun changed(): Boolean = all() != DEFAULT_PRESETS || prefs.all.keys.any { ".$HEADPHONES" in it }
 
     /** Everything saved, for [restore]. */
     fun snapshot(): Map<String, Any?> = prefs.all.toMap()
@@ -139,7 +144,7 @@ class PresetStore(context: Context) {
     }
 
     fun reset(id: String) {
-        prefs.edit().apply { (PRESET_STREAMS.map { it.name } + HEADPHONES + SILENT).forEach { remove("$id.$it") } }.apply()
+        prefs.edit().apply { prefs.all.keys.filter { it.startsWith("$id.") }.forEach(::remove) }.apply()
     }
 
     private companion object {

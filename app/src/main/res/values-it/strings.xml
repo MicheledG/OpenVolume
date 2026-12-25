@@ -44,6 +44,7 @@
     <string name="preset_save_action">Salva i volumi attuali</string>
     <string name="preset_save_to">Salva in %1$s</string>
     <string name="preset_saved">Salvato in %1$s</string>
+    <string name="preset_saved_on">Salvato in %1$s, media per %2$s</string>
     <string name="preset_undo">Annulla</string>
 
     <string name="widget_description">Preimpostazioni e uscita audio, a un tocco dalla schermata Home</string>
