@@ -6,7 +6,7 @@ Owning ADRs: [0002](../../adr/0002-quick-settings-volume-dialog.md),
 
 ## Scope
 
-One list for every real-phone check of the versions up to 0.15.0; it takes over
+One list for every real-phone check of the versions up to 0.15.1; it takes over
 those of plan items 0007 to 0013. The owner installs the latest release and
 says, for each line, works or what happened instead.
 

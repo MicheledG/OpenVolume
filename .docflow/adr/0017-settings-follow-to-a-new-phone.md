@@ -1,7 +1,7 @@
 ---
 adr: 0017
 title: Settings follow to a new phone, never to the cloud
-status: Proposed
+status: Implemented
 date: 2026-12-25
 owner: Michele Di Girolamo
 supersedes:
@@ -57,8 +57,10 @@ phone from the old one. Nothing is copied to the cloud.
 | Date | Revision | Author | Change |
 |------|----------|--------|--------|
 | 2026-12-25 | r1 | Claude (agent) | Initial draft, from the feature study. |
+| 2026-12-26 | r2 | Claude (agent) | Status Proposed → Accepted on the owner's acceptance, then → Implemented: the code had already shipped to main. |
 
 ## Approvals
 
 | Role | Name | Date | Signature |
 |------|------|------|-----------|
+| Owner | Michele Di Girolamo | 2026-12-26 | Accepted |

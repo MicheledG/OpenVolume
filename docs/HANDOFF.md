@@ -67,8 +67,11 @@ public APIs only, no background work).
   files: `settings` follows to a new phone, `state` belongs to this one, so a new
   key has to go in the right one. CI runs the tests and the release build side by
   side. Plan item 0015.
+- **0.15.1:** fixes from a code review, listed in
+  `.docflow/plan/done/2026-12-26-review-fixes.md`. The owner accepted ADRs 0010 to
+  0017 on 2026-12-26.
 - **Pending:** the owner's field check on a real Pixel, plan item 0003, which now
-  holds every real-phone check of the versions up to 0.15.0.
+  holds every real-phone check of the versions up to 0.15.1.
 - The 0.2 sweep (pull request on branch `feat/quality-sweep-edge-panels`,
   ADRs 0007-0009): the panel appears at the right edge (default) or the left
   edge (setting in `SettingsActivity`, reached by the gear in the expanded

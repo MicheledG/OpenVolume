@@ -56,7 +56,9 @@ Read these, in order, before any tool calls:
   reflection into system classes: the output switcher is opened through
   `MediaRouter2` (via androidx `SystemOutputSwitcherDialogController`).
 - **No background work.** No services that outlive the Quick Settings
-  panel or the dialog, no polling, no wakelocks, no alarms.
+  panel or the dialog, no polling, no wakelocks, no alarms. One exception,
+  accepted by the owner: for at most ten seconds after a tap the tile service
+  stays started and repeats a tile update (ADR 0014, criterion 10).
 
 ## Hard rules when editing ADRs
 

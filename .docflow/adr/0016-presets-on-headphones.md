@@ -1,7 +1,7 @@
 ---
 adr: 0016
 title: Presets have their own media level on headphones
-status: Proposed
+status: Implemented
 date: 2026-12-23
 owner: Michele Di Girolamo
 supersedes:
@@ -76,8 +76,10 @@ output.
 | 2026-12-23 | r1 | Claude (agent) | Initial draft, from a review of the tile. |
 | 2026-12-25 | r2 | Claude (agent) | One media level per device instead of one for all headphones: a level right for the car is too loud in the ears. |
 | 2026-12-26 | r3 | Claude (agent) | Criterion 1: on Android 12 wired and USB headphones counted as the speaker. |
+| 2026-12-26 | r4 | Claude (agent) | Status Proposed → Accepted on the owner's acceptance, then → Implemented: the code had already shipped to main. |
 
 ## Approvals
 
 | Role | Name | Date | Signature |
 |------|------|------|-----------|
+| Owner | Michele Di Girolamo | 2026-12-26 | Accepted |
