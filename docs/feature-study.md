@@ -6,16 +6,11 @@ reactions at most, no Reddit. The order is a judgement.
 
 Every idea has to work with public APIs only and nothing left running.
 
-## Worth building
-
-| Idea | What people ask | How | Cost |
-|---|---|---|---|
-| Open the panel as the assistant gesture | [For phones with broken volume keys](https://github.com/RajnishKMehta/DhwaniControl/issues/69) | Handle `ACTION_ASSIST`; the user picks the app in Android's settings and gives up their assistant. | Small |
-
 ## Wait
 
 | Idea | Why |
 |---|---|
+| [Open the panel as the assistant gesture](https://github.com/RajnishKMehta/DhwaniControl/issues/69) | `ACTION_ASSIST` allows it, but the user gives up their assistant. |
 | Assistant volume | Android 17 [splits it from media](https://www.androidauthority.com/android-17-beta-3-assistant-volume-3652526/), with a public stream. Nobody was found asking for it, and a fifth slider crowds the panel. |
 | A tile for the output switcher alone | Quick Settings keeps three app tiles ready; a second one of ours would compete with the first. |
 

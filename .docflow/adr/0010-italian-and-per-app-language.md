@@ -1,7 +1,7 @@
 ---
 adr: 0010
 title: Italian translation and per-app language
-status: Proposed
+status: Implemented
 date: 2026-12-22
 owner: Michele Di Girolamo
 supersedes:
@@ -55,8 +55,10 @@ setting. Italian uses the words Android itself uses.
 | Date | Revision | Author | Change |
 |------|----------|--------|--------|
 | 2026-12-22 | r1 | Claude (agent) | Initial draft: the owner asked for continued iteration and left the design to the agent. |
+| 2026-12-26 | r2 | Claude (agent) | Status Proposed → Accepted on the owner's acceptance, then → Implemented: the code had already shipped to main. |
 
 ## Approvals
 
 | Role | Name | Date | Signature |
 |------|------|------|-----------|
+| Owner | Michele Di Girolamo | 2026-12-26 | Accepted |

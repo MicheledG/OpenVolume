@@ -1,7 +1,7 @@
 ---
 adr: 0012
 title: Call volume during calls
-status: Proposed
+status: Implemented
 date: 2026-12-22
 owner: Michele Di Girolamo
 supersedes:
@@ -60,8 +60,10 @@ selected; otherwise it does not show it.
 | 2026-12-22 | r1 | Claude (agent) | Initial draft: the owner asked for continued iteration and left the design to the agent. |
 | 2026-12-23 | r2 | Claude (agent) | Criterion 3: the panel no longer shows percentages (owner's request of 2026-12-23). |
 | 2026-12-25 | r3 | Claude (agent) | Criterion 3 extends to every volume that is never silent. |
+| 2026-12-26 | r4 | Claude (agent) | Status Proposed → Accepted on the owner's acceptance, then → Implemented: the code had already shipped to main. |
 
 ## Approvals
 
 | Role | Name | Date | Signature |
 |------|------|------|-----------|
+| Owner | Michele Di Girolamo | 2026-12-26 | Accepted |

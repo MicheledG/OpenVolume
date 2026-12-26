@@ -1,7 +1,7 @@
 ---
 adr: 0015
 title: The user orders the volumes
-status: Proposed
+status: Implemented
 date: 2026-12-23
 owner: Michele Di Girolamo
 supersedes:
@@ -74,8 +74,10 @@ let the user drag them into the order the panel then uses.
 | 2026-12-23 | r3 | Claude (agent) | Criteria 3 and 5: no centred card any more; a chosen order mirrors with the edge. |
 | 2026-12-24 | r4 | Claude (agent) | Editorial: the tiles in the settings carry a drag handle. |
 | 2026-12-25 | r5 | Claude (agent) | Criterion 6: a list in large text, where the names stayed small. |
+| 2026-12-26 | r6 | Claude (agent) | Status Proposed → Accepted on the owner's acceptance, then → Implemented: the code had already shipped to main. |
 
 ## Approvals
 
 | Role | Name | Date | Signature |
 |------|------|------|-----------|
+| Owner | Michele Di Girolamo | 2026-12-26 | Accepted |

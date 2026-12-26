@@ -1,7 +1,7 @@
 ---
 adr: 0014
 title: A tap on the tile goes through the presets
-status: Proposed
+status: Implemented
 date: 2026-12-23
 owner: Michele Di Girolamo
 supersedes:
@@ -109,7 +109,7 @@ opens the panel.
   "level: full" (ignored only for apps that target Android 17).
 - Raising the target to Android 17 needs another way in.
 - Criterion 10 repeats a call for at most ten seconds, a bounded exception to the
-  rule against polling. The owner has not reviewed it.
+  rule against polling, accepted by the owner on 2026-12-26.
 - The first tap after Quick Settings opens can still wait up to five seconds when
   three other app tiles come before this one; no public API avoids it.
 
@@ -135,8 +135,10 @@ opens the panel.
 | 2026-12-25 | r8 | Claude (agent) | New criteria 10 and 11; criteria 3 and 9. The wait of 4 to 5 seconds comes from Quick Settings, before the tap reaches the app: reproduced on an Android 17 emulator with four other app tiles (4.2 s and three taps merged into one before, 0.1 s within a series after). |
 | 2026-12-25 | r9 | Claude (agent) | Criterion 2: with headphones connected after a tap, the same steps are another volume; a tap could go on to a louder preset. |
 | 2026-12-26 | r10 | Claude (agent) | Criterion 2: undoing a save in the panel also takes back the last preset applied; a tap went on from the undone one. |
+| 2026-12-26 | r11 | Claude (agent) | Status Proposed → Accepted on the owner's acceptance, then → Implemented: the code had already shipped to main. This includes the bounded exception of criterion 10. |
 
 ## Approvals
 
 | Role | Name | Date | Signature |
 |------|------|------|-----------|
+| Owner | Michele Di Girolamo | 2026-12-26 | Accepted |
