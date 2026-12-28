@@ -47,7 +47,7 @@
     <string name="preset_saved_on">Salvato in %1$s, media per %2$s</string>
     <string name="preset_undo">Annulla</string>
 
-    <string name="widget_description">Preimpostazioni e uscita audio, a un tocco dalla schermata Home</string>
+    <string name="widget_description">Preset e uscita audio, a un tocco dalla schermata Home</string>
     <string name="widget_open">Apri il pannello del volume</string>
     <string name="output_switch_description">Cambia uscita audio</string>
     <string name="preset_applied">Volumi impostati: %1$s</string>
@@ -69,8 +69,8 @@
     <string name="settings_dnd">Accesso a Non disturbare</string>
     <string name="dnd_access_allowed">Consentito</string>
     <string name="dnd_access_not_allowed">Non consentito</string>
-    <string name="settings_reset_presets">Ripristina preimpostazioni</string>
-    <string name="presets_reset_done">Preimpostazioni ripristinate</string>
+    <string name="settings_reset_presets">Ripristina i preset</string>
+    <string name="presets_reset_done">Preset ripristinati</string>
     <string name="settings_version">Versione</string>
     <string name="add_tile">Aggiungi a Impostazioni rapide</string>
     <string name="tile_description">Volume %1$d percento</string>
