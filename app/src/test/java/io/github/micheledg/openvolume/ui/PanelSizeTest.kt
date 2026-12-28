@@ -32,7 +32,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
-class PanelSizeTest(private val position: PanelPosition, private val expanded: Boolean, private val fontScale: Float) {
+class PanelSizeTest(private val position: PanelPosition, private val fontScale: Float) {
     @get:Rule
     val compose = createComposeRule()
 
@@ -51,7 +51,7 @@ class PanelSizeTest(private val position: PanelPosition, private val expanded: B
             CompositionLocalProvider(LocalConfiguration provides config, LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 OpenVolumeTheme(dynamic = false) {
                     val tag = Modifier.testTag("panel")
-                    EdgeVolumePanel(ui, NoActions, expanded, {}, tag, snackbar = snackbar, position = position)
+                    EdgeVolumePanel(ui, NoActions, tag, snackbar = snackbar, position = position)
                 }
             }
         }
@@ -60,8 +60,7 @@ class PanelSizeTest(private val position: PanelPosition, private val expanded: B
             snackbar.showSnackbar(LONG_MESSAGE, "Undo", duration = SnackbarDuration.Indefinite)
         }
         compose.waitForIdle()
-        // The narrow panel has no presets to save and drops the message at once.
-        if (expanded) compose.onNodeWithText(LONG_MESSAGE).assertExists()
+        compose.onNodeWithText(LONG_MESSAGE).assertExists()
         assertEquals(before, compose.onNodeWithTag("panel").fetchSemanticsNode().size)
     }
 
@@ -70,14 +69,9 @@ class PanelSizeTest(private val position: PanelPosition, private val expanded: B
         private const val LONG_MESSAGE = "Saved to Normal, media for Living room headphones WH-1000XM5"
 
         @JvmStatic
-        @Parameters(name = "{0} expanded={1} font={2}")
+        @Parameters(name = "{0} font={1}")
         fun cases(): List<Array<Any>> = listOf(1f, 1.3f, 2f).flatMap { font ->
-            listOf(
-                arrayOf<Any>(PanelPosition.Right, false, font),
-                arrayOf<Any>(PanelPosition.Right, true, font),
-                arrayOf<Any>(PanelPosition.Left, false, font),
-                arrayOf<Any>(PanelPosition.Left, true, font),
-            )
+            PanelPosition.entries.map { arrayOf<Any>(it, font) }
         }
     }
 }

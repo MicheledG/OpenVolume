@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.service.quicksettings.TileService
 import android.view.ViewTreeObserver
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -23,44 +22,36 @@ import io.github.micheledg.openvolume.audio.apply
 import io.github.micheledg.openvolume.audio.deviceKey
 import io.github.micheledg.openvolume.audio.presetIndexes
 import io.github.micheledg.openvolume.settings.SettingsStore
-import io.github.micheledg.openvolume.tile.requestAddVolumeTile
+import io.github.micheledg.openvolume.tile.OwnTile
+import io.github.micheledg.openvolume.tile.requestAddTile
 
 /**
- * A transparent activity that shows the volume dialog. Opened from the launcher, by a tap on
- * the tile and by a long-press on it (ACTION_QS_TILE_PREFERENCES), which opens the edge panel
- * expanded (see adr/0002-quick-settings-volume-dialog.md, criteria 1–2). The widget also opens
- * it for a preset and for the output switcher.
+ * A transparent activity that shows the volume dialog. Opened from the launcher and by a tap on
+ * the Volume tile (see adr/0018-two-tiles.md). The widget also opens it for a preset and for the
+ * output switcher.
  */
 class VolumeDialogActivity : ComponentActivity() {
     private var dialog: VolumeDialog? = null
     private var pendingOutputSwitcher = false
-    private var pendingLongPress = false
     private var pendingPreset: String? = null
 
     /** Creates the dialog once the empty window has drawn; null when nothing is waiting. */
     private var pendingDialog: Runnable? = null
-    private val expanded = mutableStateOf(false)
     private var tileAdded by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pendingOutputSwitcher = savedInstanceState?.getBoolean(STATE_OUTPUT_SWITCHER)
             ?: intent.getBooleanExtra(EXTRA_OPEN_OUTPUT_SWITCHER, false)
-        tileAdded = SettingsStore(this).tileAdded
+        tileAdded = SettingsStore(this).panelTileAdded
         val offerAddTile = intent.action == Intent.ACTION_MAIN
-        // A long-press on the tile asks for the whole panel, and so does the app's icon: the way
-        // to the settings and to the tile's button is there.
-        expanded.value = savedInstanceState?.getBoolean(STATE_EXPANDED)
-            ?: (intent.isTileLongPress() || offerAddTile)
         pendingPreset = intent.getStringExtra(EXTRA_PRESET).takeIf { savedInstanceState == null }
         // A preset from the widget or a shortcut is applied without showing the dialog.
         if (pendingPreset == null) showAfterFirstFrame(offerAddTile)
-        pendingLongPress = savedInstanceState == null && intent.isTileLongPress()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean(STATE_EXPANDED, expanded.value)
         outState.putBoolean(STATE_OUTPUT_SWITCHER, pendingOutputSwitcher)
     }
 
@@ -97,7 +88,7 @@ class VolumeDialogActivity : ComponentActivity() {
     }
 
     private fun showDialog(offerAddTile: Boolean) {
-        dialog = VolumeDialog(this, onShown = ::onDialogShown, expanded = expanded) { d -> ActivityActions(d, offerAddTile) }.apply {
+        dialog = VolumeDialog(this, onShown = ::onDialogShown) { d -> ActivityActions(d, offerAddTile) }.apply {
             setOnDismissListener { if (!isChangingConfigurations) finish() }
             show()
         }
@@ -125,19 +116,11 @@ class VolumeDialogActivity : ComponentActivity() {
             setIntent(intent)
             pendingPreset = it
         }
-        if (intent.isTileLongPress()) {
-            expanded.value = true
-            pendingLongPress = true
-        }
     }
 
     override fun onResume() {
         super.onResume()
-        tileAdded = SettingsStore(this).tileAdded
-        if (pendingLongPress) {
-            pendingLongPress = false
-            Haptics.longPress(this)
-        }
+        tileAdded = SettingsStore(this).panelTileAdded
         pendingPreset?.let { id ->
             pendingPreset = null
             applyPreset(id)
@@ -193,7 +176,7 @@ class VolumeDialogActivity : ComponentActivity() {
         // Read on every composition: the button goes once the tile is there.
         override val addTile: (() -> Unit)?
             get() = if (offerAddTile && canAddTile() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                { requestAddVolumeTile(onAdded = { tileAdded = true }) }
+                { requestAddTile(OwnTile.Panel, onAdded = { tileAdded = true }) }
             } else {
                 null
             }
@@ -206,10 +189,7 @@ class VolumeDialogActivity : ComponentActivity() {
 
     private fun canAddTile() = !tileAdded && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
-    private fun Intent.isTileLongPress() = action == TileService.ACTION_QS_TILE_PREFERENCES
-
     companion object {
-        private const val STATE_EXPANDED = "expanded"
         private const val STATE_OUTPUT_SWITCHER = "outputSwitcher"
         private const val FIRST_FRAME_FALLBACK_MS = 250L
         const val EXTRA_OPEN_OUTPUT_SWITCHER = "io.github.micheledg.openvolume.OPEN_OUTPUT_SWITCHER"

@@ -2,15 +2,18 @@
 package io.github.micheledg.openvolume.ui
 
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Looper
-import android.service.quicksettings.TileService
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import io.github.micheledg.openvolume.R
 import io.github.micheledg.openvolume.settings.PanelPosition
@@ -39,7 +42,6 @@ class VolumeDialogActivityTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val tap = VolumeDialogActivity.intent(context)
-    private val longPress = Intent(context, VolumeDialogActivity::class.java).setAction(TileService.ACTION_QS_TILE_PREFERENCES)
 
     @Before
     fun setUp() {
@@ -52,11 +54,6 @@ class VolumeDialogActivityTest {
     private fun settle() {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600))
         compose.waitForIdle()
-    }
-
-    private fun assertExpanded(expanded: Boolean) {
-        val presets = compose.onNodeWithText("Quiet")
-        if (expanded) presets.assertExists() else presets.assertDoesNotExist()
     }
 
     @Test
@@ -77,11 +74,65 @@ class VolumeDialogActivityTest {
     }
 
     @Test
-    fun aTapOpensTheCompactPanel() {
+    fun aTapOpensTheWholePanel() {
         controller(tap).setup()
         settle()
-        compose.onNodeWithContentDescription("All volumes").assertExists()
-        assertExpanded(false)
+        compose.onNodeWithText("Quiet").assertExists()
+        // Offered only from the app's icon.
+        compose.onNodeWithText("Add to Quick Settings").assertDoesNotExist()
+    }
+
+    /** Swipes the panel by [dp], to the right when positive, starting on the media slider. */
+    private fun swipePanel(dp: Int, millisPerStep: Long = 16) {
+        // The panel waits up to 400 ms on this clock to come in; before that a finger finds nothing.
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithContentDescription("Media volume").performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset((dp / 10).dp.toPx(), 0f), millisPerStep) }
+            // Held still, so that only the distance counts.
+            if (millisPerStep > 50) repeat(3) { moveBy(Offset.Zero, 100) }
+            up()
+        }
+        compose.waitForIdle()
+        settle()
+    }
+
+    private fun isShowing() = ShadowDialog.getLatestDialog().isShowing
+
+    @Test
+    fun aSwipeTowardsItsEdgeTakesThePanelAwayAndChangesNoVolume() {
+        val audio = context.getSystemService(AudioManager::class.java)
+        val before = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        controller(tap).setup()
+        settle()
+        swipePanel(-200)
+        assertTrue("away from the edge", isShowing())
+        swipePanel(30, millisPerStep = 100)
+        assertTrue("a little and slowly", isShowing())
+        swipePanel(200)
+        assertFalse(isShowing())
+        assertEquals(before, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+    }
+
+    @Test
+    fun onTheLeftEdgeTheSwipeGoesLeft() {
+        SettingsStore(context).setPosition(PanelPosition.Left)
+        controller(tap).setup()
+        settle()
+        swipePanel(200)
+        assertTrue(isShowing())
+        swipePanel(-200)
+        assertFalse(isShowing())
+    }
+
+    @Test
+    fun theChevronTakesThePanelAway() {
+        controller(tap).setup()
+        settle()
+        compose.onNodeWithContentDescription("Close").performClick()
+        compose.waitForIdle()
+        settle()
+        assertFalse(isShowing())
     }
 
     private val launch = Intent(context, VolumeDialogActivity::class.java).setAction(Intent.ACTION_MAIN)
@@ -99,32 +150,16 @@ class VolumeDialogActivityTest {
 
     @Test
     fun aLaunchWithTheTileThereIsTheWholePanel() {
-        SettingsStore(context).tileAdded = true
+        SettingsStore(context).panelTileAdded = true
         controller(launch).setup()
         settle()
-        assertExpanded(true)
+        compose.onNodeWithText("Quiet").assertExists()
         compose.onNodeWithText("Add to Quick Settings").assertDoesNotExist()
     }
 
     @Test
-    fun aLongPressOnTheTileOpensThePanelExpanded() {
-        controller(longPress).setup()
-        settle()
-        assertExpanded(true)
-    }
-
-    @Test
-    fun aLongPressExpandsThePanelThatIsAlreadyOpen() {
-        val activity = controller(tap).setup()
-        settle()
-        activity.newIntent(longPress)
-        settle()
-        assertExpanded(true)
-    }
-
-    @Test
     fun aPresetPickedInThePanelIsTheTilesLast() {
-        controller(longPress).setup()
+        controller(tap).setup()
         settle()
         compose.onNodeWithText("Loud").performClick()
         compose.waitForIdle()
@@ -135,7 +170,7 @@ class VolumeDialogActivityTest {
     @Test
     fun undoingASaveAlsoTakesBackTheTilesLast() {
         val settings = SettingsStore(context)
-        controller(longPress).setup()
+        controller(tap).setup()
         settle()
         compose.onNodeWithText("Quiet").performClick()
         compose.waitForIdle()
@@ -157,25 +192,16 @@ class VolumeDialogActivityTest {
 
     @Test
     fun thePanelClosesByItselfButNotUnderAScreenReader() {
-        controller(longPress).setup()
+        controller(tap).setup()
         settle()
         waitWithoutTouching()
         assertFalse(ShadowDialog.getLatestDialog().isShowing)
 
         shadowOf(context.getSystemService(AccessibilityManager::class.java)).setTouchExplorationEnabled(true)
-        controller(longPress).setup()
+        controller(tap).setup()
         settle()
         waitWithoutTouching()
         assertTrue(ShadowDialog.getLatestDialog().isShowing)
-    }
-
-    @Test
-    fun theExpandedPanelSurvivesRecreation() {
-        val activity = controller(longPress).setup()
-        settle()
-        activity.recreate()
-        settle()
-        assertExpanded(true)
     }
 
     @Test

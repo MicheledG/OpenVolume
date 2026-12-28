@@ -271,11 +271,11 @@ val OutputKind.label: Int
 fun Output.displayName(context: Context): String = name ?: context.getString(kind.label)
 
 /**
- * How long an edge panel waits without interaction, longer when an accessibility service asks. For
+ * How long the panel waits without interaction, longer when an accessibility service asks. For
  * ever with a screen reader: moving from one control to the next does not reach the app.
  */
-fun autoDismissMillis(context: Context, expanded: Boolean): Long {
-    val base = if (expanded) 6_000 else 3_000
+fun autoDismissMillis(context: Context): Long {
+    val base = 6_000
     val manager = context.getSystemService(AccessibilityManager::class.java) ?: return base.toLong()
     if (manager.isTouchExplorationEnabled) return Long.MAX_VALUE
     return manager.getRecommendedTimeoutMillis(
@@ -393,7 +393,8 @@ private val SLIDER_THUMB = DpSize(52.dp, 4.dp)
 /**
  * The touch handling of a vertical slider: the level is where the finger is, so a quick flick ends
  * where the finger left the glass. The slider's own handling adds up movements and loses the part
- * before the drag starts, and most of a fast one. A tap sets the level when the finger lifts.
+ * before the drag starts, and most of a fast one. A tap sets the level when the finger lifts. A
+ * finger that leaves sideways swipes the panel away and sets nothing.
  */
 private fun Modifier.followFinger(
     enabled: Boolean,
@@ -419,7 +420,10 @@ private fun Modifier.followFinger(
                 while (true) {
                     val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
                     if (change.isConsumed) break
-                    dragging = dragging || abs(change.position.y - down.position.y) > viewConfiguration.touchSlop
+                    val across = abs(change.position.x - down.position.x)
+                    val along = abs(change.position.y - down.position.y)
+                    if (!dragging && across > viewConfiguration.touchSlop && across > along) break
+                    dragging = dragging || along > viewConfiguration.touchSlop
                     val lifted = change.changedToUpIgnoreConsumed()
                     if (dragging || lifted) {
                         follow(change.position.y)

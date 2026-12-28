@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name" translatable="false">OpenVolume</string>
     <string name="tile_label">Volume</string>
+    <string name="tile_presets_label">Presets</string>
 
     <string name="stream_media">Media</string>
     <string name="stream_ring">Ring</string>
@@ -36,8 +37,7 @@
     <string name="state_muted">Muted</string>
     <string name="state_sound_on">Sound on</string>
     <string name="percent_value">%1$d percent</string>
-    <string name="panel_expand">All volumes</string>
-    <string name="panel_collapse">Fewer volumes</string>
+    <string name="panel_close">Close</string>
 
     <string name="preset_quiet">Quiet</string>
     <string name="preset_normal">Normal</string>
@@ -64,7 +64,8 @@
     <string name="settings_try_description">Show the volume panel</string>
     <string name="settings_title">Settings</string>
     <string name="back">Back</string>
-    <string name="settings_tile">Quick Settings tile</string>
+    <string name="settings_panel_tile">Volume tile</string>
+    <string name="settings_presets_tile">Presets tile</string>
     <string name="settings_add">Add</string>
     <string name="settings_dnd">Do Not Disturb access</string>
     <string name="dnd_access_allowed">Allowed</string>
@@ -75,7 +76,7 @@
     <string name="add_tile">Add to Quick Settings</string>
     <string name="tile_description">Volume %1$d percent</string>
     <string name="tile_description_output">Volume %1$d percent, playing on %2$s</string>
-    <string name="tile_already_added">The Volume tile is already in Quick Settings</string>
+    <string name="tile_already_added">%1$s is already in Quick Settings</string>
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Checking…</string>
     <string name="update_up_to_date">Up to date</string>
@@ -101,11 +102,10 @@
     <string name="move_left">Move left</string>
     <string name="move_right">Move right</string>
     <string name="position_of">%1$d of %2$d</string>
-    <string name="settings_tile_presets">Presets on tile tap</string>
     <string name="tile_description_preset">%1$s, volume %2$d percent</string>
     <string name="tile_description_preset_output">%1$s, volume %2$d percent, playing on %3$s</string>
-    <string name="tile_late">The tile answers late</string>
-    <string name="tile_late_fix">Android keeps only three app tiles ready. Put Volume before the others.</string>
+    <string name="tile_late">The Presets tile answers late</string>
+    <string name="tile_late_fix">Android keeps only three app tiles ready. Put Presets before the others.</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
 </resources>

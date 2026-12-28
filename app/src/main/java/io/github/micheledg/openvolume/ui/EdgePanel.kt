@@ -2,11 +2,6 @@
 package io.github.micheledg.openvolume.ui
 
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,7 +29,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -43,8 +37,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.micheledg.openvolume.R
@@ -53,21 +45,14 @@ import io.github.micheledg.openvolume.audio.RingerMode
 import io.github.micheledg.openvolume.settings.PanelPosition
 
 /**
- * The panel at the right or left edge (see adr/0007-volume-panel-position.md): a vertical slider
- * for the selected stream, a mute button and an expand button; expanded, one vertical slider per
- * stream beside each other, the presets, the output and the actions.
- *
- * Do Not Disturb disables the ring and notification sliders, so the expanded panel says why as
- * soon as one is out of reach. The narrow panel has no room to say it: it expands when the
- * stream it shows is out of reach, or Android refused silent.
+ * The panel at the right or left edge (see adr/0007-volume-panel-position.md): one vertical slider
+ * per stream beside each other, each with its mute button, the presets, the output and the actions.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EdgeVolumePanel(
     ui: PanelUi,
     actions: PanelActions,
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     events: PanelEvents = NoEvents,
     snackbar: SnackbarHostState? = null,
@@ -82,14 +67,12 @@ fun EdgeVolumePanel(
     val extras = ui.blocked.isNotEmpty() || ui.silentRefused || actions.addTile != null
     val scrolls = !wide && (config.fontScale > 1.3f || shortScreen || config.screenHeightDp < 700 && extras)
     val scroll = if (scrolls) Modifier.heightIn(max = (config.screenHeightDp - 32).dp).verticalScroll(rememberScrollState()) else Modifier
-    val attention = ui.selected in ui.blocked || ui.silentRefused && ui.selected == AudioStream.Ring
-    LaunchedEffect(attention) {
-        if (attention && !expanded) onExpandedChange(true)
-    }
-    // Presets are saved in the expanded panel only; its message does not fit the narrow one.
-    LaunchedEffect(expanded) {
-        if (!expanded) snackbar?.currentSnackbarData?.dismiss()
-    }
+    // Shorter where the notice or the tile's button need the height.
+    val sliderHeight = when {
+        shortScreen -> (config.screenHeightDp * 0.35f).coerceIn(96f, 160f)
+        config.screenHeightDp < 700 && extras -> 120f
+        else -> (config.screenHeightDp * 0.26f).coerceIn(120f, 200f)
+    }.dp
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(28.dp),
@@ -97,62 +80,18 @@ fun EdgeVolumePanel(
         shadowElevation = 6.dp,
     ) {
         Box {
-            AnimatedContent(
-                targetState = expanded,
-                transitionSpec = { fadeIn() togetherWith fadeOut() using SizeTransform(clip = false) },
-                label = "expanded",
-            ) { isExpanded ->
-                if (isExpanded) {
-                    // Shorter where the notice or the tile's button need the height.
-                    val sliderHeight = when {
-                        shortScreen -> (config.screenHeightDp * 0.35f).coerceIn(96f, 160f)
-                        config.screenHeightDp < 700 && extras -> 120f
-                        else -> (config.screenHeightDp * 0.26f).coerceIn(120f, 200f)
-                    }.dp
-                    ExpandedContent(ui, actions, events, onExpandedChange, sliderHeight, wide = wide, position = position, modifier = scroll)
-                } else {
-                    CompactContent(ui, events, onExpandedChange, (config.screenHeightDp * 0.34f).coerceIn(120f, 260f).dp)
-                }
-            }
+            PanelContent(ui, actions, events, sliderHeight, wide = wide, position = position, modifier = scroll)
             PanelSnackbar(snackbar)
         }
     }
 }
 
 /** A little more above than around, so the sliders do not crowd the top edge. */
-private val EXPANDED_PADDING = PaddingValues(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 20.dp)
-
-@Composable
-private fun CompactContent(ui: PanelUi, events: PanelEvents, onExpandedChange: (Boolean) -> Unit, sliderHeight: Dp) {
-    val stream = ui.selected
-    val drag = remember(stream) { DragState() }
-    val volume = ui.volume
-    val shown = volume.copy(index = drag.index ?: volume.index)
-    Column(
-        // More room above: the slider has no padding of its own, the buttons below do.
-        Modifier.width(72.dp).padding(top = 20.dp, bottom = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        StreamSlider(
-            stream = stream,
-            volume = volume,
-            drag = drag,
-            enabled = ui.enabled(stream),
-            onChange = { events.onVolumeChange(stream, it) },
-            modifier = Modifier.height(sliderHeight).width(56.dp),
-        )
-        MuteButton(ui, stream, shown.index == shown.min, events, MaterialTheme.colorScheme.primaryContainer)
-        IconButton(onClick = { onExpandedChange(true) }) {
-            Icon(painterResource(R.drawable.ic_tune), contentDescription = stringResource(R.string.panel_expand))
-        }
-    }
-}
+private val PANEL_PADDING = PaddingValues(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 20.dp)
 
 /** Under each slider: its mute or ringer button; one that is never silent has only its icon. */
 @Composable
-private fun MuteButton(ui: PanelUi, stream: AudioStream, atMinimum: Boolean, events: PanelEvents, container: Color = Color.Transparent) {
-    val content = if (container == Color.Transparent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer
+private fun MuteButton(ui: PanelUi, stream: AudioStream, atMinimum: Boolean, events: PanelEvents) {
     if (!stream.canMute(ui.volume(stream))) {
         // Not a button, so it must not look like one; the slider already names the stream.
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
@@ -163,16 +102,15 @@ private fun MuteButton(ui: PanelUi, stream: AudioStream, atMinimum: Boolean, eve
     val muted = atMinimum || stream == AudioStream.Ring && ui.ringer != RingerMode.Ring
     StreamIconButton(
         ui, stream, muted, events,
-        IconButtonDefaults.filledTonalIconButtonColors(containerColor = container, contentColor = content, disabledContainerColor = Color.Transparent),
+        IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.primary, disabledContainerColor = Color.Transparent),
     )
 }
 
 @Composable
-private fun ExpandedContent(
+private fun PanelContent(
     ui: PanelUi,
     actions: PanelActions,
     events: PanelEvents,
-    onExpandedChange: (Boolean) -> Unit,
     sliderHeight: Dp,
     wide: Boolean,
     position: PanelPosition,
@@ -224,23 +162,23 @@ private fun ExpandedContent(
                     }
                 }
                 AppSettingsButton(actions)
-                IconButton(onClick = { onExpandedChange(false) }) {
-                    // Points at the edge the panel sits on.
+                IconButton(onClick = actions::dismiss) {
+                    // Points at the edge the panel leaves by.
                     val chevron = if (position == PanelPosition.Left) R.drawable.ic_chevron_left else R.drawable.ic_chevron_right
-                    Icon(painterResource(chevron), contentDescription = stringResource(R.string.panel_collapse))
+                    Icon(painterResource(chevron), contentDescription = stringResource(R.string.panel_close))
                 }
             }
         }
     }
     if (wide) {
-        Row(modifier.padding(EXPANDED_PADDING), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        Row(modifier.padding(PANEL_PADDING), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             sliders(Modifier.width((ui.streams.size * 58).coerceAtLeast(248).dp))
             val room = (LocalConfiguration.current.screenHeightDp - 76).dp
             rest(Modifier.width(300.dp).heightIn(max = room).verticalScroll(rememberScrollState()))
         }
     } else {
         val screenWidth = LocalConfiguration.current.screenWidthDp
-        Column(modifier.width((screenWidth - 40).coerceAtMost(340).dp).padding(EXPANDED_PADDING), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier.width((screenWidth - 40).coerceAtMost(340).dp).padding(PANEL_PADDING), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             sliders(Modifier.fillMaxWidth())
             rest(Modifier.fillMaxWidth())
         }

@@ -343,18 +343,6 @@ class TileCycleTileTest {
         assertEquals("normal", settings.lastTileApply?.preset)
     }
 
-    @Test
-    fun withNoPresetATapOpensThePanel() {
-        settings.setTilePresets(emptySet())
-        val launch = slot<PendingIntent>()
-        service.onClick()
-        verify { service.startActivityAndCollapse(capture(launch)) }
-        assertEquals(null, shadowOf(launch.captured).savedIntent.getStringExtra(VolumeDialogActivity.EXTRA_PRESET))
-        assertTrue(AudioStream.entries.take(3).all { controller.volume(it).index == 0 })
-        service.updateTile()
-        verify { tile.activityLaunchForClick = match { it != null } }
-    }
-
     /** Nothing in the app can change ring then, so closing the shade would not help. */
     @Test
     fun doNotDisturbWithoutAccessLeavesTheShadeOpen() {

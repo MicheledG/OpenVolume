@@ -5,7 +5,6 @@ import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -49,11 +48,11 @@ import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
 /**
- * The Volume tile (see adr/0002-quick-settings-volume-dialog.md). Its subtitle shows the
- * preset in force, or the media volume, and the active output. A tap applies the next preset
- * with Quick Settings left open (see adr/0014-tile-tap-cycles-presets.md); with no preset
- * chosen for the tile it closes Quick Settings and opens the volume panel. It listens for
- * changes only between onStartListening and onStopListening.
+ * The Presets tile (see adr/0018-two-tiles.md). Its subtitle shows the preset in force, or the
+ * media volume, and the active output. A tap applies the next preset with Quick Settings left open
+ * (see adr/0014-tile-tap-cycles-presets.md). It listens for changes only between onStartListening
+ * and onStopListening. The class keeps the name it had as the only tile, because Quick Settings
+ * remembers a tile by it.
  */
 class VolumeTileService : TileService() {
     private val controller by lazy { VolumeController(this) }
@@ -191,15 +190,10 @@ class VolumeTileService : TileService() {
         main.postDelayed(refresh, 60)
     }
 
-    // With presets on the tile the tap comes here. Without them, from Android 14 the tile carries
-    // the activity's PendingIntent (see updateTile) and Quick Settings starts it without asking
-    // this service; this is the path before that.
     override fun onClick() {
         super.onClick()
         noteWait()
-        if (SettingsStore(this).tilePresets().isNotEmpty()) return cyclePreset()
-        Startup.tapped()
-        tryStartActivity(VolumeDialogActivity.intent(this))
+        cyclePreset()
     }
 
     /**
@@ -255,7 +249,7 @@ class VolumeTileService : TileService() {
         started = true
         try {
             getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, getString(R.string.tile_label), NotificationManager.IMPORTANCE_MIN),
+                NotificationChannel(CHANNEL, getString(R.string.tile_presets_label), NotificationManager.IMPORTANCE_MIN),
             )
             val notification = Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_volume).build()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -385,10 +379,8 @@ class VolumeTileService : TileService() {
         val preset = match?.let { getString(it.label) }
         // A small tile shows nothing but its icon and colour, so these two tell where the phone
         // is: a preset by its own icon, lit; a level set by hand, dim.
-        val cycles = settings.tilePresets().isNotEmpty()
-        val lit = if (cycles) match != null else percent > 0
         val look = Look(
-            label = getString(R.string.tile_label),
+            label = getString(R.string.tile_presets_label),
             subtitle = tileSubtitle(percent, output, preset),
             description = when {
                 preset != null && output != null -> getString(R.string.tile_description_preset_output, preset, percent, output)
@@ -396,10 +388,8 @@ class VolumeTileService : TileService() {
                 output != null -> getString(R.string.tile_description_output, percent, output)
                 else -> getString(R.string.tile_description, percent)
             },
-            state = if (lit) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE,
+            state = if (match != null) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE,
             icon = match?.icon ?: volumeIcon(percent),
-            // A tile with a PendingIntent never calls onClick.
-            launch = if (cycles || Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) null else activityPendingIntent(VolumeDialogActivity.intent(this)),
         )
         // Each update puts the tile last in line for a connection to Quick Settings (see nudge).
         if (look == tile.look()) return
@@ -408,18 +398,18 @@ class VolumeTileService : TileService() {
         tile.contentDescription = look.description
         tile.state = look.state
         tile.icon = Icon.createWithResource(this, look.icon)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) tile.activityLaunchForClick = look.launch
+        // Up to 0.15 this tile could open the panel, and one with a PendingIntent never calls onClick.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) tile.activityLaunchForClick = null
         tile.updateTile()
     }
 
-    /** What a tile shows and does. */
+    /** What a tile shows. */
     private data class Look(
         val label: String,
         val subtitle: String,
         val description: String,
         val state: Int,
         val icon: Int,
-        val launch: PendingIntent?,
     )
 
     /** What Quick Settings has now; null when this app did not draw it. */
@@ -431,8 +421,6 @@ class VolumeTileService : TileService() {
             description = contentDescription?.toString() ?: return null,
             state = state,
             icon = icon.resId,
-            // Before Android 14 a tap always comes to this service.
-            launch = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) activityLaunchForClick else null,
         )
     }
 

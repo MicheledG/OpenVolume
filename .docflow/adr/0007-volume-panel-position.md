@@ -23,11 +23,10 @@ it on the other edge. The owner asked for right, left and centre, and on
 ## Capability statement
 
 The volume panel is shown at the right or the left edge of the screen; the
-right edge is the default on every device. It is a compact vertical slider
-for the selected stream with a mute control and an expand control, and no
-number for the level anywhere; expanded it shows every stream as a vertical
-slider side by side, the presets, the output and the settings. It slides in
-from its edge on a spring, follows a predictive back gesture toward the edge,
+right edge is the default on every device. It shows every stream as a vertical
+slider side by side, the presets, the output and the settings, and no number for
+the level anywhere. It slides in from its edge on a spring, leaves by it with a
+swipe or its chevron, follows a predictive back gesture toward the edge,
 and closes by itself a few seconds after the last interaction. The choice of
 edge is made in a settings screen of the app.
 
@@ -36,7 +35,7 @@ edge is made in a settings screen of the app.
 - As a right-handed owner, I open the panel and the slider is under my thumb,
   next to the volume keys.
 - As a left-handed owner, I pick the left edge once and every panel opens there.
-- As an owner, I expand the panel to reach ring and alarm and the presets.
+- As an owner, I swipe the panel off its edge when I am done.
 
 ## Acceptance criteria
 
@@ -45,30 +44,28 @@ edge is made in a settings screen of the app.
    is Right.
 2. The panel window sits at that physical edge, vertically centred, with no
    dim.
-3. The collapsed panel shows the selected stream's vertical slider, a mute
-   control and an expand control drawn as sliders, since the panel grows
-   sideways; expanded it shows one vertical slider per stream, the presets,
-   the output and the actions, with a collapse chevron pointing at the panel's
-   edge. The expanded sliders are in the order chosen in
+3. The panel always shows one vertical slider per stream, the presets, the output
+   and the actions. The sliders are in the order chosen in
    adr/0015-order-of-the-volumes.md. Where the screen is too short for one
    above the other (landscape phones), the sliders stand beside the rest.
-4. The panel closes by itself after 3 s (6 s expanded, longer when an
-   accessibility service asks for more time) without interaction, except
-   while it is expanded and offers to add the tile, and while a screen reader is
-   on. A key press counts as interaction (tests).
+4. The panel closes by itself after 6 s (longer when an accessibility service asks
+   for more time) without interaction, except while it offers to add the tile, and
+   while a screen reader is on. A key press counts as interaction (tests).
 5. The panel enters from its edge on a spring and a predictive back gesture
    moves it toward that edge.
 6. A settings screen offers the two positions; a visible settings button in
-   the expanded panel opens it. The system's sound settings are a row of the
+   the panel opens it. The system's sound settings are a row of the
    settings screen. No gesture is hidden behind a control.
-7. Screenshots cover both edges, collapsed and expanded, in light, dark,
+7. Screenshots cover both edges, in light, dark,
    Italian, font scales 1.3 and 2.0, 360 dp, landscape and a tablet.
 8. Right and Left are physical edges, also with a right-to-left system
    language.
-9. Opened from the launcher, the panel is expanded; while the tile can be
-   added, it offers to add it.
-10. A long press on the tile opens the panel expanded (see
-    adr/0002-quick-settings-volume-dialog.md, criterion 2).
+9. Opened from the launcher, while the Volume tile can be added, the panel offers
+   to add it.
+10. A chevron that points at the edge, and a swipe toward the edge that starts
+    anywhere on the panel, slide the panel off that edge. It follows the finger;
+    let go before 30 % of its width without speed, it comes back. A sideways swipe
+    that starts on a slider changes no volume (tests).
 11. The inactive slider track, the preset buttons, the output row, the
     unselected toggles and the add-tile button are tints of the primary
     colour over their surface (24 % for the track, 12 % otherwise), never
@@ -80,13 +77,11 @@ edge is made in a settings screen of the app.
 13. The panel shows no number, tick or mark for the level; TalkBack reads it
     from the slider.
 14. A message over the panel does not change the panel's size, in any
-    position or font size (tests). Collapsing the panel drops it.
+    position or font size (tests).
 15. While Do Not Disturb keeps a volume out of reach, or after Android
-    refused silent, the expanded panel says so and offers the access setting.
-    The collapsed panel expands when the stream it shows is out of reach or
-    silent was refused (tests).
+    refused silent, the panel says so and offers the access setting (tests).
 16. A slider is at the finger's position from the start of a drag until the
-    finger lifts, however fast it moves (tests). No icon of the expanded
+    finger lifts, however fast it moves (tests). No icon of the
     panel is highlighted for being the last one touched.
 
 ## Out of scope
@@ -119,6 +114,7 @@ edge is made in a settings screen of the app.
 | 2026-12-23 | r8 | Claude (agent) | The centre position is removed at the owner's request of 2026-12-23: criteria 1, 2, 4 to 7, 12 and 13 reworded, 9 replaced (offering the tile, which the card did). Criterion 15: the edge panel says why a slider is off; only the card could. Design left to the agent; not reviewed by the owner. |
 | 2026-12-24 | r9 | Claude (agent) | Criterion 9: the icon always opens the whole panel. A slider follows the finger exactly, and the last stream touched is no longer highlighted. From a usability round; design left to the agent; not reviewed by the owner. |
 | 2026-12-26 | r10 | Claude (agent) | Criterion 4: moving through the panel with a screen reader or a keyboard did not count as interaction, and it closed. From a code review; not reviewed by the owner. |
+| 2026-12-28 | r11 | Claude (agent) | The owner asked on 2026-12-28 for a panel that is always complete, whose chevron takes it away instead of narrowing it, and that can be swiped: criteria 3, 4, 7, 9, 10, 14 and 15. The thresholds of the swipe are the agent's. |
 
 ## Approvals
 

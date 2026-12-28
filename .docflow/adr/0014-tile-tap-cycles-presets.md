@@ -26,23 +26,21 @@ carries an activity's `PendingIntent` never gets `onClick`.
 
 ## Capability statement
 
-A tap on the tile applies the next preset that takes part, in the order
+A tap on the Presets tile (adr/0018-two-tiles.md) applies the next preset that takes part, in the order
 Quiet, Normal, Loud, wrapping, and leaves Quick Settings open. The settings
-choose which presets take part; all three do by default, and with none a tap
-opens the panel.
+choose which presets take part, one at least; all three do by default.
 
 ## User stories / scenarios
 
 - As an owner, I swipe down and tap once to go from Normal to Loud, and stay
   in Quick Settings.
 - As an owner who only wants two of them, I leave the third out.
-- As an owner who wants the old tap, I leave all three out.
 
 ## Acceptance criteria
 
-1. With at least one preset taking part, the tile carries no activity
-   `PendingIntent` and a tap reaches the tile service; with none it carries
-   the panel's, and a tap behaves as before.
+1. The tile carries no activity `PendingIntent`, so a tap reaches the tile
+   service. The last preset that takes part cannot be left out; none, stored by
+   0.15 or earlier, reads as all three (tests).
 2. The preset applied is, in order: the one after the last applied, while the
    volumes are still what it left; else the one after the preset the volumes
    match; else, away from every preset, the last applied itself; else the
@@ -81,8 +79,8 @@ opens the panel.
 7. The settings show the three presets as independent toggles, each with its
    icon and name, once the tile is in Quick Settings or cannot be added from
    the app. No name is cut at 360 dp and font scale 2.0 in Italian (tests).
-8. A change of preset from the tile is felt as a click and a long press as a
-   stronger one, as touch feedback, so the phone's own setting applies.
+8. A change of preset from the tile is felt as a click, as touch feedback, so the
+   phone's own setting applies.
 9. The times of the last taps, of every call to Android over 30 ms, and of each
    connection to Quick Settings stay on the phone; a touch and hold on the
    version in the settings copies them.
@@ -136,6 +134,7 @@ opens the panel.
 | 2026-12-25 | r9 | Claude (agent) | Criterion 2: with headphones connected after a tap, the same steps are another volume; a tap could go on to a louder preset. |
 | 2026-12-26 | r10 | Claude (agent) | Criterion 2: undoing a save in the panel also takes back the last preset applied; a tap went on from the undone one. |
 | 2026-12-26 | r11 | Claude (agent) | Status Proposed → Accepted on the owner's acceptance, then → Implemented: the code had already shipped to main. This includes the bounded exception of criterion 10. |
+| 2026-12-28 | r12 | Claude (agent) | Criteria 1, 7 and 8: the tile has one job (ADR 0018), so one preset at least takes part and the long press is no longer the app's. |
 
 ## Approvals
 

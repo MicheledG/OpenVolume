@@ -81,16 +81,15 @@ class ScreenshotTest {
         name: String,
         dark: Boolean = false,
         right: Boolean = true,
-        expanded: Boolean = true,
         fontScale: Float = 1f,
         ui: PanelUi = media,
         width: Int = 411,
-        height: Int = if (!expanded) 520 else if (fontScale > 1.3f) 891 else 720,
+        height: Int = if (fontScale > 1.3f) 891 else 720,
         actions: PanelActions = NoActions,
     ) = shot(name, dark, fontScale, width = width, height = height) {
         Box(Modifier.fillMaxSize(), contentAlignment = if (right) Alignment.CenterEnd else Alignment.CenterStart) {
             EdgeVolumePanel(
-                ui, actions, expanded, {}, Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                ui, actions, Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 position = if (right) PanelPosition.Right else PanelPosition.Left,
             )
         }
@@ -105,20 +104,11 @@ class ScreenshotTest {
     private val silentRefused = ringVibrate.copy(silentRefused = true)
     private val inCall = PanelUi.of(AudioStream.Call, StreamVolume(3, 1, 5), Output(OutputKind.Bluetooth, "Headphones"))
 
-    @Test fun rightCollapsedLight() = edge("panel_right_collapsed_light", expanded = false)
-    @Test fun rightCollapsedDark() = edge("panel_right_collapsed_dark", dark = true, expanded = false)
-    @Test fun rightCollapsedFont13() = edge("panel_right_collapsed_font13", expanded = false, fontScale = 1.3f)
-    @Test fun rightCollapsedFont20() = edge("panel_right_collapsed_font20", expanded = false, fontScale = 2f)
-    @Test fun rightCollapsedVibrate() = edge("panel_right_collapsed_vibrate", dark = true, expanded = false, ui = ringVibrate)
-    @Test fun rightCollapsedCall() = edge("panel_right_collapsed_call", expanded = false, ui = inCall)
     @Test fun rightExpandedLight() = edge("panel_right_expanded_light", height = 620)
     @Test fun rightExpandedDark() = edge("panel_right_expanded_dark", dark = true)
     @Test fun rightExpandedFont13() = edge("panel_right_expanded_font13", fontScale = 1.3f)
     @Test fun rightExpandedFont20() = edge("panel_right_expanded_font20", fontScale = 2f)
     @Test fun rightExpandedDarkFont20() = edge("panel_right_expanded_dark_font20", dark = true, fontScale = 2f)
-    @Test fun leftCollapsedLight() = edge("panel_left_collapsed_light", right = false, expanded = false)
-    @Test fun leftCollapsedDark() = edge("panel_left_collapsed_dark", dark = true, right = false, expanded = false)
-    @Test fun leftCollapsedFont13() = edge("panel_left_collapsed_font13", right = false, expanded = false, fontScale = 1.3f)
     @Test fun leftExpandedLight() = edge("panel_left_expanded_light", right = false)
     @Test fun leftExpandedDark() = edge("panel_left_expanded_dark", dark = true, right = false)
 
@@ -158,16 +148,12 @@ class ScreenshotTest {
     fun tablet() = edge("panel_tablet", width = 800, height = 1280, ui = wired)
 
     @Test
-    @Config(sdk = [36], qualifiers = "w800dp-h1280dp-xhdpi")
-    fun tabletCollapsed() = edge("panel_tablet_collapsed", dark = true, expanded = false, width = 800, height = 1280)
-
-    @Test
     @Config(sdk = [36], qualifiers = "w1280dp-h800dp-land-xhdpi")
     fun tabletSettings() = shot("settings_tablet", dark = false, width = 1280, height = 800) {
         SettingsScreen(SettingsUi(PanelPosition.Right, true, true, false, "0.9.0"), object : SettingsActions {})
     }
 
-    private fun settings(name: String, dark: Boolean, fontScale: Float = 1f, ui: SettingsUi = SettingsUi(PanelPosition.Right, false, true, true, "0.9.0")) =
+    private fun settings(name: String, dark: Boolean, fontScale: Float = 1f, ui: SettingsUi = SettingsUi(PanelPosition.Right, false, true, true, "0.9.0", canAddPanelTile = true)) =
         shot(name, dark, fontScale, width = 411, height = 891) { SettingsScreen(ui, object : SettingsActions {}) }
 
     @Test fun settingsLight() = settings("settings_light", dark = false)
@@ -180,8 +166,6 @@ class ScreenshotTest {
     @Test @Config(sdk = [36], qualifiers = IT) fun itSilentRefused() = edge("it_panel_silent_refused_dark", dark = true, ui = silentRefused)
     @Test @Config(sdk = [36], qualifiers = IT) fun itSilentRefusedFont20() = edge("it_panel_silent_refused_font20", fontScale = 2f, ui = silentRefused)
     @Test @Config(sdk = [36], qualifiers = IT) fun itCall() = edge("it_panel_call", dark = true, ui = inCall)
-    @Test @Config(sdk = [36], qualifiers = IT) fun itCollapsed() = edge("it_panel_right_collapsed", expanded = false)
-    @Test @Config(sdk = [36], qualifiers = IT) fun itCollapsedFont20() = edge("it_panel_right_collapsed_font20", expanded = false, fontScale = 2f)
     @Test @Config(sdk = [36], qualifiers = IT) fun itExpanded() = edge("it_panel_right_expanded")
     @Test @Config(sdk = [36], qualifiers = IT) fun itExpandedDarkFont20() = edge("it_panel_right_expanded_dark_font20", dark = true, fontScale = 2f)
     @Test @Config(sdk = [36], qualifiers = IT) fun itSettings() = settings("it_settings", dark = false)
@@ -192,20 +176,19 @@ class ScreenshotTest {
     private fun orange(name: String, width: Int = 411, height: Int = 620, content: @Composable () -> Unit) =
         shot(name, dark = true, width = width, height = height) { MaterialTheme(colorScheme = OrangeWallpaper) { content() } }
 
-    private fun orangeEdge(name: String, expanded: Boolean) = orange(name) {
+    private fun orangeEdge(name: String) = orange(name) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-            EdgeVolumePanel(media, NoActions, expanded, {}, Modifier.padding(horizontal = 12.dp))
+            EdgeVolumePanel(media, NoActions, Modifier.padding(horizontal = 12.dp))
         }
     }
 
-    @Test fun orangeCompact() = orangeEdge("orange_panel_compact", expanded = false)
-    @Test fun orangeExpanded() = orangeEdge("orange_panel_expanded", expanded = true)
+    @Test fun orangeExpanded() = orangeEdge("orange_panel_expanded")
     @Test fun orangeSettings() = orange("orange_settings", height = 891) {
-        SettingsScreen(SettingsUi(PanelPosition.Right, false, true, true, "0.9.0"), object : SettingsActions {})
+        SettingsScreen(SettingsUi(PanelPosition.Right, false, true, true, "0.9.0", canAddPanelTile = true), object : SettingsActions {})
     }
     @Test fun orangeDnd() = orange("orange_panel_dnd_tile", height = 720) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-            EdgeVolumePanel(ringBlocked, offersTile, true, {}, Modifier.padding(horizontal = 12.dp))
+            EdgeVolumePanel(ringBlocked, offersTile, Modifier.padding(horizontal = 12.dp))
         }
     }
 
@@ -218,14 +201,14 @@ class ScreenshotTest {
     @Test fun presetSaved() = shot("panel_right_expanded_saved", dark = false, width = 411, height = 620) {
         val state = remember { saved() }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-            EdgeVolumePanel(media, NoActions, true, {}, Modifier.padding(horizontal = 12.dp), snackbar = state)
+            EdgeVolumePanel(media, NoActions, Modifier.padding(horizontal = 12.dp), snackbar = state)
         }
     }
 
     @Test fun presetSavedOnHeadphonesLargeFont() = shot("it_panel_360_saved_font20", dark = false, width = 360, height = 720, fontScale = 2f) {
         val state = remember { saved("Salvato in Normale, media per Cuffie del soggiorno WH-1000XM5") }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-            EdgeVolumePanel(media, NoActions, true, {}, Modifier.padding(horizontal = 12.dp), snackbar = state)
+            EdgeVolumePanel(media, NoActions, Modifier.padding(horizontal = 12.dp), snackbar = state)
         }
     }
 
@@ -256,7 +239,7 @@ class ScreenshotTest {
 
     // The whole settings screen, on a window tall enough to hold it.
     private fun tall(name: String, dark: Boolean, fontScale: Float = 1f, width: Int = 411) = shot(name, dark, fontScale, width = width, height = 1700) {
-        SettingsScreen(SettingsUi(PanelPosition.Right, false, true, true, "0.9.0"), object : SettingsActions {})
+        SettingsScreen(SettingsUi(PanelPosition.Right, false, true, true, "0.9.0", canAddPanelTile = true), object : SettingsActions {})
     }
 
     @Test @Config(sdk = [36], qualifiers = TALL) fun allSettingsLight() = tall("settings_all_light", dark = false)

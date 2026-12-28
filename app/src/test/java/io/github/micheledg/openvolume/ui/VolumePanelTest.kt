@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.micheledg.openvolume.ui
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,7 +57,7 @@ class VolumePanelTest {
             }
             val ui = PanelUi.of(AudioStream.Media, StreamVolume(index, 0, 15))
             OpenVolumeTheme(dynamic = false) {
-                EdgeVolumePanel(ui, NoActions, expanded = false, onExpandedChange = {}, events = events)
+                EdgeVolumePanel(ui, NoActions, events = events)
             }
         }
     }
@@ -119,12 +121,25 @@ class VolumePanelTest {
         stateOfSlider("100 percent")
     }
 
+    /** It swipes the panel away, which must not change a volume. */
+    @Test
+    fun aFingerThatLeavesTheSliderSidewaysSetsNothing() {
+        panel(start = 5)
+        compose.onNodeWithContentDescription("Media volume").performTouchInput {
+            down(percentOffset(0.5f, 0.1f))
+            repeat(10) { moveBy(Offset(20.dp.toPx(), 1f)) }
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(emptyList<Int>(), applied)
+    }
+
     @Test
     fun anEditedPresetOffersToSave() {
         val saved = mutableListOf<String>()
         compose.setContent {
             EdgeVolumePanel(
-                PanelUi.of(AudioStream.Media, StreamVolume(5, 0, 25)).copy(editedPreset = DEFAULT_PRESETS[1]), NoActions, true, {},
+                PanelUi.of(AudioStream.Media, StreamVolume(5, 0, 25)).copy(editedPreset = DEFAULT_PRESETS[1]), NoActions,
                 events = object : PanelEvents { override fun onSavePreset(preset: Preset) { saved += preset.id } },
             )
         }
@@ -144,7 +159,7 @@ class VolumePanelTest {
         compose.setContent {
             OpenVolumeTheme(dynamic = false) {
                 EdgeVolumePanel(
-                    PanelUi.of(AudioStream.Media, StreamVolume(4, 0, 15)), NoActions, expanded = false, onExpandedChange = {},
+                    PanelUi.of(AudioStream.Media, StreamVolume(4, 0, 15)), NoActions,
                     events = object : PanelEvents { override fun onToggleMute(stream: AudioStream) { toggled++ } },
                 )
             }

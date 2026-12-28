@@ -3,6 +3,7 @@ package io.github.micheledg.openvolume.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import androidx.annotation.StringRes
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import io.github.micheledg.openvolume.tile.TapLog
@@ -85,7 +86,8 @@ import io.github.micheledg.openvolume.audio.VolumeController
 import io.github.micheledg.openvolume.settings.PanelPosition
 import io.github.micheledg.openvolume.settings.SettingsStore
 import io.github.micheledg.openvolume.tile.VolumeTileService
-import io.github.micheledg.openvolume.tile.requestAddVolumeTile
+import io.github.micheledg.openvolume.tile.OwnTile
+import io.github.micheledg.openvolume.tile.requestAddTile
 import kotlinx.coroutines.launch
 
 /** What the settings screen shows that can change while it is away. */
@@ -100,6 +102,8 @@ data class SettingsUi(
     val tilePresets: Set<String> = DEFAULT_PRESETS.map { it.id }.toSet(),
     /** Quick Settings often answers the first tap on the tile late. */
     val tileWaits: Boolean = false,
+    /** The tile that opens the panel; [canAddTile] is the one of the presets. */
+    val canAddPanelTile: Boolean = false,
 )
 
 interface SettingsActions {
@@ -108,7 +112,7 @@ interface SettingsActions {
     fun setStreamOrder(order: List<AudioStream>) {}
     fun setTilePresets(presets: Set<String>) {}
     fun tryPanel() {}
-    fun addTile() {}
+    fun addTile(tile: OwnTile) {}
     fun openDndAccess() {}
     fun openSoundSettings() {}
     fun checkForUpdates() {}
@@ -171,6 +175,7 @@ class SettingsActivity : ComponentActivity() {
         streamOrder = settings.streamOrder(),
         tilePresets = settings.tilePresets(),
         tileWaits = settings.tileWaits,
+        canAddPanelTile = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !settings.panelTileAdded,
     )
 
     private val actions = object : SettingsActions {
@@ -194,8 +199,8 @@ class SettingsActivity : ComponentActivity() {
 
         override fun tryPanel() = startActivity(VolumeDialogActivity.intent(this@SettingsActivity))
 
-        override fun addTile() {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) requestAddVolumeTile(onAdded = { ui = read() })
+        override fun addTile(tile: OwnTile) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) requestAddTile(tile, onAdded = { ui = read() })
         }
 
         override fun openDndAccess() = startActivity(VolumeController.policyAccessIntent(this@SettingsActivity))
@@ -282,23 +287,21 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions) {
                 PositionRow(ui.position, actions, it)
                 StreamOrderRow(ui.streamOrder, actions::setStreamOrder, ListItemDefaults.segmentedShapes(1, 2), rowColors())
             }
-            // The tile: adding it, or once it is there what a tap on it does.
-            val late = ui.tileWaits && !ui.canAddTile && ui.tilePresets.isNotEmpty()
-            val tileRows = if (late) 3 else 2
-            Group(tileRows, width) { shapes ->
+            // The tiles: adding them, and once the one of the presets is there which it goes through.
+            val late = ui.tileWaits && !ui.canAddTile
+            val presetsRow = if (ui.canAddPanelTile) 1 else 0
+            val tileRows = presetsRow + if (late) 3 else 2
+            Group(tileRows, width) { first ->
+                if (ui.canAddPanelTile) AddTileRow(R.string.settings_panel_tile, { actions.addTile(OwnTile.Panel) }, first)
+                val shapes = ListItemDefaults.segmentedShapes(presetsRow, tileRows)
                 if (ui.canAddTile) {
-                    SegmentedListItem(
-                        onClick = actions::addTile,
-                        shapes = shapes,
-                        colors = rowColors(),
-                        trailingContent = { Text(stringResource(R.string.settings_add), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) },
-                    ) { Text(stringResource(R.string.settings_tile)) }
+                    AddTileRow(R.string.settings_presets_tile, { actions.addTile(OwnTile.Presets) }, shapes)
                 } else {
                     TilePresetsRow(ui.tilePresets, actions, shapes)
                 }
                 if (late) {
                     SegmentedListItem(
-                        shapes = ListItemDefaults.segmentedShapes(1, tileRows),
+                        shapes = ListItemDefaults.segmentedShapes(tileRows - 2, tileRows),
                         colors = rowColors(),
                         supportingContent = { Text(stringResource(R.string.tile_late_fix)) },
                     ) { Text(stringResource(R.string.tile_late)) }
@@ -332,6 +335,17 @@ fun SettingsScreen(ui: SettingsUi, actions: SettingsActions) {
             Group(1, width) { VersionRow(ui.version, ui.update, actions, it) }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AddTileRow(@StringRes name: Int, onAdd: () -> Unit, shapes: androidx.compose.material3.ListItemShapes) {
+    SegmentedListItem(
+        onClick = onAdd,
+        shapes = shapes,
+        colors = rowColors(),
+        trailingContent = { Text(stringResource(R.string.settings_add), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) },
+    ) { Text(stringResource(name)) }
 }
 
 /** One group of segmented rows; [content] gets the shapes of the first of [count] rows. */
@@ -407,7 +421,7 @@ internal val CHOICE_GAP = 4.dp
 private fun TilePresetsRow(chosen: Set<String>, actions: SettingsActions, shapes: androidx.compose.material3.ListItemShapes) {
     SegmentedListItem(shapes = shapes, colors = rowColors()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.settings_tile_presets))
+            Text(stringResource(R.string.settings_presets_tile))
             // Each preset with the icon the tile shows for it.
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val names = DEFAULT_PRESETS.map { stringResource(it.label) }
@@ -418,7 +432,8 @@ private fun TilePresetsRow(chosen: Set<String>, actions: SettingsActions, shapes
                     DEFAULT_PRESETS.forEachIndexed { i, preset ->
                         ChoiceButton(
                             checked = preset.id in chosen,
-                            onCheckedChange = { on -> actions.setTilePresets(if (on) chosen + preset.id else chosen - preset.id) },
+                            // One stays: the tile has nothing to do without.
+                            onCheckedChange = { on -> (if (on) chosen + preset.id else chosen - preset.id).takeIf { it.isNotEmpty() }?.let(actions::setTilePresets) },
                             modifier = Modifier.weight(1f).heightIn(min = 64.dp),
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
