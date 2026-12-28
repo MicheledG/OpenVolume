@@ -35,13 +35,12 @@ let the user drag them into the order the panel then uses.
    stored on the phone. A vertical drag still scrolls the screen.
 2. Each volume in the row offers the accessibility actions "Move left" and
    "Move right" where they apply, and says its position.
-3. The expanded panel shows the streams left to right in that order. The
-   collapsed panel still opens on media.
+3. The panel shows the streams left to right in that order.
 4. The call volume is not in the setting; during a call it is first, or last
    with the panel at the right edge.
 5. A stored order with unknown, repeated or missing names still gives each
    of the four volumes once; without a stored order media is next to
-   the edge the panel is at, where the collapsed panel shows it (tests).
+   the edge the panel is at (tests).
    When the position changes from one edge to the other, a stored order is
    reversed, as the panel mirrors: what was next to the edge stays next to it.
    Choosing the current edge again changes nothing (tests).
@@ -75,6 +74,7 @@ let the user drag them into the order the panel then uses.
 | 2026-12-24 | r4 | Claude (agent) | Editorial: the tiles in the settings carry a drag handle. |
 | 2026-12-25 | r5 | Claude (agent) | Criterion 6: a list in large text, where the names stayed small. |
 | 2026-12-26 | r6 | Claude (agent) | Status Proposed → Accepted on the owner's acceptance, then → Implemented: the code had already shipped to main. |
+| 2026-12-28 | r7 | Claude (agent) | Criterion 3: the collapsed form is gone (ADR 0018). |
 
 ## Approvals
 

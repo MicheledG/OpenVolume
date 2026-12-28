@@ -56,7 +56,7 @@ keys change the stream it shows. Volume per output device is left to Android.
 4. Touching and holding a preset replaces its levels with the current media,
    ring and notification volumes, and silent when the phone is silent, saved on the phone, with a haptic and a
    short confirmation. Once the volumes have moved away from the last preset
-   picked, the expanded panel also shows a "Save to" button for it, with the
+   picked, the panel also shows a "Save to" button for it, with the
    same effect.
 5. When Do Not Disturb stops a preset from changing ring or notification, the
    other streams still change and the dialog shows the access prompt.
@@ -99,6 +99,7 @@ keys change the stream it shows. Volume per output device is left to Android.
 | 2026-12-23 | r7 | Claude (agent) | Criterion 2: media apart on headphones. Criterion 4: a preset saved in silent goes back to silent, not to vibrate. |
 | 2026-12-24 | r8 | Claude (agent) | Criterion 4: a visible button to save, because a usability round found the long press undiscoverable. Design left to the agent; not reviewed by the owner. |
 | 2026-12-25 | r9 | Claude (agent) | Criterion 6: an alarm that still sounds at its minimum was shown as muted. Not reviewed by the owner. |
+| 2026-12-28 | r10 | Claude (agent) | Editorial: the panel has one form (ADR 0018). |
 
 ## Approvals
 

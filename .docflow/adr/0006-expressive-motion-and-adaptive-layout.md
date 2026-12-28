@@ -27,7 +27,7 @@ The volume panel moves with the expressive motion scheme of the theme: it
 slides in from its edge on a spring, follows a predictive back gesture toward
 the edge, springs the sliders to levels set elsewhere, and expands or
 collapses the Do Not Disturb card. Where the screen is too short for the
-sliders above the rest (a phone held sideways), the expanded panel lays out in
+sliders above the rest (a phone held sideways), the panel lays out in
 two columns: sliders on one side; presets, notice, output and actions on the
 other.
 
@@ -36,7 +36,7 @@ other.
 - As a Pixel owner, I tap Loud and watch the sliders glide to the new levels.
 - As a Pixel owner, I start a back swipe, see the panel move, and change my
   mind without it closing.
-- As a Pixel owner with the phone sideways, I expand the panel and reach every
+- As a Pixel owner with the phone sideways, I open the panel and reach every
   control.
 
 ## Acceptance criteria
@@ -47,9 +47,9 @@ other.
 3. A level change that does not come from the user's finger moves the
    slider with a spring; a drag still sets every step on the way and
    reaches both ends (the drag tests keep passing).
-4. The Do Not Disturb card enters and leaves with expand and fade, and the
-   panel cross-fades between its collapsed and expanded forms.
-5. Below 560 dp of screen height and from 600 dp of width the expanded panel
+4. The Do Not Disturb card enters and leaves with expand and fade. The
+   panel has one form (ADR 0018), so nothing else changes size.
+5. Below 560 dp of screen height and from 600 dp of width the panel
    shows two columns; the column without sliders scrolls when it must.
 
 ## Out of scope
@@ -76,6 +76,7 @@ other.
 | 2026-12-08 | r2 | Claude (agent) | Status Proposed → Accepted on the owner's acceptance. |
 | 2026-12-09 | r3 | Claude (agent) | Status Accepted → Implemented: its work item shipped to main. |
 | 2026-12-23 | r4 | Claude (agent) | The centred card is gone, at the owner's request of 2026-12-23 (adr/0007-volume-panel-position.md): motion and the two columns now describe the edge panel. |
+| 2026-12-28 | r5 | Claude (agent) | Criterion 4: the collapsed form is gone (ADR 0018). |
 
 ## Approvals
 
