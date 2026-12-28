@@ -21,4 +21,4 @@ Generated from each ADR's metadata block — do not edit by hand.
 | [0015](adr/0015-order-of-the-volumes.md) | The user orders the volumes | Implemented | 2026-12-23 | 0007, 0012 |
 | [0016](adr/0016-presets-on-headphones.md) | Presets have their own media level on headphones | Implemented | 2026-12-23 | 0004, 0014 |
 | [0017](adr/0017-settings-follow-to-a-new-phone.md) | Settings follow to a new phone, never to the cloud | Implemented | 2026-12-25 | 0004, 0007, 0015 |
-| [0018](adr/0018-two-tiles.md) | Two tiles, one for the panel and one for the presets | Accepted | 2026-12-28 | 0002, 0007, 0014 |
+| [0018](adr/0018-two-tiles.md) | Two tiles, one for the panel and one for the presets | Implemented | 2026-12-28 | 0002, 0007, 0014 |

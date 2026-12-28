@@ -1,7 +1,7 @@
 ---
 adr: 0018
 title: Two tiles, one for the panel and one for the presets
-status: Accepted
+status: Implemented
 date: 2026-12-28
 owner: Michele Di Girolamo
 supersedes:
@@ -72,6 +72,7 @@ goes through the presets. A long press on either opens the app's settings.
 | Date | Revision | Author | Change |
 |------|----------|--------|--------|
 | 2026-12-28 | r1 | Claude (agent) | Initial draft from the owner's request. Accepted as requested; the names, the active tile and criteria 5 and 6 are the agent's and not reviewed by the owner. |
+| 2026-12-28 | r2 | Claude (agent) | Status Accepted → Implemented: plan item 0017 shipped to main. |
 
 ## Approvals
 
