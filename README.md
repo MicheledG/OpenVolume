@@ -56,9 +56,8 @@ is not one of the three.
 Made for a Pixel on Android 16 and later; it runs on Android 12 and later.
 
 <p>
-  <img src="docs/screenshots/panel-right.png" width="120" alt="The volume panel at the right edge, collapsed">
-  <img src="docs/screenshots/panel-right-expanded.png" width="240" alt="The right-edge panel expanded: every stream, presets and output">
-  <img src="docs/screenshots/panel-left.png" width="120" alt="The volume panel at the left edge, in dark mode">
+  <img src="docs/screenshots/panel-right.png" width="240" alt="The panel at the right edge: every volume, the presets and the output">
+  <img src="docs/screenshots/panel-left.png" width="240" alt="The volume panel at the left edge, in dark mode">
   <img src="docs/screenshots/output-switcher.png" width="240" alt="Android's output switcher opened from the panel">
   <img src="docs/screenshots/do-not-disturb.png" width="240" alt="Ring volume during Do Not Disturb, asking for access">
 </p>
