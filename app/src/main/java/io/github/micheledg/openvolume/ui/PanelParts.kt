@@ -358,34 +358,42 @@ fun StreamSlider(
         contentDescription = label
         stateDescription = state
     }
-    VerticalSlider(
-        state = slider,
-        onValueChange = onValueChange,
-        onValueChangeFinished = onFinished,
-        enabled = enabled,
-        // Louder at the top, as on every volume panel (the default puts the minimum there).
-        topToBottom = false,
-        interactionSource = interaction,
-        modifier = modifier.then(semantic).followFinger(
+    Box(modifier, propagateMinConstraints = true) {
+        VerticalSlider(
+            state = slider,
+            onValueChange = onValueChange,
+            onValueChangeFinished = onFinished,
             enabled = enabled,
-            interaction = interaction,
-            thumb = SLIDER_THUMB.height,
-            onFraction = { f -> onValueChange(latestVolume.min + f * (latestVolume.max - latestVolume.min)) },
-            onEnd = onFinished,
-        ),
-        thumb = { SliderDefaults.Thumb(interactionSource = interaction, enabled = enabled, thumbSize = SLIDER_THUMB) },
-        track = { s ->
-            SliderDefaults.Track(
-                sliderState = s,
-                enabled = enabled,
-                colors = colors,
-                modifier = Modifier.width(40.dp),
-                drawStopIndicator = null,
-                drawTick = { _, _ -> },
-                trackInsideCornerSize = 4.dp,
+            // Louder at the top, as on every volume panel (the default puts the minimum there).
+            topToBottom = false,
+            interactionSource = interaction,
+            modifier = semantic,
+            thumb = { SliderDefaults.Thumb(interactionSource = interaction, enabled = enabled, thumbSize = SLIDER_THUMB) },
+            track = { s ->
+                SliderDefaults.Track(
+                    sliderState = s,
+                    enabled = enabled,
+                    colors = colors,
+                    modifier = Modifier.width(40.dp),
+                    drawStopIndicator = null,
+                    drawTick = { _, _ -> },
+                    trackInsideCornerSize = 4.dp,
+                )
+            },
+        )
+        // Over the slider and not around it: a swipe that is not quite level would still reach the
+        // slider's own drag, which takes it before the panel can.
+        if (enabled) {
+            Box(
+                Modifier.matchParentSize().followFinger(
+                    interaction = interaction,
+                    thumb = SLIDER_THUMB.height,
+                    onFraction = { f -> onValueChange(latestVolume.min + f * (latestVolume.max - latestVolume.min)) },
+                    onEnd = onFinished,
+                ),
             )
-        },
-    )
+        }
+    }
 }
 
 private val SLIDER_THUMB = DpSize(52.dp, 4.dp)
@@ -397,7 +405,6 @@ private val SLIDER_THUMB = DpSize(52.dp, 4.dp)
  * finger that leaves sideways swipes the panel away and sets nothing.
  */
 private fun Modifier.followFinger(
-    enabled: Boolean,
     interaction: MutableInteractionSource,
     thumb: Dp,
     onFraction: (Float) -> Unit,
@@ -405,12 +412,11 @@ private fun Modifier.followFinger(
 ): Modifier = composed {
     val move by rememberUpdatedState(onFraction)
     val end by rememberUpdatedState(onEnd)
-    if (!enabled) return@composed Modifier
     pointerInput(interaction) {
         val half = thumb.toPx() / 2
         fun follow(y: Float) = move((1f - (y - half) / (size.height - 2 * half)).coerceIn(0f, 1f))
         awaitEachGesture {
-            // Before the slider sees them: what is consumed here it leaves alone.
+            // Before the panel sees them: what is consumed here does not swipe it.
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             down.consume()
             val press = PressInteraction.Press(down.position)

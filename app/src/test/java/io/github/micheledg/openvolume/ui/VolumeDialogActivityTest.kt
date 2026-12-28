@@ -83,12 +83,12 @@ class VolumeDialogActivityTest {
     }
 
     /** Swipes the panel by [dp], to the right when positive, starting on the media slider. */
-    private fun swipePanel(dp: Int, millisPerStep: Long = 16) {
+    private fun swipePanel(dp: Int, millisPerStep: Long = 16, down: Int = 0) {
         // The panel waits up to 400 ms on this clock to come in; before that a finger finds nothing.
         compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithContentDescription("Media volume").performTouchInput {
             down(center)
-            repeat(10) { moveBy(Offset((dp / 10).dp.toPx(), 0f), millisPerStep) }
+            repeat(10) { moveBy(Offset((dp / 10).dp.toPx(), (down / 10).dp.toPx()), millisPerStep) }
             // Held still, so that only the distance counts.
             if (millisPerStep > 50) repeat(3) { moveBy(Offset.Zero, 100) }
             up()
@@ -112,6 +112,18 @@ class VolumeDialogActivityTest {
         swipePanel(200)
         assertFalse(isShowing())
         assertEquals(before, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+    }
+
+    /** Past 30 degrees the slider under the finger would take a fast swipe for its own. */
+    @Test
+    fun aSlantedSwipeTakesThePanelAwayAndChangesNoVolume() {
+        val audio = context.getSystemService(AudioManager::class.java)
+        val before = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        controller(tap).setup()
+        settle()
+        swipePanel(250, down = 190)
+        assertEquals(before, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+        assertFalse(isShowing())
     }
 
     @Test

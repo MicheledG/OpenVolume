@@ -86,7 +86,7 @@ public APIs only, no background work).
   reads every change back from AudioManager. The tile refreshes on start,
   on system volume changes and once after 400 ms; the dialog consumes the
   volume keys itself. `ui/Startup.kt` prewarms while Quick Settings is
-  visible and logs "tile tap to dialog: N ms" (logcat tag OpenVolume, before
+  visible, when the Presets tile is there, and logs "tile tap to dialog: N ms" (logcat tag OpenVolume, before
   Android 14 only: later the tap does not reach the service);
   `reportFullyDrawn` gives the system's own number.
 
