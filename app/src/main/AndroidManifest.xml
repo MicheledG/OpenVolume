@@ -35,17 +35,20 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
-            </intent-filter>
         </activity>
 
         <activity
             android:name=".ui.SettingsActivity"
-            android:exported="false"
+            android:exported="true"
             android:excludeFromRecents="true"
             android:label="@string/app_settings"
-            android:theme="@style/Theme.OpenVolume.Settings" />
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.OpenVolume.Settings">
+            <!-- A long press on either tile. -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
+        </activity>
 
         <receiver
             android:name=".update.InstallStatusReceiver"
@@ -63,12 +66,34 @@
                 android:resource="@xml/widget_volume_info" />
         </receiver>
 
+        <!-- Opens the panel. Active: Quick Settings shows it without connecting to it (adr/0018). -->
+        <service
+            android:name=".tile.PanelTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_volume"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="true" />
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="false" />
+            <meta-data
+                android:name="android.service.quicksettings.TILE_CATEGORY"
+                android:value="android.service.quicksettings.CATEGORY_UTILITIES" />
+        </service>
+
+        <!-- Goes through the presets; the name is the one Quick Settings remembers from when it was the only tile. -->
         <service
             android:name=".tile.VolumeTileService"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:icon="@drawable/ic_volume"
-            android:label="@string/tile_label"
+            android:icon="@drawable/ic_preset_normal"
+            android:label="@string/tile_presets_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

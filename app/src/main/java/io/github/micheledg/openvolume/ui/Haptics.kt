@@ -14,8 +14,6 @@ import android.os.VibratorManager
 internal object Haptics {
     fun tap(context: Context) = play(context, VibrationEffect.EFFECT_CLICK)
 
-    fun longPress(context: Context) = play(context, VibrationEffect.EFFECT_HEAVY_CLICK)
-
     private fun play(context: Context, effect: Int) {
         val vibrator = context.getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return
         if (!vibrator.hasVibrator()) return

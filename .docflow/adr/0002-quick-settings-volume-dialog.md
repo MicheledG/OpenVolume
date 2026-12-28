@@ -40,10 +40,9 @@ not on screen.
 
 ## Capability statement
 
-OpenVolume provides a Quick Settings tile that shows the media volume and
-the active audio output. A tap closes Quick Settings and opens the volume
-dialog over the current screen; a long press opens it expanded. The
-dialog changes the media volume by default and, expanded, the ring,
+OpenVolume provides a Quick Settings tile that opens the volume dialog over the
+current screen, and closes Quick Settings
+(adr/0018-two-tiles.md). The dialog changes the media, ring,
 notification and alarm volumes; it ticks with haptic feedback at each step,
 uses the wallpaper's dynamic colours and Material 3 Expressive components,
 and has an output row that opens the system output switcher through the
@@ -59,7 +58,7 @@ closed.
   set the media volume, without touching the volume keys.
 - As a Pixel owner, I read the current volume and the output (speaker,
   headphones) on the tile before I tap it.
-- As a Pixel owner, I expand the panel and set the ring, notification or
+- As a Pixel owner, I open the panel and set the ring, notification or
   alarm volume.
 - As a Pixel owner, I tap "Output" in the dialog and pick my headphones in
   the system's switcher.
@@ -68,20 +67,17 @@ closed.
 
 ## Acceptance criteria
 
-1. With no preset on the tile (adr/0014-tile-tap-cycles-presets.md), tapping
-   the tile closes Quick Settings and opens the volume dialog in a
+1. Tapping the Volume tile closes Quick Settings and opens the volume dialog in a
    translucent activity, on every supported version. On Android 14 and later
    the tile carries the activity's `PendingIntent`
    (`Tile.setActivityLaunchForClick`), so Quick Settings starts it without
    asking the tile service; before that, and if a click still reaches the
    service, the service starts it (`startActivityAndCollapse`). A locked
    phone asks to be unlocked first.
-2. Long-pressing the tile (`ACTION_QS_TILE_PREFERENCES`) opens the dialog
-   with the panel already expanded, also when the dialog is already open.
-   The expanded state survives recreation.
-3. The dialog opens on the media stream; the expanded panel has a slider
-   for ring, notification and alarm too. Each slider covers the stream's full range from
-   `getStreamMinVolume` to `getStreamMaxVolume`, one step per volume index.
+2. Replaced by adr/0018-two-tiles.md, criterion 4: a long press opens the settings.
+3. The dialog has a slider for media, ring, notification and alarm. Each covers
+   the stream's full range from `getStreamMinVolume` to `getStreamMaxVolume`, one
+   step per volume index. The volume keys move media until another is touched.
 4. Each step change while dragging produces one haptic tick; setting the
    volume does not show the system volume panel.
 5. The dialog follows the wallpaper's dynamic colours on Android 12 and
@@ -89,11 +85,11 @@ closed.
 6. The whole output row opens the system output switcher through
    `MediaRouter2` / `SystemOutputSwitcherDialogController`; no
    SystemUI-private intent or broadcast is sent by OpenVolume's code.
-7. The tile's subtitle shows the preset the volumes match, else the media
+7. The Presets tile's subtitle shows the preset the volumes match, else the media
    volume as a percentage, and the name of the active output, refreshed
    whenever the shade is opened and while it stays open.
 8. With Do Not Disturb on and no notification policy access, the ring and
-   notification sliders are disabled and the expanded panel offers a button to
+   notification sliders are disabled and the panel offers a button to
    the access setting (adr/0007-volume-panel-position.md, criterion 15); no `SecurityException` reaches the user.
 9. No service, receiver, job, alarm or wakelock is active while the shade
    and the dialog are closed: receivers and callbacks are registered only
@@ -136,6 +132,7 @@ closed.
 | 2026-12-22 | r6 | Claude (agent) | Criteria 1, 2 and 10. The owner asked in his field report of 2026-12-22 that a tap close the shade at once and open the volume control, and a long press open it expanded. The dialog over the shade on Android 12 to 15 (`showDialog`) is gone, so those versions behave like 16 and a locked phone needs unlocking. Design left to the agent; not reviewed by the owner. |
 | 2026-12-23 | r7 | Claude (agent) | Criteria 1 and 7: with presets on the tile a tap changes preset and the subtitle names it (ADR 0014), as the owner asked on 2026-12-23. |
 | 2026-12-23 | r8 | Claude (agent) | Criteria 2, 3 and 8: the centred card is gone, at the owner's request of 2026-12-23; the expanded panel holds what it did. |
+| 2026-12-28 | r9 | Claude (agent) | Criteria 1 to 3 and 7: two tiles (ADR 0018), and a panel that is always complete, as the owner asked on 2026-12-28. |
 
 ## Approvals
 

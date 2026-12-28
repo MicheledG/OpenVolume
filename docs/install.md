@@ -5,11 +5,10 @@
 1. Download `OpenVolume-X.Y.Z.apk` from the latest "OpenVolume for Android"
    release on GitHub, on the phone.
 2. Open it. The first time, allow your browser to install unknown apps.
-3. Add the tile: swipe down twice, tap the pencil, and drag **Volume** into
-   the active tiles. Opening OpenVolume from the launcher also offers to add
-   it.
-4. Tap the tile to open the volume panel; long-press it to open the panel
-   expanded.
+3. Add the tiles: swipe down twice, tap the pencil, and drag **Volume** and
+   **Presets** into the active tiles. The app's settings offer to add them too.
+4. Tap Volume to open the volume panel, and Presets to change preset; long-press
+   either for the settings.
 5. Optional: add the widget (touch and hold the home screen → Widgets →
    OpenVolume) for the presets and the output switcher, or touch and hold
    the app icon for the same shortcuts.

@@ -89,7 +89,8 @@ class SettingsStoreTest {
         store.lastTileApply = apply
         val again = SettingsStore(context)
         assertEquals(DEFAULT_STREAM_ORDER.reversed(), again.streamOrder())
-        assertEquals(emptySet<String>(), again.tilePresets())
+        // None, which up to 0.15 opened the panel, reads as all.
+        assertEquals(setOf("quiet", "normal", "loud"), again.tilePresets())
         assertEquals(apply, again.lastTileApply)
 
         store.setTilePresets(setOf("loud", "gone"))

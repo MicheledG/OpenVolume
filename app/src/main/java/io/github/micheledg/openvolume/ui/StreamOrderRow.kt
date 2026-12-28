@@ -91,7 +91,7 @@ internal fun sharedStyle(names: List<String>, room: Dp, style: TextStyle): TextS
 }
 
 /**
- * The volumes side by side as in the expanded panel, put in order by dragging one sideways, or
+ * The volumes side by side as in the panel, put in order by dragging one sideways, or
  * with the accessibility actions "Move left" and "Move right"; a list in large text (see adr/0015-order-of-the-volumes.md).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

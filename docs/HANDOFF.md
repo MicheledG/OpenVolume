@@ -8,13 +8,13 @@ public APIs only, no background work).
 
 ## Current state
 
-- **Released:** 0.14.0, tag `android-v0.14.0`, with `OpenVolume-0.14.0.apk` and
+- **Released:** 0.16.0, tag `android-v0.16.0`, with `OpenVolume-0.16.0.apk` and
   its `.sha256`: https://github.com/MicheledG/OpenVolume/releases
   (signer `CN=OpenVolume`). 0.2.0 brought the edge panels, 0.3.0 the settings
   screen, 0.4.0 Italian, the ringer mode and the call volume, 0.5.0 the fast
   tap, the expanded long press and readable colours.
-- **Built and shipped:** the Volume tile (subtitle with the preset or the media %
-  and the active output), the volume dialog (media, ring, notification and alarm,
+- **Built and shipped:** the Presets tile (subtitle with the preset or the media %
+  and the active output), the Volume tile, the volume dialog (media, ring, notification and alarm,
   haptic ticks, dynamic colours, mute), the Quiet/Normal/Loud presets that
   the user can overwrite, the volume keys driving the selected stream, the
   output switcher through `MediaRouter2`, the Do Not Disturb access prompt,
@@ -70,11 +70,17 @@ public APIs only, no background work).
 - **0.15.1:** fixes from a code review, listed in
   `.docflow/plan/done/2026-12-26-review-fixes.md`. The owner accepted ADRs 0010 to
   0017 on 2026-12-26.
+- **0.16.0:** two tiles (ADR 0018). `tile/PanelTileService.kt` is Volume: it only
+  opens the panel, and as an active tile SystemUI shows it without a connection.
+  `tile/VolumeTileService.kt` is Presets: it only goes through the presets, and
+  keeps its class name so that a tile already in place stays there. A long press
+  on either opens the settings. The panel is always complete; its chevron and a
+  sideways swipe send it off by its edge.
 - **Pending:** the owner's field check on a real Pixel, plan item 0003, which now
-  holds every real-phone check of the versions up to 0.15.1.
+  holds every real-phone check of the versions up to 0.16.0.
 - The 0.2 sweep (pull request on branch `feat/quality-sweep-edge-panels`,
   ADRs 0007-0009): the panel appears at the right edge (default) or the left
-  edge (setting in `SettingsActivity`, reached by the gear in the expanded
+  edge (setting in `SettingsActivity`, reached by the gear in the
   panel); `ui/EdgePanel.kt` is the panel, `ui/PanelParts.kt` its pieces,
   `ui/VolumeDialogContent.kt` binds them to `audio/VolumeModel.kt`, which
   reads every change back from AudioManager. The tile refreshes on start,
@@ -119,7 +125,8 @@ pull request and on `main` (`.github/workflows/ci.yml`); screenshots land in
 `app/build/outputs/roborazzi/`. The debug build's package is
 `io.github.micheledg.openvolume.debug`, so it installs next to a release.
 
-On an emulator, add and tap the tile without touching Quick Settings:
+On an emulator, add and tap a tile without touching Quick Settings (Presets
+here; Volume is `PanelTileService`):
 
 ```sh
 adb shell cmd statusbar add-tile io.github.micheledg.openvolume.debug/io.github.micheledg.openvolume.tile.VolumeTileService
@@ -221,24 +228,24 @@ Android platform limits found so far, and how the app deals with them:
 2. Open it and allow the browser to install unknown apps the first time.
    Updates install over the previous release; with a computer,
    `adb install -r OpenVolume-X.Y.Z.apk` does the same.
-3. Add the **Volume** tile: swipe down twice, tap the pencil, drag Volume
-   into the active tiles.
+3. Add the **Volume** and **Presets** tiles: swipe down twice, tap the pencil,
+   drag them into the active tiles.
 
 Then check, and report each item as working or failed:
 
-- The tile subtitle shows the preset, or the media %, and the active output.
-- Tapping the tile applies Quiet, Normal and Loud in turn with Quick Settings
-  left open; say if the shade closes instead. Long-pressing the tile opens the
-  edge panel expanded.
-- With no preset chosen in the settings, a tap closes the shade and opens the
-  panel.
+- The Presets subtitle shows the preset, or the media %, and the active output.
+- Tapping Presets applies Quiet, Normal and Loud in turn with Quick Settings
+  left open; say if the shade closes instead.
+- Tapping Volume closes the shade and opens the panel. Its chevron and a swipe
+  towards the edge send it away.
+- Long-pressing either tile opens the settings.
 - The order dragged in the settings is the order in the panel.
 - Dragging the slider changes the volume and a haptic tick is felt at each
   step.
 - **Output** opens Android's output switcher; switching to Bluetooth
   headphones moves the sound, and the tile subtitle then names them.
 - With Do Not Disturb on and OpenVolume not yet granted Do Not Disturb
-  access, the expanded panel disables the ring and notification sliders and
+  access, the panel disables the ring and notification sliders and
   offers a button to the access setting; once access is granted, they work.
 - Presets, the speaker-icon mute, the volume keys while the dialog is open,
   the widget and the app-icon shortcuts behave as `README.md` describes.

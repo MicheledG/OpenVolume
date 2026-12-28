@@ -40,11 +40,11 @@ import io.github.micheledg.openvolume.audio.RingerMode
 import io.github.micheledg.openvolume.audio.StreamVolume
 import io.github.micheledg.openvolume.settings.PanelPosition
 import io.github.micheledg.openvolume.settings.SettingsStore
+import io.github.micheledg.openvolume.tile.OwnTile
 import io.github.micheledg.openvolume.update.Failure
 import io.github.micheledg.openvolume.update.UpdateState
 import org.robolectric.Robolectric
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -61,12 +61,13 @@ class SettingsAndAccessibilityTest {
 
     private var appSettingsOpened = 0
     private var accessAsked = 0
+    private var dismissed = 0
     private var switcherOpened = 0
 
     private val actions = object : PanelActions {
         override fun openOutputSwitcher() { switcherOpened++ }
         override fun openPolicyAccess() { accessAsked++ }
-        override fun dismiss() = Unit
+        override fun dismiss() { dismissed++ }
         override fun openAppSettings() { appSettingsOpened++ }
     }
 
@@ -75,7 +76,7 @@ class SettingsAndAccessibilityTest {
     private fun show(content: @Composable () -> Unit) = compose.setContent { OpenVolumeTheme(dynamic = false) { content() } }
 
     @Composable
-    private fun expandedPanel(ui: PanelUi) = EdgeVolumePanel(ui, actions, expanded = true, onExpandedChange = {})
+    private fun panel(ui: PanelUi) = EdgeVolumePanel(ui, actions)
 
     private fun assertTargetsAreLargeEnough() {
         val min = 48 * compose.density.density - 0.5f
@@ -88,16 +89,16 @@ class SettingsAndAccessibilityTest {
     }
 
     @Test
-    fun theExpandedPanelOpensTheAppSettingsFromAVisibleButton() {
-        show { EdgeVolumePanel(media, actions, expanded = true, onExpandedChange = {}) }
+    fun thePanelOpensTheAppSettingsFromAVisibleButton() {
+        show { EdgeVolumePanel(media, actions) }
         compose.onNodeWithContentDescription("OpenVolume settings").performClick()
         assertEquals(1, appSettingsOpened)
         assertTargetsAreLargeEnough()
     }
 
     @Test
-    fun theCollapsedPanelHasLargeTargetsAndSaysItIsMuted() {
-        show { EdgeVolumePanel(media, actions, expanded = false, onExpandedChange = {}) }
+    fun thePanelHasLargeTargetsAndSaysItIsMuted() {
+        show { EdgeVolumePanel(media, actions) }
         compose.onNodeWithContentDescription("Unmute Media")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Muted"))
         assertTargetsAreLargeEnough()
@@ -105,7 +106,7 @@ class SettingsAndAccessibilityTest {
 
     @Test
     fun theActivePresetIsAnnouncedAsSelected() {
-        show { expandedPanel(media) }
+        show { panel(media) }
         compose.onNodeWithText("Quiet").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
         compose.onNodeWithText("Loud").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
     }
@@ -134,18 +135,34 @@ class SettingsAndAccessibilityTest {
         show { SettingsScreen(SettingsUi(PanelPosition.Right, true, false, false, "1"), object : SettingsActions {}) }
         compose.onNodeWithText("Reset presets").assertIsNotEnabled()
         compose.onNodeWithText("Allowed").assertExists()
-        compose.onNodeWithText("Quick Settings tile").assertDoesNotExist()
+        compose.onNodeWithText("Volume tile").assertDoesNotExist()
+        compose.onNodeWithText("Add").assertDoesNotExist()
     }
 
     @Test
     fun theTileRowIsEitherAddingItOrChoosingWhatATapDoes() {
         var canAdd by mutableStateOf(true)
         show { SettingsScreen(SettingsUi(PanelPosition.Right, false, false, canAdd, "1"), object : SettingsActions {}) }
-        compose.onNodeWithText("Quick Settings tile").assertExists()
-        compose.onNodeWithText("Presets on tile tap").assertDoesNotExist()
+        compose.onNodeWithText("Presets tile").assertExists()
+        compose.onNodeWithText("Quiet").assertDoesNotExist()
         canAdd = false
-        compose.onNodeWithText("Quick Settings tile").assertDoesNotExist()
-        compose.onNodeWithText("Presets on tile tap").assertExists()
+        compose.onNodeWithText("Presets tile").assertExists()
+        compose.onNodeWithText("Quiet").assertExists()
+    }
+
+    @Test
+    fun eachTileIsAddedFromItsOwnRow() {
+        val added = mutableListOf<OwnTile>()
+        show {
+            SettingsScreen(
+                SettingsUi(PanelPosition.Right, false, false, true, "1", canAddPanelTile = true),
+                object : SettingsActions { override fun addTile(tile: OwnTile) { added += tile } },
+            )
+        }
+        compose.onNodeWithText("Volume tile").performScrollTo().performClick()
+        compose.onNodeWithText("Presets tile").performScrollTo().performClick()
+        assertEquals(listOf(OwnTile.Panel, OwnTile.Presets), added)
+        assertTargetsAreLargeEnough()
     }
 
     // Real text widths: without native graphics a label is a few pixels wide.
@@ -178,14 +195,16 @@ class SettingsAndAccessibilityTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val store = SettingsStore(context)
         store.tileAdded = true
+        store.panelTileAdded = true
         Robolectric.buildActivity(SettingsActivity::class.java).use { activity ->
             activity.setup()
-            compose.onNodeWithText("Quick Settings tile").assertDoesNotExist()
+            compose.onNodeWithText("Add").assertDoesNotExist()
             // Removed from Quick Settings while the screen was away.
-            store.tileAdded = false
+            store.panelTileAdded = false
             activity.pause().resume()
             compose.waitForIdle()
-            compose.onNodeWithText("Quick Settings tile").assertExists()
+            compose.onNodeWithText("Volume tile").assertExists()
+            compose.onNodeWithText("Quiet").assertExists()
         }
     }
 
@@ -222,7 +241,7 @@ class SettingsAndAccessibilityTest {
 
     @Test
     fun theWholeOutputRowOpensTheSwitcher() {
-        show { expandedPanel(media) }
+        show { panel(media) }
         compose.onNodeWithText("Playing on").performClick()
         assertEquals(1, switcherOpened)
         compose.onNodeWithText("Switch").assertDoesNotExist()
@@ -246,7 +265,7 @@ class SettingsAndAccessibilityTest {
     @Test
     fun theRingButtonSaysTheRingerMode() {
         val ring = PanelUi.of(AudioStream.Ring, StreamVolume(0, 0, 7)).copy(ringer = RingerMode.Vibrate)
-        show { EdgeVolumePanel(ring, actions, expanded = false, onExpandedChange = {}) }
+        show { EdgeVolumePanel(ring, actions) }
         compose.onNodeWithContentDescription("Ringer mode")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Vibrate"))
         assertTargetsAreLargeEnough()
@@ -255,7 +274,7 @@ class SettingsAndAccessibilityTest {
     @Test
     fun theCallVolumeComesWithoutAMuteButton() {
         val call = PanelUi.of(AudioStream.Call, StreamVolume(3, 1, 5))
-        show { EdgeVolumePanel(call, actions, expanded = false, onExpandedChange = {}) }
+        show { EdgeVolumePanel(call, actions) }
         // No number on screen; TalkBack still reads the level.
         compose.onNodeWithText("60", substring = true).assertDoesNotExist()
         compose.onNodeWithContentDescription("Call volume")
@@ -266,22 +285,24 @@ class SettingsAndAccessibilityTest {
 
     @Test
     fun thePanelShowsNoLevelNumber() {
-        val ui = PanelUi.of(AudioStream.Media, StreamVolume(6, 0, 15))
-        var expanded by mutableStateOf(false)
-        show { EdgeVolumePanel(ui, actions, expanded = expanded, onExpandedChange = {}) }
-        listOf(false, true).forEach {
-            expanded = it
-            compose.onNodeWithText("40", substring = true).assertDoesNotExist()
-            compose.onNodeWithContentDescription("Media volume")
-                .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "40 percent"))
-        }
+        show { panel(PanelUi.of(AudioStream.Media, StreamVolume(6, 0, 15))) }
+        compose.onNodeWithText("40", substring = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Media volume")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "40 percent"))
+    }
+
+    @Test
+    fun theChevronClosesThePanel() {
+        show { panel(media) }
+        compose.onNodeWithContentDescription("Close").performClick()
+        assertEquals(1, dismissed)
     }
 
     /** The ring slider is out of reach, so it cannot be selected: the notice must not wait for that. */
     @Test
-    fun theExpandedPanelSaysWhySlidersAreOffAndAsksForAccess() {
+    fun thePanelSaysWhySlidersAreOffAndAsksForAccess() {
         val blocked = media.copy(blocked = setOf(AudioStream.Ring, AudioStream.Notification))
-        show { expandedPanel(blocked) }
+        show { panel(blocked) }
         compose.onNodeWithContentDescription("Ring volume").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Media volume").assertIsEnabled()
         compose.onNodeWithText("Allow").performClick()
@@ -290,41 +311,19 @@ class SettingsAndAccessibilityTest {
 
     @Test
     fun aRefusedSilentAsksForAccess() {
-        show { expandedPanel(media.copy(silentRefused = true)) }
+        show { panel(media.copy(silentRefused = true)) }
         compose.onNodeWithText("Silent needs Do Not Disturb access.").assertExists()
     }
 
-    private fun collapsedPanelExpandsFor(ui: PanelUi): Boolean {
-        var expanded by mutableStateOf(false)
-        show { EdgeVolumePanel(ui, actions, expanded = expanded, onExpandedChange = { expanded = it }) }
-        compose.waitForIdle()
-        return expanded
-    }
-
     @Test
-    fun theCollapsedPanelExpandsForARefusedSilent() {
-        assertTrue(collapsedPanelExpandsFor(PanelUi.of(AudioStream.Ring, StreamVolume(0, 0, 7)).copy(silentRefused = true)))
-    }
-
-    @Test
-    fun theCollapsedPanelExpandsWhenItsStreamIsOutOfReach() {
-        assertTrue(collapsedPanelExpandsFor(PanelUi.of(AudioStream.Ring, StreamVolume(5, 0, 7), blocked = true)))
-    }
-
-    @Test
-    fun theCollapsedPanelStaysNarrowWhileMediaPlaysUnderDoNotDisturb() {
-        assertFalse(collapsedPanelExpandsFor(media.copy(blocked = setOf(AudioStream.Ring))))
-    }
-
-    @Test
-    fun theExpandedPanelOffersTheTileOnlyWhereTheHostCan() {
+    fun thePanelOffersTheTileOnlyWhereTheHostCan() {
         var added = 0
         var offer by mutableStateOf(true)
         show {
             val host = object : PanelActions by actions {
                 override val addTile: (() -> Unit)? get() = if (offer) ({ added++ }) else null
             }
-            EdgeVolumePanel(media, host, expanded = true, onExpandedChange = {})
+            EdgeVolumePanel(media, host)
         }
         compose.onNodeWithText("Add to Quick Settings").performClick()
         assertEquals(1, added)
@@ -334,8 +333,8 @@ class SettingsAndAccessibilityTest {
     }
 
     @Test
-    fun theExpandedPanelShowsFiveStreamsDuringACall() {
-        show { EdgeVolumePanel(PanelUi.of(AudioStream.Call, StreamVolume(3, 1, 5)), actions, expanded = true, onExpandedChange = {}) }
+    fun thePanelShowsFiveStreamsDuringACall() {
+        show { EdgeVolumePanel(PanelUi.of(AudioStream.Call, StreamVolume(3, 1, 5)), actions) }
         listOf("Call volume", "Media volume", "Ring volume", "Notification volume", "Alarm volume").forEach {
             compose.onNodeWithContentDescription(it).assertExists()
         }
@@ -355,9 +354,9 @@ class SettingsAndAccessibilityTest {
         compose.onNodeWithText("Quiet").assertIsOff()
         compose.onNodeWithText("Normal").performClick()
         compose.onNodeWithText("Loud").performClick()
-        assertEquals(emptySet<String>(), chosen)
-        compose.onNodeWithText("Quiet").performClick()
-        assertEquals(setOf("quiet"), chosen)
+        // The last one stays: the tile has nothing to do without.
+        assertEquals(setOf("loud"), chosen)
+        compose.onNodeWithText("Loud").assertIsOn()
     }
 
     private var order by mutableStateOf(DEFAULT_STREAM_ORDER)
@@ -440,16 +439,16 @@ class SettingsAndAccessibilityTest {
     fun aLateTileIsExplained() {
         var late by mutableStateOf(false)
         show { SettingsScreen(SettingsUi(PanelPosition.Right, false, false, false, "1", tileWaits = late), object : SettingsActions {}) }
-        compose.onNodeWithText("The tile answers late").assertDoesNotExist()
+        compose.onNodeWithText("The Presets tile answers late").assertDoesNotExist()
         late = true
-        compose.onNodeWithText("The tile answers late").performScrollTo().assertExists()
+        compose.onNodeWithText("The Presets tile answers late").performScrollTo().assertExists()
     }
 
     /** At its minimum an alarm still sounds on most phones. */
     @Test
     fun anAlarmThatStillSoundsIsNotShownAsMuted() {
         var min by mutableStateOf(1)
-        show { expandedPanel(media.copy(volumes = media.volumes + (AudioStream.Alarm to StreamVolume(min, min, 7)))) }
+        show { panel(media.copy(volumes = media.volumes + (AudioStream.Alarm to StreamVolume(min, min, 7)))) }
         compose.onNodeWithContentDescription("Unmute Alarm").assertDoesNotExist()
         compose.onNodeWithContentDescription("Mute Alarm").assertDoesNotExist()
         min = 0
@@ -457,9 +456,9 @@ class SettingsAndAccessibilityTest {
     }
 
     @Test
-    fun theExpandedPanelFollowsTheChosenOrder() {
+    fun thePanelFollowsTheChosenOrder() {
         val streams = DEFAULT_STREAM_ORDER.reversed()
-        show { EdgeVolumePanel(media.copy(streams = streams), actions, expanded = true, onExpandedChange = {}) }
+        show { EdgeVolumePanel(media.copy(streams = streams), actions) }
         val lefts = listOf("Alarm volume", "Notification volume", "Ring volume", "Media volume")
             .map { compose.onNodeWithContentDescription(it).fetchSemanticsNode().boundsInRoot.left }
         assertEquals(lefts.sorted(), lefts)

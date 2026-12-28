@@ -64,7 +64,7 @@ class NamesFitTest {
             override fun openPolicyAccess() = Unit
             override fun dismiss() = Unit
         }
-        largeFont { EdgeVolumePanel(PanelUi.of(AudioStream.Media, StreamVolume(5, 0, 15)), actions, expanded = true, onExpandedChange = {}) }
+        largeFont { EdgeVolumePanel(PanelUi.of(AudioStream.Media, StreamVolume(5, 0, 15)), actions) }
         assertWhole("Basso", "Normale", "Alto")
     }
 }

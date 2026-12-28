@@ -62,7 +62,14 @@ class SettingsStore(private val context: Context) : MuteMemory {
         mirrored?.let(::setStreamOrder)
     }
 
-    /** Whether the Volume tile is in Quick Settings, as far as its service has been told. */
+    /** Whether the tile that opens the panel is in Quick Settings, as far as its service has been told. */
+    var panelTileAdded: Boolean
+        get() = state.getBoolean(KEY_PANEL_TILE_ADDED, false)
+        set(added) {
+            if (added != panelTileAdded) state.edit().putBoolean(KEY_PANEL_TILE_ADDED, added).apply()
+        }
+
+    /** The same for the tile of the presets. */
     var tileAdded: Boolean
         get() = state.getBoolean(KEY_TILE_ADDED, false)
         set(added) {
@@ -71,7 +78,7 @@ class SettingsStore(private val context: Context) : MuteMemory {
 
     /**
      * The order of the volumes in the panel, without the call volume. Until one is chosen, media
-     * is next to the edge the panel is at, where the collapsed panel shows it.
+     * is next to the edge the panel is at.
      */
     fun streamOrder(): List<AudioStream> = parseStreamOrder(
         prefs.getString(KEY_ORDER, null),
@@ -82,10 +89,13 @@ class SettingsStore(private val context: Context) : MuteMemory {
         prefs.edit().putString(KEY_ORDER, order.joinToString(",") { it.name }).apply()
     }
 
-    /** The presets a tap on the tile goes through; none means a tap opens the panel. */
+    /**
+     * The presets a tap on the tile goes through, one at least. Up to 0.15 none could be chosen, for
+     * a tap that opened the panel; that is another tile now, so none reads as all.
+     */
     fun tilePresets(): Set<String> {
         val known = DEFAULT_PRESETS.map { it.id }.toSet()
-        return prefs.getStringSet(KEY_TILE_PRESETS, null)?.intersect(known) ?: known
+        return prefs.getStringSet(KEY_TILE_PRESETS, null)?.intersect(known)?.ifEmpty { null } ?: known
     }
 
     fun setTilePresets(presets: Set<String>) {
@@ -140,6 +150,7 @@ class SettingsStore(private val context: Context) : MuteMemory {
         const val KEY_POSITION = "position"
         const val KEY_UNMUTE = "unmute"
         const val KEY_TILE_ADDED = "tileAdded"
+        const val KEY_PANEL_TILE_ADDED = "panelTileAdded"
         const val KEY_SHORTCUTS = "shortcutsVersion"
         const val KEY_WAITS = "tileWaits"
         const val KEY_ORDER = "streamOrder"

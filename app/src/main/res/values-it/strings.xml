@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tile_label">Volume</string>
+    <string name="tile_presets_label">Preset</string>
 
     <string name="stream_media">Contenuti multimediali</string>
     <string name="stream_ring">Suoneria</string>
@@ -35,8 +36,7 @@
     <string name="state_muted">Audio disattivato</string>
     <string name="state_sound_on">Audio attivo</string>
     <string name="percent_value">%1$d percento</string>
-    <string name="panel_expand">Tutti i volumi</string>
-    <string name="panel_collapse">Meno volumi</string>
+    <string name="panel_close">Chiudi</string>
 
     <string name="preset_quiet">Basso</string>
     <string name="preset_normal">Normale</string>
@@ -63,7 +63,8 @@
     <string name="settings_try_description">Mostra il pannello del volume</string>
     <string name="settings_title">Impostazioni</string>
     <string name="back">Indietro</string>
-    <string name="settings_tile">Riquadro in Impostazioni rapide</string>
+    <string name="settings_panel_tile">Riquadro Volume</string>
+    <string name="settings_presets_tile">Riquadro Preset</string>
     <string name="settings_add">Aggiungi</string>
     <string name="settings_dnd">Accesso a Non disturbare</string>
     <string name="dnd_access_allowed">Consentito</string>
@@ -74,7 +75,7 @@
     <string name="add_tile">Aggiungi a Impostazioni rapide</string>
     <string name="tile_description">Volume %1$d percento</string>
     <string name="tile_description_output">Volume %1$d percento, in riproduzione su %2$s</string>
-    <string name="tile_already_added">Il riquadro Volume è già in Impostazioni rapide</string>
+    <string name="tile_already_added">%1$s è già in Impostazioni rapide</string>
     <string name="update_check">Controlla aggiornamenti</string>
     <string name="update_checking">Controllo in corso…</string>
     <string name="update_up_to_date">Aggiornata</string>
@@ -100,11 +101,10 @@
     <string name="move_left">Sposta a sinistra</string>
     <string name="move_right">Sposta a destra</string>
     <string name="position_of">%1$d di %2$d</string>
-    <string name="settings_tile_presets">Preimpostazioni al tocco del riquadro</string>
     <string name="tile_description_preset">%1$s, volume %2$d percento</string>
     <string name="tile_description_preset_output">%1$s, volume %2$d percento, in riproduzione su %3$s</string>
-    <string name="tile_late">Il riquadro risponde in ritardo</string>
-    <string name="tile_late_fix">Android tiene pronti solo tre riquadri di app. Metti Volume prima degli altri.</string>
+    <string name="tile_late">Il riquadro Preset risponde in ritardo</string>
+    <string name="tile_late_fix">Android tiene pronti solo tre riquadri di app. Metti Preset prima degli altri.</string>
     <string name="move_up">Sposta in alto</string>
     <string name="move_down">Sposta in basso</string>
 </resources>

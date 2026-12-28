@@ -1,17 +1,18 @@
 # OpenVolume
 
 A Quick Settings volume control for Android, in the style of Pixel's own
-dialogs. Swipe down and tap the **Volume** tile to go to the next preset
-(Quiet, Normal, Loud) without leaving Quick Settings; long-press it to open the
-volume panel:
+dialogs. It has two tiles; long-press either for the settings:
 
-- at the right edge next to the volume keys, or at the left edge for
-  left-handed use; expand it for every stream as vertical sliders side by
-  side. The gear opens the settings, where the edge is chosen; the panel
-  closes by itself;
-- media volume by default, with ring, notification and alarm one tap away
-  in the expanded panel;
-  the sliders move one step at a time and show the volume Android really has;
+- **Volume** opens the volume panel;
+- **Presets** goes to the next preset (Quiet, Normal, Loud) without leaving Quick
+  Settings.
+
+What the app does:
+
+- the panel is at the right edge next to the volume keys, or at the left edge
+  for left-handed use; swipe it off that edge, or let it close by itself;
+- media, ring, notification and alarm as vertical sliders side by side; they
+  move one step at a time and show the volume Android really has;
 - the volume keys move the stream on screen while the panel is open;
 - a haptic tick at every step, the wallpaper's colours, Material 3
   Expressive motion, and predictive back;
@@ -24,8 +25,7 @@ volume panel:
   headset or car;
 - presets and settings follow when you set up a new phone from the old one, and
   never go to the cloud;
-- in the settings, choose which presets a tap on the tile goes through (with
-  none, a tap opens the panel);
+- in the settings, choose which presets the Presets tile goes through;
 - drag the volumes into your own order in the settings; the order mirrors
   when the panel changes edge;
 - tap a slider's icon to mute (the icon shows crossed out) and again to
@@ -36,7 +36,7 @@ volume panel:
 - English and Italian, also as Android's per-app language;
 - in the settings, check for a new version and install it, only when you ask
   (the app uses the internet for nothing else);
-- the tile shows the preset or the volume and the active output (phone,
+- the Presets tile shows the preset or the volume and the active output (phone,
   headphones, Bluetooth) before you tap it;
 - a home-screen widget and app-icon shortcuts for the presets and the
   output switcher.
@@ -49,8 +49,9 @@ applies it.
 Nothing stays running: OpenVolume works while Quick Settings or its panel is on
 screen, and stops seconds after your last tap.
 
-Android keeps only three app tiles ready at a time. If you have more, put Volume
-before the others, or its first tap can take up to five seconds.
+Android keeps only three app tiles ready at a time. If you have more, put
+Presets before the others, or its first tap can take up to five seconds. Volume
+is not one of the three.
 
 Made for a Pixel on Android 16 and later; it runs on Android 12 and later.
 
@@ -65,7 +66,7 @@ Made for a Pixel on Android 16 and later; it runs on Android 12 and later.
 ## Install
 
 Download the APK from the latest "OpenVolume for Android" release and open
-it on the phone, then add the **Volume** tile to Quick Settings. See
+it on the phone, then add the **Volume** and **Presets** tiles to Quick Settings. See
 [docs/install.md](docs/install.md).
 
 ## Build

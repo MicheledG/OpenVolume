@@ -10,7 +10,6 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.activity.ComponentDialog
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import io.github.micheledg.openvolume.audio.PresetStore
@@ -27,8 +26,6 @@ import io.github.micheledg.openvolume.settings.SettingsStore
 class VolumeDialog(
     context: Context,
     private val onShown: () -> Unit = {},
-    /** Whether the edge panel is expanded; the host keeps it across recreation. */
-    private val expanded: MutableState<Boolean> = mutableStateOf(false),
     actionsFor: (VolumeDialog) -> PanelActions,
 ) : ComponentDialog(context, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar) {
 
@@ -83,6 +80,6 @@ class VolumeDialog(
 
     @Composable
     private fun DialogContent() {
-        OpenVolumeTheme { VolumeDialogContent(model, controller, store, position, actions, focused, expanded) }
+        OpenVolumeTheme { VolumeDialogContent(model, controller, store, position, actions, focused) }
     }
 }

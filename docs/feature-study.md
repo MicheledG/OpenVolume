@@ -12,7 +12,7 @@ Every idea has to work with public APIs only and nothing left running.
 |---|---|
 | [Open the panel as the assistant gesture](https://github.com/RajnishKMehta/DhwaniControl/issues/69) | `ACTION_ASSIST` allows it, but the user gives up their assistant. |
 | Assistant volume | Android 17 [splits it from media](https://www.androidauthority.com/android-17-beta-3-assistant-volume-3652526/), with a public stream. Nobody was found asking for it, and a fifth slider crowds the panel. |
-| A tile for the output switcher alone | Quick Settings keeps three app tiles ready; a second one of ours would compete with the first. |
+| A tile for the output switcher alone | Quick Settings keeps three app tiles ready; another one that has to be ready would compete with Presets. The Volume tile does not, because it only opens the panel; a switcher tile could work the same way if it is ever wanted. |
 
 ## Not possible within the rules
 
